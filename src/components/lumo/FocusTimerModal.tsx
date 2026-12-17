@@ -1,0 +1,262 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { Play, Square, Sparkles, X } from "lucide-react";
+import { LumoAvatar } from "@/components/lumo/LumoAvatar";
+import { completeFocusSessionAction } from "@/server/actions/habit.actions";
+import { toast } from "@/components/ui/Toast";
+
+export interface FocusOptionItem {
+  id: string;
+  title: string;
+}
+
+interface FocusTimerModalProps {
+  isOpen: boolean;
+  habits: FocusOptionItem[];
+  tasks: FocusOptionItem[];
+  initialHabitId?: string | null;
+  onClose: () => void;
+}
+
+const DURATION_OPTIONS = [15, 25, 30, 45] as const;
+
+function formatMmSs(totalSeconds: number): string {
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
+export function FocusTimerModal({
+  isOpen,
+  habits,
+  tasks,
+  initialHabitId = null,
+  onClose,
+}: FocusTimerModalProps) {
+  const [durationMinutes, setDurationMinutes] = useState<number>(25);
+  const [selectedHabitId, setSelectedHabitId] = useState<string>(
+    initialHabitId ?? ""
+  );
+  const [selectedTaskId, setSelectedTaskId] = useState<string>("");
+  const [status, setStatus] = useState<"IDLE" | "RUNNING" | "COMPLETED">(
+    "IDLE"
+  );
+  const [secondsLeft, setSecondsLeft] = useState<number>(25 * 60);
+  const [rewardMessage, setRewardMessage] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const endTimeMsRef = useRef<number | null>(null);
+  const startedAtIsoRef = useRef<string | null>(null);
+  const completedFiredRef = useRef<boolean>(false);
+
+  const finishSession = useCallback(() => {
+    if (completedFiredRef.current) return;
+    completedFiredRef.current = true;
+    endTimeMsRef.current = null;
+    setSecondsLeft(0);
+    setStatus("COMPLETED");
+
+    const startedAt =
+      startedAtIsoRef.current ??
+      new Date(Date.now() - durationMinutes * 60_000).toISOString();
+
+    startTransition(async () => {
+      const res = await completeFocusSessionAction({
+        durationMinutes,
+        completedMinutes: durationMinutes,
+        habitId: selectedHabitId || null,
+        taskId: selectedTaskId || null,
+        startedAt,
+      });
+
+      if (res.success) {
+        setRewardMessage(res.message);
+        toast.success(res.message);
+      } else {
+        toast.error(res.message);
+      }
+    });
+  }, [durationMinutes, selectedHabitId, selectedTaskId]);
+
+  useEffect(() => {
+    if (status !== "RUNNING") return;
+
+    const syncClock = () => {
+      if (!endTimeMsRef.current) return;
+      const remaining = Math.max(
+        0,
+        Math.ceil((endTimeMsRef.current - Date.now()) / 1000)
+      );
+      setSecondsLeft(remaining);
+      if (remaining === 0) {
+        finishSession();
+      }
+    };
+
+    const interval = setInterval(syncClock, 500);
+    document.addEventListener("visibilitychange", syncClock);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", syncClock);
+    };
+  }, [status, finishSession]);
+
+  if (!isOpen) return null;
+
+  function handleSelectDuration(mins: number) {
+    if (status === "RUNNING") return;
+    setDurationMinutes(mins);
+    setSecondsLeft(mins * 60);
+    setStatus("IDLE");
+    setRewardMessage(null);
+  }
+
+  function handleStart() {
+    completedFiredRef.current = false;
+    setRewardMessage(null);
+    const now = Date.now();
+    startedAtIsoRef.current = new Date(now).toISOString();
+    endTimeMsRef.current = now + durationMinutes * 60_000;
+    setSecondsLeft(durationMinutes * 60);
+    setStatus("RUNNING");
+  }
+
+  function handleStop() {
+    endTimeMsRef.current = null;
+    setStatus("IDLE");
+    setSecondsLeft(durationMinutes * 60);
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-surface/95 backdrop-blur-md flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Mode Fokus Bareng Lumo"
+    >
+      <div className="w-full max-w-md rounded-3xl border border-edge bg-card p-6 shadow-xl space-y-6 text-center relative">
+        <button
+          type="button"
+          onClick={() => {
+            handleStop();
+            onClose();
+          }}
+          aria-label="Tutup Mode Fokus"
+          className="absolute top-4 right-4 min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-ink-secondary hover:text-ink cursor-pointer"
+        >
+          <X className="h-5 w-5" />
+        </button>
+
+        <div className="space-y-1 pt-2">
+          <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+            Mode Fokus Bareng Lumo
+          </p>
+          <h2 className="text-lg font-bold text-ink">
+            {status === "COMPLETED"
+              ? "Sesi Fokus Tuntas!"
+              : status === "RUNNING"
+              ? "Fokus Pelan-Pelan, Aku Temani"
+              : "Pilih Durasi Belajar Tenang"}
+          </h2>
+        </div>
+
+        <div className="flex justify-center">
+          <LumoAvatar
+            expression={
+              status === "COMPLETED"
+                ? "HAPPY"
+                : status === "RUNNING"
+                ? "THINKING"
+                : "IDLE"
+            }
+            size={96}
+          />
+        </div>
+
+        {/* Countdown Display */}
+        <p className="text-5xl font-bold tracking-tight text-ink tabular-nums">
+          {formatMmSs(secondsLeft)}
+        </p>
+
+        {rewardMessage && (
+          <div className="rounded-2xl border border-success/30 bg-success/10 text-success px-4 py-3 text-xs font-semibold flex items-center justify-center gap-1.5">
+            <Sparkles className="h-4 w-4 shrink-0" />
+            <span>{rewardMessage}</span>
+          </div>
+        )}
+
+        {/* Controls */}
+        {status !== "RUNNING" ? (
+          <div className="space-y-4 text-left">
+            <div className="grid grid-cols-4 gap-2">
+              {DURATION_OPTIONS.map((mins) => (
+                <button
+                  key={mins}
+                  type="button"
+                  onClick={() => handleSelectDuration(mins)}
+                  className={`min-h-[44px] rounded-2xl border text-xs font-semibold tabular-nums cursor-pointer transition-colors ${
+                    durationMinutes === mins
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-edge bg-surface-container-low text-ink-secondary hover:text-ink"
+                  }`}
+                >
+                  {mins}m
+                </button>
+              ))}
+            </div>
+
+            <div className="space-y-2">
+              <select
+                value={selectedHabitId}
+                onChange={(e) => setSelectedHabitId(e.target.value)}
+                aria-label="Tautkan ke Habit"
+                className="w-full min-h-[44px] rounded-2xl border border-edge bg-surface-container-low px-3.5 text-xs text-ink"
+              >
+                <option value="">Tautkan ke Habit (opsional)</option>
+                {habits.map((h) => (
+                  <option key={h.id} value={h.id}>
+                    Habit: {h.title}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={selectedTaskId}
+                onChange={(e) => setSelectedTaskId(e.target.value)}
+                aria-label="Tautkan ke Tugas"
+                className="w-full min-h-[44px] rounded-2xl border border-edge bg-surface-container-low px-3.5 text-xs text-ink"
+              >
+                <option value="">Tautkan ke Tugas (opsional)</option>
+                {tasks.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    Tugas: {t.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleStart}
+              disabled={isPending}
+              className="w-full min-h-[48px] rounded-full bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Play className="h-4 w-4 shrink-0" />
+              <span>{status === "COMPLETED" ? "Fokus Lagi" : "Mulai Fokus"}</span>
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={handleStop}
+            className="w-full min-h-[48px] rounded-full border border-edge bg-surface-container-low hover:bg-surface-container text-ink font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <Square className="h-4 w-4 text-ink-secondary shrink-0" />
+            <span>Hentikan Sesi</span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

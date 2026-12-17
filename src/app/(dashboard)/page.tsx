@@ -1,0 +1,382 @@
+import Link from "next/link";
+import {
+  Newspaper,
+  ChevronRight,
+  CheckSquare,
+  Wallet,
+  Sparkles,
+} from "lucide-react";
+import { prisma } from "@/lib/prisma";
+import {
+  formatIndonesianShortDate,
+  formatRupiah,
+  getWibDateKey,
+  getWibGreetingPeriod,
+  getWibHour,
+  getWibMonthRange,
+} from "@/lib/date-wib";
+import { buildLumoDialogue } from "@/lib/lumo-dialogue";
+import { calculateMonthlyFinanceMetrics } from "@/lib/finance-metrics";
+import { TopUtilityBar } from "@/components/navigation/TopUtilityBar";
+import { LumoCompanionCard } from "@/components/lumo/LumoCompanionCard";
+import {
+  TodayHabitsWidget,
+  type TodayHabitItem,
+} from "@/components/home/TodayHabitsWidget";
+
+export const dynamic = "force-dynamic";
+
+const TASK_TYPE_LABEL: Record<string, string> = {
+  PR_BIASA: "PR Biasa",
+  TUGAS_SENDIRI: "Tugas Sendiri",
+  TUGAS_KELOMPOK: "Tugas Kelompok",
+  ULANGAN_UJIAN: "Ulangan / Ujian",
+};
+
+function formatDueBadge(dueDate: Date): string {
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    day: "numeric",
+    month: "short",
+  }).format(dueDate);
+}
+
+export default async function TodayHomePage() {
+  const now = new Date();
+  const dateKey = getWibDateKey(now);
+  const wibHour = getWibHour(now);
+  const greeting = getWibGreetingPeriod(wibHour);
+  const formattedDate = formatIndonesianShortDate(now);
+  const { start: monthStart, end: monthEnd } = getWibMonthRange(now);
+
+  const [
+    profile,
+    briefing,
+    nearestTasks,
+    activeHabits,
+    wallets,
+    monthlyTxns,
+    notifications,
+  ] = await Promise.all([
+    prisma.userProfile.findUnique({
+      where: { id: "fauzan-primary" },
+    }),
+    prisma.dailyBriefing.findUnique({
+      where: { dateKey },
+    }),
+    prisma.task.findMany({
+      where: { isCompleted: false },
+      include: { subject: { select: { name: true } } },
+      orderBy: [{ isPinned: "desc" }, { dueDate: "asc" }],
+      take: 3,
+    }),
+    prisma.habit.findMany({
+      where: { isActive: true },
+      include: {
+        logs: {
+          where: { dateKey },
+          take: 1,
+        },
+      },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    }),
+    prisma.wallet.findMany(),
+    prisma.financeTransaction.findMany({
+      where: {
+        occurredAt: {
+          gte: monthStart,
+          lt: monthEnd,
+        },
+      },
+      select: {
+        type: true,
+        amount: true,
+        category: true,
+        fromWalletId: true,
+        toWalletId: true,
+        occurredAt: true,
+      },
+    }),
+    prisma.notificationHistory.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 10,
+    }),
+  ]);
+
+  const financeMetrics = calculateMonthlyFinanceMetrics({
+    wallets,
+    monthlyTxns,
+    weeklyExpenseTxns: [],
+    expenseLimitPct: profile?.expenseLimitPct ?? 80,
+    savingsTargetPct: profile?.savingsTargetPct ?? 20,
+  });
+
+  const {
+    cashBalance,
+    ewalletBalance,
+    savingsBalance,
+    expenseLimitPct,
+    savingsTargetPct,
+    expenseUsedPctOfBasis,
+    remainingSafeRupiah: safeRemainingExpense,
+    savingsTargetRupiah,
+    netSavingsMonth: monthlySavingsNet,
+  } = financeMetrics;
+  const expensePctUsed = Math.min(100, Math.round(expenseUsedPctOfBasis));
+
+  const habitItems: TodayHabitItem[] = activeHabits.map((h) => {
+    const todayLog = h.logs[0];
+    return {
+      id: h.id,
+      title: h.title,
+      habitType: h.habitType,
+      targetCount: h.targetCount,
+      unitLabel: h.unitLabel,
+      currentCount: todayLog?.currentCount ?? 0,
+      isCompleted: todayLog?.isCompleted ?? false,
+    };
+  });
+
+  const completedHabitsToday = habitItems.filter((h) => h.isCompleted).length;
+
+  const { expression, message } = buildLumoDialogue({
+    wibHour,
+    pendingTaskCount: nearestTasks.length,
+    completedHabitsToday,
+    totalHabitsToday: habitItems.length,
+    safeRemainingExpense,
+    hasUnreadBriefing: Boolean(briefing && !briefing.isRead),
+  });
+
+  const serializedNotifications = notifications.map((n) => ({
+    id: n.id,
+    title: n.title,
+    body: n.body,
+    linkUrl: n.linkUrl,
+    isRead: n.isRead,
+    createdAt: n.createdAt.toISOString(),
+  }));
+
+  const expenseBarPct =
+    expenseLimitPct > 0
+      ? Math.min(100, Math.round((expensePctUsed / expenseLimitPct) * 100))
+      : 0;
+
+  return (
+    <div className="space-y-4 animate-page-enter">
+      {/* 1. Top Utility Bar */}
+      <TopUtilityBar
+        greeting={greeting}
+        userName={profile?.name ?? "Fauzan"}
+        formattedDate={formattedDate}
+        notifications={serializedNotifications}
+      />
+
+      {/* 2. Kartu Lumo Companion */}
+      <LumoCompanionCard
+        expression={expression}
+        message={message}
+        totalXp={profile?.totalXp ?? 0}
+        focusHabits={activeHabits.map((h) => ({ id: h.id, title: h.title }))}
+        focusTasks={nearestTasks.map((t) => ({ id: t.id, title: t.title }))}
+      />
+
+      {/* 3. Kartu Briefing Pagi & Rapor Mingguan */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <Link
+          href="/kabar"
+          className="sm:col-span-2 block rounded-3xl border border-edge bg-card hover:bg-surface-container-low/60 p-4 sm:p-5 shadow-xs transition-colors"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0 flex-1">
+              <Newspaper className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex flex-row items-center gap-1.5 whitespace-nowrap truncate">
+                  <h2 className="text-sm font-semibold text-ink truncate">
+                    Kabar &amp; Briefing Pagi
+                  </h2>
+                  {briefing && !briefing.isRead && (
+                    <span className="h-2 w-2 rounded-full bg-primary shrink-0" />
+                  )}
+                </div>
+                <p className="text-xs text-ink-secondary line-clamp-2 leading-relaxed">
+                  {briefing
+                    ? briefing.lumoSummary
+                    : "Belum ada edisi kabar hari ini. Ketuk untuk membuka halaman Kabar AI."}
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="h-5 w-5 text-ink-muted shrink-0 mt-0.5" />
+          </div>
+        </Link>
+
+        <Link
+          href="/rapor"
+          className="block rounded-3xl border border-edge bg-card hover:bg-surface-container-low/60 p-4 sm:p-5 shadow-xs transition-colors"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0 flex-1 space-y-1">
+              <h2 className="text-sm font-semibold text-ink truncate">
+                Rapor Mingguan
+              </h2>
+              <p className="text-xs text-ink-secondary line-clamp-2 leading-relaxed">
+                Evaluasi jujur &amp; saran Lumo tiap minggu.
+              </p>
+            </div>
+            <ChevronRight className="h-5 w-5 text-ink-muted shrink-0" />
+          </div>
+        </Link>
+      </div>
+
+      {/* 4. Kartu Bento "Fokus Hari Ini" */}
+      <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-bold text-ink">Fokus Hari Ini</h2>
+          <span className="text-xs text-ink-muted tabular-nums">
+            {completedHabitsToday}/{habitItems.length} habit •{" "}
+            {nearestTasks.length} tugas
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Kolom Tugas Terdekat */}
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                <CheckSquare className="h-4 w-4 text-primary shrink-0" />
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-secondary truncate">
+                  Tugas Terdekat
+                </h3>
+              </div>
+              <Link
+                href="/tugas"
+                className="min-h-[44px] inline-flex items-center text-xs font-semibold text-primary hover:underline shrink-0"
+              >
+                Lihat Semua
+              </Link>
+            </div>
+
+            {nearestTasks.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-edge p-4 text-center">
+                <p className="text-xs text-ink-secondary">
+                  Belum ada tugas aktif. Aman!
+                </p>
+              </div>
+            ) : (
+              <ul className="space-y-2">
+                {nearestTasks.map((task) => (
+                  <li
+                    key={task.id}
+                    className="rounded-2xl border border-edge bg-surface-container-low/70 p-3 space-y-1.5"
+                  >
+                    <p className="text-sm font-medium text-ink line-clamp-2">
+                      {task.title}
+                    </p>
+                    <div className="min-w-0 flex-1 flex flex-row items-center gap-1.5 whitespace-nowrap truncate text-xs text-ink-secondary tabular-nums">
+                      <span className="font-medium text-primary truncate">
+                        {TASK_TYPE_LABEL[task.taskType] ?? task.taskType}
+                      </span>
+                      <span aria-hidden="true">•</span>
+                      <span className="truncate">
+                        {task.subject?.name ?? "Umum"}
+                      </span>
+                      <span aria-hidden="true">•</span>
+                      <span className="shrink-0">
+                        {formatDueBadge(task.dueDate)}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* Kolom Habit Hari Ini */}
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                <Sparkles className="h-4 w-4 text-accent-amber shrink-0" />
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-secondary truncate">
+                  Habit Hari Ini
+                </h3>
+              </div>
+              <Link
+                href="/habit"
+                className="min-h-[44px] inline-flex items-center text-xs font-semibold text-primary hover:underline shrink-0"
+              >
+                Kelola
+              </Link>
+            </div>
+
+            <TodayHabitsWidget habits={habitItems} dateKey={dateKey} />
+          </div>
+        </div>
+      </section>
+
+      {/* 5. Kartu Ringkasan Keuangan 80/20 */}
+      <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <Wallet className="h-5 w-5 text-primary shrink-0" />
+            <h2 className="text-base font-bold text-ink truncate">
+              Keuangan 80/20
+            </h2>
+          </div>
+          <Link
+            href="/keuangan"
+            className="min-h-[44px] inline-flex items-center text-xs font-semibold text-primary hover:underline shrink-0"
+          >
+            Detail →
+          </Link>
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
+            <span className="text-ink-secondary font-medium">
+              Batas Jajan Terpakai ({expensePctUsed}% / {expenseLimitPct}%)
+            </span>
+            <span className="font-semibold text-ink shrink-0">
+              Sisa aman: {formatRupiah(safeRemainingExpense)}
+            </span>
+          </div>
+          <div className="h-2.5 w-full rounded-full bg-surface-container overflow-hidden">
+            <div
+              className={`h-full rounded-full transition-all duration-300 ${
+                expensePctUsed > expenseLimitPct ? "bg-danger" : "bg-primary"
+              }`}
+              style={{ width: `${expenseBarPct}%` }}
+            />
+          </div>
+          <p className="text-xs text-ink-muted tabular-nums">
+            Target tabungan {savingsTargetPct}%:{" "}
+            <span className="font-medium text-ink-secondary">
+              {formatRupiah(monthlySavingsNet)} /{" "}
+              {formatRupiah(savingsTargetRupiah)}
+            </span>
+          </p>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2 pt-1">
+          <div className="rounded-2xl border border-edge bg-surface-container-low px-3 py-2 min-w-0">
+            <p className="text-[11px] text-ink-muted truncate">Tunai</p>
+            <p className="text-xs font-semibold text-ink tabular-nums truncate">
+              {formatRupiah(cashBalance)}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-edge bg-surface-container-low px-3 py-2 min-w-0">
+            <p className="text-[11px] text-ink-muted truncate">E-Wallet</p>
+            <p className="text-xs font-semibold text-ink tabular-nums truncate">
+              {formatRupiah(ewalletBalance)}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-edge bg-surface-container-low px-3 py-2 min-w-0">
+            <p className="text-[11px] text-ink-muted truncate">Tabungan</p>
+            <p className="text-xs font-semibold text-ink tabular-nums truncate">
+              {formatRupiah(savingsBalance)}
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

@@ -1,0 +1,434 @@
+"use client";
+
+import {
+  Suspense,
+  useMemo,
+  useOptimistic,
+  useState,
+  useTransition,
+} from "react";
+import { useSearchParams } from "next/navigation";
+import {
+  BarChart3,
+  Check,
+  Minus,
+  Pencil,
+  Plus,
+  Shield,
+  Timer,
+  Trash2,
+} from "lucide-react";
+import type {
+  HabitSevenDayPoint,
+  WeeklyTrendBar,
+} from "@/lib/habit-metrics";
+import {
+  deleteHabitAction,
+  stepHabitLogAction,
+} from "@/server/actions/habit.actions";
+import {
+  HabitFormDrawer,
+  type EditableHabitItem,
+  type HabitTimeOfDayValue,
+  type HabitTypeValue,
+} from "@/components/habits/HabitFormDrawer";
+import {
+  FocusTimerModal,
+  type FocusOptionItem,
+} from "@/components/lumo/FocusTimerModal";
+import { toast } from "@/components/ui/Toast";
+
+export interface HabitCardItem {
+  id: string;
+  title: string;
+  description: string | null;
+  habitType: HabitTypeValue;
+  targetCount: number;
+  unitLabel: string | null;
+  timeOfDay: HabitTimeOfDayValue;
+  currentCount: number;
+  isCompleted: boolean;
+  weekPoints: HabitSevenDayPoint[];
+}
+
+interface HabitListClientProps {
+  habits: HabitCardItem[];
+  weeklyTrends: WeeklyTrendBar[];
+  tasksForFocus: FocusOptionItem[];
+  todayDateKey: string;
+}
+
+type OptimisticStep = {
+  habitId: string;
+  action: "TOGGLE" | "INCREMENT" | "DECREMENT";
+};
+
+function HabitListInner({
+  habits,
+  weeklyTrends,
+  tasksForFocus,
+  todayDateKey,
+}: HabitListClientProps) {
+  const searchParams = useSearchParams();
+  const [timeFilter, setTimeFilter] = useState<"ALL" | "MORNING" | "EVENING">(
+    "ALL"
+  );
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [editingHabit, setEditingHabit] = useState<EditableHabitItem | null>(
+    null
+  );
+  const [drawerKey, setDrawerKey] = useState(0);
+
+  const [focusOpen, setFocusOpen] = useState(searchParams.get("focus") === "1");
+  const [focusHabitId, setFocusHabitId] = useState<string | null>(null);
+  const [focusKey, setFocusKey] = useState(0);
+
+  const [isPending, startTransition] = useTransition();
+
+  const [optimisticHabits, applyOptimistic] = useOptimistic(
+    habits,
+    (currentList, update: OptimisticStep) =>
+      currentList.map((item) => {
+        if (item.id !== update.habitId) return item;
+        let nextCount = item.currentCount;
+        if (update.action === "TOGGLE") {
+          nextCount = item.isCompleted ? 0 : item.targetCount;
+        } else if (update.action === "INCREMENT") {
+          nextCount = item.currentCount + 1;
+        } else {
+          nextCount = Math.max(0, item.currentCount - 1);
+        }
+        return {
+          ...item,
+          currentCount: nextCount,
+          isCompleted: nextCount >= item.targetCount,
+        };
+      })
+  );
+
+  const filteredHabits = useMemo(() => {
+    if (timeFilter === "ALL") return optimisticHabits;
+    return optimisticHabits.filter(
+      (h) => h.timeOfDay === timeFilter || h.timeOfDay === "ANYTIME"
+    );
+  }, [optimisticHabits, timeFilter]);
+
+  function handleStep(
+    habitId: string,
+    action: "TOGGLE" | "INCREMENT" | "DECREMENT"
+  ) {
+    startTransition(async () => {
+      applyOptimistic({ habitId, action });
+      const res = await stepHabitLogAction({
+        habitId,
+        dateKey: todayDateKey,
+        action,
+      });
+      if (!res.success) {
+        toast.error(res.message);
+      }
+    });
+  }
+
+  function handleDelete(id: string) {
+    startTransition(async () => {
+      const res = await deleteHabitAction(id);
+      if (res.success) toast.success(res.message);
+      else toast.error(res.message);
+    });
+  }
+
+  function openNewHabit() {
+    setEditingHabit(null);
+    setDrawerKey((k) => k + 1);
+    setDrawerOpen(true);
+  }
+
+  function openEditHabit(habit: HabitCardItem) {
+    setEditingHabit({
+      id: habit.id,
+      title: habit.title,
+      description: habit.description,
+      habitType: habit.habitType,
+      targetCount: habit.targetCount,
+      unitLabel: habit.unitLabel,
+      timeOfDay: habit.timeOfDay,
+    });
+    setDrawerKey((k) => k + 1);
+    setDrawerOpen(true);
+  }
+
+  function openFocus(habitId: string | null) {
+    setFocusHabitId(habitId);
+    setFocusKey((k) => k + 1);
+    setFocusOpen(true);
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Filter & Action Row */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex rounded-2xl bg-surface-container p-1 gap-1">
+          {(
+            [
+              { id: "ALL", label: "Semua" },
+              { id: "MORNING", label: "Pagi" },
+              { id: "EVENING", label: "Malam" },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setTimeFilter(tab.id)}
+              className={`min-h-[44px] px-3.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                timeFilter === tab.id
+                  ? "bg-card text-primary shadow-xs"
+                  : "text-ink-secondary hover:text-ink"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => openFocus(null)}
+            className="min-h-[44px] px-3.5 rounded-full border border-edge bg-card hover:bg-surface-container-low text-xs font-semibold text-ink flex items-center gap-1.5 cursor-pointer"
+          >
+            <Timer className="h-4 w-4 text-primary shrink-0" />
+            <span>Mode Fokus</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={openNewHabit}
+            className="min-h-[44px] px-4 rounded-full bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+          >
+            <Plus className="h-4 w-4 shrink-0" />
+            <span>Habit Baru</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Habit List */}
+      {filteredHabits.length === 0 ? (
+        <div className="rounded-3xl border border-dashed border-edge bg-card/60 p-8 text-center space-y-2">
+          <p className="text-sm font-medium text-ink-secondary">
+            Belum ada habit di filter ini. Mulai dari kebiasaan kecil yang ringan.
+          </p>
+          <button
+            type="button"
+            onClick={openNewHabit}
+            className="min-h-[44px] px-4 rounded-full bg-surface-container hover:bg-surface-container-low text-xs font-semibold text-primary cursor-pointer"
+          >
+            + Tambah Habit Pertama
+          </button>
+        </div>
+      ) : (
+        <ul className="space-y-3">
+          {filteredHabits.map((habit) => (
+            <li
+              key={habit.id}
+              className="rounded-3xl border border-edge bg-card p-4 shadow-xs space-y-3"
+            >
+              <div className="flex items-center justify-between gap-2.5">
+                {habit.habitType === "BOOLEAN" ? (
+                  <button
+                    type="button"
+                    onClick={() => handleStep(habit.id, "TOGGLE")}
+                    disabled={isPending}
+                    className="min-h-[44px] min-w-0 flex-1 flex items-center gap-3 text-left cursor-pointer"
+                  >
+                    <span
+                      className={`h-6 w-6 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
+                        habit.isCompleted
+                          ? "bg-success border-success text-primary-foreground"
+                          : "border-edge bg-surface-container-low text-transparent"
+                      }`}
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p
+                        className={`text-sm font-semibold truncate ${
+                          habit.isCompleted
+                            ? "line-through text-ink-muted"
+                            : "text-ink"
+                        }`}
+                      >
+                        {habit.title}
+                      </p>
+                      {habit.description && (
+                        <p className="text-xs text-ink-muted truncate">
+                          {habit.description}
+                        </p>
+                      )}
+                    </div>
+                  </button>
+                ) : (
+                  <>
+                    <div className="min-w-0 flex-1">
+                      <p
+                        className={`text-sm font-semibold truncate ${
+                          habit.isCompleted
+                            ? "line-through text-ink-muted"
+                            : "text-ink"
+                        }`}
+                      >
+                        {habit.title}
+                      </p>
+                      <p className="text-xs text-ink-secondary tabular-nums truncate">
+                        {habit.currentCount}/{habit.targetCount}
+                        {habit.unitLabel ? ` ${habit.unitLabel}` : ""}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleStep(habit.id, "DECREMENT")}
+                        disabled={isPending || habit.currentCount <= 0}
+                        aria-label={`Kurangi ${habit.title}`}
+                        className="min-h-[44px] min-w-[44px] rounded-xl border border-edge bg-surface-container-low hover:bg-surface-container flex items-center justify-center text-ink-secondary disabled:opacity-40 cursor-pointer"
+                      >
+                        <Minus className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleStep(habit.id, "INCREMENT")}
+                        disabled={isPending}
+                        aria-label={`Tambah ${habit.title}`}
+                        className="min-h-[44px] min-w-[44px] rounded-xl border border-edge bg-surface-container-low hover:bg-surface-container flex items-center justify-center text-primary cursor-pointer"
+                      >
+                        <Plus className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {/* 7-Day History Dots + Quick Actions */}
+              <div className="flex items-center justify-between gap-2 pt-2 border-t border-edge/60">
+                <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                  {habit.weekPoints.map((pt) => (
+                    <div
+                      key={pt.dateKey}
+                      className="flex flex-col items-center gap-1"
+                      title={`${pt.shortLabel} (${pt.dateKey}): ${pt.status}`}
+                    >
+                      <span
+                        className={`h-2.5 w-2.5 rounded-full flex items-center justify-center ${
+                          pt.status === "COMPLETED"
+                            ? "bg-success"
+                            : pt.status === "SHIELDED"
+                            ? "bg-accent-amber"
+                            : pt.status === "MISSED"
+                            ? "bg-edge"
+                            : "bg-surface-container"
+                        }`}
+                      >
+                        {pt.status === "SHIELDED" && (
+                          <Shield className="h-2 w-2 text-primary-foreground" />
+                        )}
+                      </span>
+                      <span className="text-[10px] text-ink-muted">
+                        {pt.shortLabel.slice(0, 1)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-0.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => openFocus(habit.id)}
+                    aria-label={`Fokus untuk ${habit.title}`}
+                    className="min-h-[44px] px-2.5 rounded-xl text-xs font-semibold text-primary hover:bg-primary/10 flex items-center gap-1 cursor-pointer"
+                  >
+                    <Timer className="h-3.5 w-3.5 shrink-0" />
+                    <span>Fokus</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openEditHabit(habit)}
+                    aria-label={`Edit ${habit.title}`}
+                    className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-ink-secondary hover:text-ink cursor-pointer"
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(habit.id)}
+                    disabled={isPending}
+                    aria-label={`Hapus ${habit.title}`}
+                    className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-ink-muted hover:text-danger cursor-pointer disabled:opacity-50"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {/* Weekly Consistency Trends Card */}
+      {weeklyTrends.length > 0 && (
+        <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-3">
+          <div className="flex items-center gap-2">
+            <BarChart3 className="h-5 w-5 text-primary shrink-0" />
+            <h2 className="text-sm font-bold text-ink">
+              Tren Konsistensi Mingguan Bulan Ini
+            </h2>
+          </div>
+
+          <ul className="space-y-2.5">
+            {weeklyTrends.map((week) => (
+              <li key={week.label} className="space-y-1">
+                <div className="min-w-0 flex-1 flex flex-row items-center justify-between gap-2 text-xs tabular-nums">
+                  <span className="font-medium text-ink truncate">
+                    {week.label}
+                  </span>
+                  <span className="text-ink-secondary shrink-0">
+                    {week.pct}% ({week.completedCount}/{week.targetCount})
+                  </span>
+                </div>
+                <div className="h-2 w-full rounded-full bg-surface-container overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-primary transition-all duration-300"
+                    style={{ width: `${Math.max(4, week.pct)}%` }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <HabitFormDrawer
+        key={drawerKey}
+        isOpen={drawerOpen}
+        editingHabit={editingHabit}
+        onClose={() => setDrawerOpen(false)}
+      />
+
+      <FocusTimerModal
+        key={focusKey}
+        isOpen={focusOpen}
+        habits={habits.map((h) => ({ id: h.id, title: h.title }))}
+        tasks={tasksForFocus}
+        initialHabitId={focusHabitId}
+        onClose={() => setFocusOpen(false)}
+      />
+    </div>
+  );
+}
+
+export function HabitListClient(props: HabitListClientProps) {
+  return (
+    <Suspense fallback={null}>
+      <HabitListInner {...props} />
+    </Suspense>
+  );
+}

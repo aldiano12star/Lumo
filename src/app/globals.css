@@ -1,0 +1,150 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Lumo Design System — Cozy Bento & Tactile Companion UI
+ * 60% Surface • 30% Card/Container • 10% Terracotta & Honey Amber
+ */
+
+:root {
+  color-scheme: light;
+
+  /* 60% Dominan - Toasted Latte */
+  --surface: #F4EDE2;
+
+  /* 30% Sekunder - Warm Ivory & Sand */
+  --card: #FFFBF4;
+  --surface-container: #EAE0D2;
+  --surface-container-low: #EFE7DB;
+  --edge: #DED2C2;
+
+  /* Tipografi Kontras Tinggi - Deep Espresso Ink */
+  --ink: #241E1A;
+  --ink-secondary: #5C5149;
+  --ink-muted: #85786E;
+
+  /* 10% Aksen - Warm Terracotta & Honey Amber */
+  --primary: #D86A4C;
+  --primary-hover: #C2583B;
+  --primary-foreground: #FFFBF4;
+  --accent-amber: #D98A2B;
+
+  /* Semantik Terkalibrasi */
+  --success: #2E7D5B;
+  --warning: #C97A1E;
+  --danger: #C84646;
+}
+
+.dark {
+  color-scheme: dark;
+
+  /* 60% Dominan - Deep Olive-Charcoal */
+  --surface: #1C201B;
+
+  /* 30% Sekunder - Elevated Olive-Slate */
+  --card: #262B24;
+  --surface-container: #31372E;
+  --surface-container-low: #212520;
+  --edge: #3D4539;
+
+  /* Tipografi Kontras Tinggi - Warm Alabaster */
+  --ink: #EFEAE1;
+  --ink-secondary: #B8B0A4;
+  --ink-muted: #8A8277;
+
+  /* 10% Aksen - Soft Terracotta & Golden Honey */
+  --primary: #E58267;
+  --primary-hover: #EE957D;
+  --primary-foreground: #1C201B;
+  --accent-amber: #F0A848;
+
+  /* Semantik Terkalibrasi */
+  --success: #52B788;
+  --warning: #F4A949;
+  --danger: #F07171;
+}
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-surface-container: var(--surface-container);
+  --color-surface-container-low: var(--surface-container-low);
+  --color-edge: var(--edge);
+
+  --color-ink: var(--ink);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent-amber: var(--accent-amber);
+
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--surface);
+    color: var(--ink);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Numeric precision alignment */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Safe Area Insets for Mobile */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/*
+ * Pure Opacity Page Enter Animation
+ * Zero persistent transform to preserve position: fixed viewport containment
+ */
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-page-enter {
+  animation: pageEnter 140ms ease-out;
+  will-change: opacity;
+}
+
+@keyframes lumoFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3.5px);
+  }
+}
+
+.animate-lumo-float {
+  animation: lumoFloat 3.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-page-enter,
+  .animate-lumo-float {
+    animation: none !important;
+  }
+}
