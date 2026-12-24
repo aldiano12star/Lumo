@@ -7,6 +7,7 @@ const { auth } = NextAuth(authConfig);
 function isPublicPath(pathname: string): boolean {
   if (pathname === "/login") return true;
   if (pathname.startsWith("/api/auth/")) return true;
+  if (pathname === "/api/health/db") return true;
   if (pathname === "/api/cron/dispatch") return true;
   if (pathname === "/manifest.json" || pathname === "/sw.js") return true;
   if (pathname.startsWith("/icons/")) return true;
@@ -31,5 +32,7 @@ export default auth((req) => {
 });
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: [
+    "/((?!api/auth|api/health/db|sw\\.js|manifest\\.json|icons/|_next/static|_next/image|favicon\\.ico).*)",
+  ],
 };

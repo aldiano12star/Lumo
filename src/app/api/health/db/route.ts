@@ -5,18 +5,28 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const rows = await prisma.$queryRaw<
-      Array<{ ok: number; database_name: string }>
-    >`SELECT 1 AS ok, current_database() AS database_name`;
+    await prisma.$queryRaw`SELECT 1`;
 
-    return NextResponse.json({
-      ok: true,
-      database: rows[0]?.database_name ?? null,
-      branch: process.env.NEON_BRANCH ?? null,
-    });
+    return NextResponse.json(
+      { ok: true },
+      {
+        status: 200,
+        headers: { "Cache-Control": "no-store" },
+      }
+    );
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Database connection failed";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    const err = error as { name?: unknown; code?: unknown } | null;
+    console.error("[health/db]", {
+      name: typeof err?.name === "string" ? err.name : "UnknownError",
+      code: typeof err?.code === "string" ? err.code : undefined,
+    });
+
+    return NextResponse.json(
+      { ok: false, errorCode: "DB_UNAVAILABLE" },
+      {
+        status: 503,
+        headers: { "Cache-Control": "no-store" },
+      }
+    );
   }
 }
