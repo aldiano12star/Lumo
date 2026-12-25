@@ -1,4 +1,4 @@
-const CACHE_NAME = "lumo-v11";
+const CACHE_NAME = "lumo-v12";
 
 const STATIC_PRECACHE = [
   "/manifest.json",
@@ -71,6 +71,18 @@ self.addEventListener("fetch", (event) => {
   }
 });
 
+function sanitizeNotificationUrl(rawUrl) {
+  if (typeof rawUrl !== "string") return "/";
+  const trimmed = rawUrl.trim();
+  if (!trimmed || !trimmed.startsWith("/") || trimmed.startsWith("//")) {
+    return "/";
+  }
+  if (trimmed === "/kabar" || trimmed.startsWith("/kabar?")) {
+    return "/";
+  }
+  return trimmed;
+}
+
 // Web Push Notification handler
 self.addEventListener("push", (event) => {
   if (!event.data) return;
@@ -87,19 +99,21 @@ self.addEventListener("push", (event) => {
     payload.body = event.data.text() || payload.body;
   }
 
+  const safeUrl = sanitizeNotificationUrl(payload.url);
+
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
       icon: "/icons/icon-192x192.png",
       badge: "/icons/icon-192x192.png",
-      data: { url: payload.url || "/" },
+      data: { url: safeUrl },
     })
   );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const targetUrl = event.notification.data?.url || "/";
+  const targetUrl = sanitizeNotificationUrl(event.notification.data?.url);
 
   event.waitUntil(
     self.clients

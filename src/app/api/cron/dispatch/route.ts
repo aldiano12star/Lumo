@@ -8,6 +8,8 @@ import {
   shouldTriggerScheduleSlot,
 } from "@/lib/cron-schedule";
 import { dispatchNotification } from "@/lib/notification-dispatcher";
+import { buildDailyScheduleBriefing } from "@/lib/morning-briefing";
+import { getWibDateKey } from "@/lib/date-wib";
 import { prisma } from "@/lib/prisma";
 import {
   generateAndSaveWeeklyReport,
@@ -61,15 +63,6 @@ export async function GET(req: Request) {
     });
 
     for (const slot of schedules) {
-      if (slot.slotType === "MORNING_BRIEFING") {
-        skippedSlots.push({
-          slot: "MORNING_BRIEFING",
-          skipped: true,
-          reason: "feature_disabled",
-        });
-        continue;
-      }
-
       if (!shouldTriggerScheduleSlot(slot, wibParts)) {
         continue;
       }
@@ -90,7 +83,98 @@ export async function GET(req: Request) {
 
       if (claimed.count === 0) continue;
 
-      if (slot.slotType === "AFTERNOON_CHECKIN") {
+      if (slot.slotType === "MORNING_BRIEFING") {
+        const dayNames = [
+          "Senin",
+          "Selasa",
+          "Rabu",
+          "Kamis",
+          "Jumat",
+          "Sabtu",
+          "Minggu",
+        ];
+        const dayName = dayNames[wibParts.dayOfWeek - 1] ?? "Hari ini";
+        const [y, m, d] = wibParts.dateKey.split("-").map(Number);
+        const tomorrowKey = getWibDateKey(
+          new Date(Date.UTC(y, m - 1, d + 1, 12, 0, 0))
+        );
+
+        const [todaySchedules, openTasks, activeHabits] = await Promise.all([
+          prisma.weeklySchedule.findMany({
+            where: { dayOfWeek: wibParts.dayOfWeek, isActive: true },
+            orderBy: { startTime: "asc" },
+            select: {
+              startTime: true,
+              endTime: true,
+              title: true,
+              location: true,
+            },
+          }),
+          prisma.task.findMany({
+            where: { isCompleted: false },
+            include: { subject: { select: { name: true } } },
+            orderBy: { dueDate: "asc" },
+            take: 25,
+          }),
+          prisma.habit.findMany({
+            where: { isActive: true },
+            include: {
+              logs: {
+                where: { dateKey: wibParts.dateKey },
+                take: 1,
+                select: { isCompleted: true },
+              },
+            },
+            orderBy: { sortOrder: "asc" },
+          }),
+        ]);
+
+        const urgentTasks = openTasks
+          .map((t) => {
+            const taskKey = getWibDateKey(t.dueDate);
+            if (taskKey < wibParts.dateKey) {
+              return {
+                title: t.title,
+                subjectName: t.subject?.name ?? null,
+                statusLabel: "Terlambat" as const,
+              };
+            }
+            if (taskKey === wibParts.dateKey) {
+              return {
+                title: t.title,
+                subjectName: t.subject?.name ?? null,
+                statusLabel: "Hari ini" as const,
+              };
+            }
+            if (taskKey === tomorrowKey) {
+              return {
+                title: t.title,
+                subjectName: t.subject?.name ?? null,
+                statusLabel: "Besok" as const,
+              };
+            }
+            return null;
+          })
+          .filter((item): item is NonNullable<typeof item> => item !== null);
+
+        const pendingHabits = activeHabits
+          .filter((h) => !h.logs[0]?.isCompleted)
+          .map((h) => ({ title: h.title }));
+
+        const briefing = buildDailyScheduleBriefing({
+          dayName,
+          schedules: todaySchedules,
+          urgentTasks,
+          pendingHabits,
+        });
+
+        await dispatchNotification({
+          title: briefing.title,
+          body: briefing.body,
+          channel: "BRIEFING",
+          linkUrl: briefing.targetUrl,
+        });
+      } else if (slot.slotType === "AFTERNOON_CHECKIN") {
         const { start, end } = getWibTodayRange(wibParts.dateKey);
         const [pendingTasks, todayTxnsCount] = await Promise.all([
           prisma.task.count({ where: { isCompleted: false } }),
@@ -203,8 +287,11 @@ export async function GET(req: Request) {
       taskRemindersSent,
     });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Cron dispatch failed";
-    return NextResponse.json({ success: false, message }, { status: 500 });
+    const errName = error instanceof Error ? error.name : "UnknownError";
+    console.error("[cron/dispatch]", { errorName: errName });
+    return NextResponse.json(
+      { success: false, message: "Cron dispatch failed" },
+      { status: 500 }
+    );
   }
 }

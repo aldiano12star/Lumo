@@ -2,6 +2,8 @@ name: Lumo Proactive Cron Dispatcher
 
 on:
   schedule:
+    # Berjalan tiap 15 menit (UTC; WIB = UTC+7).
+    # Slot waktu WIB (Briefing Pagi, Cek Sore, Habit Malam, Rapor Mingguan) diatur di /pengaturan.
     - cron: "*/15 * * * *"
   workflow_dispatch:
 
@@ -10,5 +12,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Trigger Lumo Cron Endpoint
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          LUMO_APP_URL: ${{ secrets.LUMO_APP_URL }}
         run: |
-          curl -fsS -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" "${{ secrets.LUMO_APP_URL }}/api/cron/dispatch"
+          APP_URL="${LUMO_APP_URL%/}"
+          curl --fail-with-body -sS \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${APP_URL}/api/cron/dispatch"

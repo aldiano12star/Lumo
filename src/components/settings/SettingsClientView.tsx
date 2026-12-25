@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import {
   Bell,
   Clock,
+  Download,
   GraduationCap,
   LogOut,
   Send,
@@ -74,13 +75,17 @@ const WEEKDAY_NAMES = [
 
 const SLOT_PREVIEW_COPY: Record<ScheduleSlotTypeValue, string> = {
   MORNING_BRIEFING:
-    "Pagi! Kabar harian udah rapi kubawain, dan ada 2 tugas terdekat yang perlu kita pantau hari ini.",
+    "Briefing Pagi • Jadwal hari ini: 07:15–08:45 Matematika. Tugas mendesak: 1 PR jatuh tempo hari ini. Habit hari ini (2): Minum Air, Baca 10 Menit.",
   AFTERNOON_CHECKIN:
     "Sore! Ada PR baru dari sekolah hari ini? Jajan hari ini belum tercatat—yuk catat kilat bareng Lumo!",
   EVENING_HABIT:
     "Malam! Masih ada 1 habit yang tersisa (Minum Air). Yuk centang pelan-pelan sebelum tidur.",
   WEEKLY_WRAP:
     "Rapor Mingguan Lumo terbit! Yuk intip evaluasi jujur dan 1–2 langkah praktis untuk minggu depan.",
+};
+
+const SLOT_DISPLAY_LABELS: Partial<Record<ScheduleSlotTypeValue, string>> = {
+  MORNING_BRIEFING: "Briefing Pagi (Jadwal & PR)",
 };
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
@@ -123,7 +128,7 @@ export function SettingsClientView({
 
   // Schedule preview selector
   const [previewSlot, setPreviewSlot] =
-    useState<ScheduleSlotTypeValue>("AFTERNOON_CHECKIN");
+    useState<ScheduleSlotTypeValue>("MORNING_BRIEFING");
 
   // Optional subject target inline edits keyed by subjectId
   const [targetEdits, setTargetEdits] = useState<Record<string, string>>({});
@@ -466,7 +471,7 @@ export function SettingsClientView({
             >
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-bold text-ink min-w-0 flex-1 truncate">
-                  {slot.label}
+                  {SLOT_DISPLAY_LABELS[slot.slotType] ?? slot.label}
                 </p>
                 <button
                   type="button"
@@ -599,7 +604,55 @@ export function SettingsClientView({
         </div>
       </section>
 
-      {/* 5. Akun & Sesi */}
+      {/* 5. Cadangkan Data (JSON & CSV) */}
+      <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-3">
+        <div className="flex items-center gap-2">
+          <Download className="h-5 w-5 text-primary shrink-0" />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-base font-bold text-ink">Cadangkan Data</h2>
+            <p className="text-xs text-ink-muted">
+              Berkas CSV berformat UTF-8 sehingga rapi saat dibuka di Excel.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <a
+            href="/api/export?type=json"
+            download
+            className="min-h-[44px] px-4 rounded-2xl border border-edge bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-ink flex items-center gap-2 transition-colors"
+          >
+            <Download className="h-4 w-4 text-primary shrink-0" />
+            <span className="truncate">Backup Lengkap (JSON)</span>
+          </a>
+          <a
+            href="/api/export?type=finance_csv"
+            download
+            className="min-h-[44px] px-4 rounded-2xl border border-edge bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-ink flex items-center gap-2 transition-colors"
+          >
+            <Download className="h-4 w-4 text-primary shrink-0" />
+            <span className="truncate">Keuangan (CSV)</span>
+          </a>
+          <a
+            href="/api/export?type=tasks_csv"
+            download
+            className="min-h-[44px] px-4 rounded-2xl border border-edge bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-ink flex items-center gap-2 transition-colors"
+          >
+            <Download className="h-4 w-4 text-primary shrink-0" />
+            <span className="truncate">Tugas (CSV)</span>
+          </a>
+          <a
+            href="/api/export?type=grades_csv"
+            download
+            className="min-h-[44px] px-4 rounded-2xl border border-edge bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-ink flex items-center gap-2 transition-colors"
+          >
+            <Download className="h-4 w-4 text-primary shrink-0" />
+            <span className="truncate">Nilai (CSV)</span>
+          </a>
+        </div>
+      </section>
+
+      {/* 6. Akun & Sesi */}
       <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-3">
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-5 w-5 text-success shrink-0" />

@@ -20,7 +20,6 @@ export default async function PengaturanPage() {
       where: { id: "fauzan-primary" },
     }),
     prisma.notificationSchedule.findMany({
-      where: { slotType: { not: "MORNING_BRIEFING" } },
       orderBy: { slotType: "asc" },
     }),
     prisma.subject.findMany({
