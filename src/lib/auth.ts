@@ -1,3 +1,4 @@
+import { cache } from "react";
 import NextAuth from "next-auth";
 import { authConfig } from "@/lib/auth.config";
 import { prisma } from "@/lib/prisma";
@@ -69,8 +70,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
 });
 
+export const getCachedSession = cache(async () => auth());
+
 export async function requireOwnerSession() {
-  const session = await auth();
+  const session = await getCachedSession();
   const allowedEmail = process.env.ALLOWED_USER_EMAIL?.trim().toLowerCase();
   const sessionEmail = session?.user?.email?.trim().toLowerCase();
 

@@ -23,14 +23,14 @@
   ],
   "shortcuts": [
     {
-      "name": "Tanya AI Cepat",
-      "short_name": "Tanya AI",
+      "name": "Quick Capture Suara",
+      "short_name": "Suara AI",
       "url": "/?capture=ai"
     },
     {
-      "name": "Catat Manual",
-      "short_name": "Manual",
-      "url": "/?capture=manual"
+      "name": "Catat Transaksi",
+      "short_name": "Keuangan",
+      "url": "/keuangan?new=expense"
     }
   ]
 }

@@ -1,13 +1,19 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Sun, CheckSquare, Mic, Sparkles, Wallet } from "lucide-react";
-import {
-  QuickCaptureDrawer,
-  type QuickCaptureSubject,
-} from "@/components/quick-capture/QuickCaptureDrawer";
+import type { QuickCaptureSubject } from "@/components/quick-capture/QuickCaptureDrawer";
+
+const QuickCaptureDrawer = dynamic(
+  () =>
+    import("@/components/quick-capture/QuickCaptureDrawer").then(
+      (mod) => mod.QuickCaptureDrawer
+    ),
+  { ssr: false }
+);
 
 interface FloatingBottomNavProps {
   subjects?: QuickCaptureSubject[];
@@ -23,9 +29,7 @@ const RIGHT_ITEMS = [
   { href: "/keuangan", label: "Keuangan", icon: Wallet },
 ] as const;
 
-function FloatingBottomNavInner({
-  subjects = [],
-}: FloatingBottomNavProps) {
+function FloatingBottomNavInner({ subjects = [] }: FloatingBottomNavProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const initialCapture = searchParams.get("capture");
@@ -47,19 +51,16 @@ function FloatingBottomNavInner({
       window.removeEventListener("lumo:open-quick-capture", handleOpen);
   }, []);
 
-  function renderNavLink(
-    href: string,
-    label: string,
-    Icon: typeof Sun
-  ) {
+  function renderNavLink(href: string, label: string, Icon: typeof Sun) {
     const isActive = href === "/" ? pathname === "/" : pathname.startsWith(href);
 
     return (
       <li key={href}>
         <Link
           href={href}
+          prefetch={true}
           aria-current={isActive ? "page" : undefined}
-          className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 px-1 transition-colors ${
+          className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 px-1 transition-all duration-150 active:scale-[0.96] ${
             isActive
               ? "text-primary font-semibold"
               : "text-ink-muted hover:text-ink-secondary"
@@ -96,7 +97,7 @@ function FloatingBottomNavInner({
               type="button"
               onClick={openDrawer}
               aria-label="Buka Quick Capture"
-              className="-mt-4 h-12 w-12 min-h-[48px] min-w-[48px] rounded-full bg-primary text-primary-foreground hover:bg-primary-hover shadow-md flex items-center justify-center active:scale-95 transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+              className="-mt-4 h-12 w-12 min-h-[48px] min-w-[48px] rounded-full bg-primary text-primary-foreground hover:bg-primary-hover shadow-md flex items-center justify-center active:scale-95 transition-transform duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card"
             >
               <Mic className="h-5 w-5 shrink-0" />
             </button>
@@ -108,12 +109,14 @@ function FloatingBottomNavInner({
         </ul>
       </nav>
 
-      <QuickCaptureDrawer
-        key={drawerKey}
-        isOpen={isOpen}
-        subjects={subjects}
-        onClose={() => setIsOpen(false)}
-      />
+      {isOpen && (
+        <QuickCaptureDrawer
+          key={drawerKey}
+          isOpen={isOpen}
+          subjects={subjects}
+          onClose={() => setIsOpen(false)}
+        />
+      )}
     </>
   );
 }

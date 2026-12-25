@@ -18,6 +18,7 @@ import {
   commitQuickCaptureAction,
   parseQuickCaptureAction,
   undoQuickCaptureAction,
+  type ParsedQuickCaptureResult,
 } from "@/server/actions/quick-capture.actions";
 import { LumoAvatar } from "@/components/lumo/LumoAvatar";
 import { toast } from "@/components/ui/Toast";
@@ -137,9 +138,25 @@ export function QuickCaptureDrawer({
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const isListeningRef = useRef(false);
+  const lastParsedCacheRef = useRef<{
+    normalizedText: string;
+    data: ParsedQuickCaptureResult;
+  } | null>(null);
+  const [parseStageLabel, setParseStageLabel] = useState("Membaca catatanmu...");
 
   const [isParsing, startParseTransition] = useTransition();
   const [isCommitting, startCommitTransition] = useTransition();
+
+  useEffect(() => {
+    if (!isParsing) {
+      setParseStageLabel("Membaca catatanmu...");
+      return;
+    }
+    const timer = setTimeout(() => {
+      setParseStageLabel("Memilah tugas, habit & jajan...");
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [isParsing]);
 
   useEffect(() => {
     setIsSpeechSupported(getSpeechRecognitionCtor() !== null);
@@ -251,35 +268,51 @@ export function QuickCaptureDrawer({
     }
   }
 
+  function applyParsedResult(data: ParsedQuickCaptureResult) {
+    const nextHabitLookup: Record<
+      string,
+      { title: string; unitLabel: string | null }
+    > = {};
+    for (const h of data.habits) {
+      nextHabitLookup[h.id] = { title: h.title, unitLabel: h.unitLabel };
+    }
+    const nextTaskLookup: Record<
+      string,
+      { title: string; subject: string | null }
+    > = {};
+    for (const t of data.activeTasks) {
+      nextTaskLookup[t.id] = { title: t.title, subject: t.subject };
+    }
+
+    setHabitLookup(nextHabitLookup);
+    setTaskLookup(nextTaskLookup);
+    setDraft(data.draft);
+    setStep("preview");
+  }
+
   function handleParse() {
     stopRecognition(false);
-    if (rawText.trim().length < 2) {
+    const trimmed = rawText.trim();
+    if (trimmed.length < 2) {
       toast.error("Bicara atau ketik minimal 2 karakter dulu ya.");
       return;
     }
 
-    startParseTransition(async () => {
-      const res = await parseQuickCaptureAction({ text: rawText });
-      if (res.success && res.data) {
-        const nextHabitLookup: Record<
-          string,
-          { title: string; unitLabel: string | null }
-        > = {};
-        for (const h of res.data.habits) {
-          nextHabitLookup[h.id] = { title: h.title, unitLabel: h.unitLabel };
-        }
-        const nextTaskLookup: Record<
-          string,
-          { title: string; subject: string | null }
-        > = {};
-        for (const t of res.data.activeTasks) {
-          nextTaskLookup[t.id] = { title: t.title, subject: t.subject };
-        }
+    // 0 ms / 0 token instant cache for identical text
+    const normalized = trimmed.replace(/\s+/g, " ").toLowerCase();
+    if (lastParsedCacheRef.current?.normalizedText === normalized) {
+      applyParsedResult(lastParsedCacheRef.current.data);
+      return;
+    }
 
-        setHabitLookup(nextHabitLookup);
-        setTaskLookup(nextTaskLookup);
-        setDraft(res.data.draft);
-        setStep("preview");
+    startParseTransition(async () => {
+      const res = await parseQuickCaptureAction({ text: trimmed });
+      if (res.success && res.data) {
+        lastParsedCacheRef.current = {
+          normalizedText: normalized,
+          data: res.data,
+        };
+        applyParsedResult(res.data);
       } else {
         toast.error(res.message);
       }
@@ -292,6 +325,7 @@ export function QuickCaptureDrawer({
     startCommitTransition(async () => {
       const res = await commitQuickCaptureAction(draft);
       if (res.success && res.data) {
+        lastParsedCacheRef.current = null;
         const undoPayload = res.data.undo;
         toast.success(res.message, undefined, 7000, {
           label: "Urungkan",
@@ -454,7 +488,7 @@ export function QuickCaptureDrawer({
               className="w-full min-h-[48px] rounded-full bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               <Sparkles className="h-4 w-4 shrink-0" />
-              <span>{isParsing ? "Memilah..." : "Pilah dengan Lumo"}</span>
+              <span>{isParsing ? parseStageLabel : "Pilah dengan Lumo"}</span>
             </button>
           </div>
         ) : (

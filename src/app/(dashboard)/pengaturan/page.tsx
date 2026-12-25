@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { auth } from "@/lib/auth";
+import { getCachedSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
   SettingsClientView,
@@ -15,7 +15,7 @@ export const metadata = {
 
 export default async function PengaturanPage() {
   const [session, profile, schedules, subjects] = await Promise.all([
-    auth(),
+    getCachedSession(),
     prisma.userProfile.findUnique({
       where: { id: "fauzan-primary" },
     }),

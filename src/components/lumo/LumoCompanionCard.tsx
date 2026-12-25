@@ -1,14 +1,20 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { Timer } from "lucide-react";
 import { LumoAvatar } from "@/components/lumo/LumoAvatar";
-import {
-  FocusTimerModal,
-  type FocusOptionItem,
-} from "@/components/lumo/FocusTimerModal";
+import type { FocusOptionItem } from "@/components/lumo/FocusTimerModal";
 import type { LumoExpression } from "@/lib/lumo-dialogue";
 import { getLevelProgress } from "@/lib/xp";
+
+const FocusTimerModal = dynamic(
+  () =>
+    import("@/components/lumo/FocusTimerModal").then(
+      (mod) => mod.FocusTimerModal
+    ),
+  { ssr: false }
+);
 
 interface LumoCompanionCardProps {
   expression: LumoExpression;
@@ -63,12 +69,14 @@ export function LumoCompanionCard({
         </button>
       </div>
 
-      <FocusTimerModal
-        isOpen={focusOpen}
-        habits={focusHabits}
-        tasks={focusTasks}
-        onClose={() => setFocusOpen(false)}
-      />
+      {focusOpen && (
+        <FocusTimerModal
+          isOpen={focusOpen}
+          habits={focusHabits}
+          tasks={focusTasks}
+          onClose={() => setFocusOpen(false)}
+        />
+      )}
     </section>
   );
 }

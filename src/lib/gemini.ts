@@ -134,12 +134,19 @@ export function logGeminiError(
   });
 }
 
+let cachedClient: GoogleGenAI | null = null;
+let cachedApiKey = "";
+
 function getGeminiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     throw new GeminiUserError("Kunci API AI belum aktif atau tidak valid.");
   }
-  return new GoogleGenAI({ apiKey });
+  if (!cachedClient || cachedApiKey !== apiKey) {
+    cachedClient = new GoogleGenAI({ apiKey });
+    cachedApiKey = apiKey;
+  }
+  return cachedClient;
 }
 
 function readInteractionText(interaction: {
@@ -291,13 +298,26 @@ export async function parseNaturalQuickCapture(params: {
       "5. Jika suatu kategori tidak muncul di kalimat pengguna, kembalikan array kosong [].",
     ].join("\n");
 
+    const compactTasks = activeTasks.slice(0, 25).map((t) => ({
+      id: t.id,
+      title: t.title.slice(0, 90),
+      ...(t.subject ? { subject: t.subject.slice(0, 40) } : {}),
+    }));
+
+    const compactHabits = habits.slice(0, 20).map((h) => ({
+      id: h.id,
+      title: h.title.slice(0, 60),
+      type: h.habitType,
+      ...(h.unitLabel ? { unit: h.unitLabel.slice(0, 20) } : {}),
+    }));
+
     const input = JSON.stringify({
-      currentWibDateTime: wibDateIso,
-      currentWibDay: wibDayName,
+      nowWib: wibDateIso,
+      day: wibDayName,
       subjects,
-      activeTasks: activeTasks.slice(0, 30),
-      habits,
-      userInput: rawText,
+      activeTasks: compactTasks,
+      habits: compactHabits,
+      text: rawText,
     });
 
     const interaction = await ai.interactions.create({

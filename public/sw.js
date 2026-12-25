@@ -1,4 +1,4 @@
-const CACHE_NAME = "lumo-v13";
+const CACHE_NAME = "lumo-v14";
 
 const STATIC_PRECACHE = [
   "/manifest.json",
@@ -33,11 +33,15 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Cache-First for immutable Next.js static assets, icons, and SVGs
+  // Never cache API endpoints (auth, export, cron, health, push)
+  if (url.pathname.startsWith("/api/")) return;
+
+  // Cache-First for immutable Next.js static assets, icons, fonts, and SVGs
   const isStaticAsset =
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/icons/") ||
-    url.pathname.endsWith(".svg");
+    url.pathname.endsWith(".svg") ||
+    url.pathname.endsWith(".woff2");
 
   if (isStaticAsset) {
     event.respondWith(
