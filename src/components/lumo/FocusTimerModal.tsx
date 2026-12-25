@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { Play, Square, Sparkles, X } from "lucide-react";
+import { Play, Square, Sparkles } from "lucide-react";
+import { CenterModal } from "@/components/ui/CenterModal";
 import { LumoAvatar } from "@/components/lumo/LumoAvatar";
 import { completeFocusSessionAction } from "@/server/actions/habit.actions";
 import { toast } from "@/components/ui/Toast";
@@ -129,37 +130,25 @@ export function FocusTimerModal({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-surface/95 backdrop-blur-md flex items-center justify-center p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Mode Fokus Bareng Lumo"
+    <CenterModal
+      isOpen={isOpen}
+      title="Mode Fokus Bareng Lumo"
+      onClose={() => {
+        handleStop();
+        onClose();
+      }}
+      closeLabel="Tutup Mode Fokus"
+      bodyClassName="px-5 py-4 space-y-5 text-center"
     >
-      <div className="w-full max-w-md rounded-3xl border border-edge bg-card p-6 shadow-xl space-y-6 text-center relative">
-        <button
-          type="button"
-          onClick={() => {
-            handleStop();
-            onClose();
-          }}
-          aria-label="Tutup Mode Fokus"
-          className="absolute top-4 right-4 min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-ink-secondary hover:text-ink cursor-pointer"
-        >
-          <X className="h-5 w-5" />
-        </button>
-
-        <div className="space-y-1 pt-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-            Mode Fokus Bareng Lumo
-          </p>
-          <h2 className="text-lg font-bold text-ink">
-            {status === "COMPLETED"
-              ? "Sesi Fokus Tuntas!"
-              : status === "RUNNING"
-              ? "Fokus Pelan-Pelan, Aku Temani"
-              : "Pilih Durasi Belajar Tenang"}
-          </h2>
-        </div>
+      <div className="space-y-1">
+        <h3 className="text-base font-bold text-ink">
+          {status === "COMPLETED"
+            ? "Sesi Fokus Tuntas!"
+            : status === "RUNNING"
+            ? "Fokus Pelan-Pelan, Aku Temani"
+            : "Pilih Durasi Belajar Tenang"}
+        </h3>
+      </div>
 
         <div className="flex justify-center">
           <LumoAvatar
@@ -256,7 +245,6 @@ export function FocusTimerModal({
             <span>Hentikan Sesi</span>
           </button>
         )}
-      </div>
-    </div>
+    </CenterModal>
   );
 }

@@ -165,51 +165,56 @@ function HabitListInner({
   }
 
   return (
-    <div className="space-y-4">
-      {/* Filter & Action Row */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex rounded-2xl bg-surface-container p-1 gap-1">
-          {(
-            [
-              { id: "ALL", label: "Semua" },
-              { id: "MORNING", label: "Pagi" },
-              { id: "EVENING", label: "Malam" },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setTimeFilter(tab.id)}
-              className={`min-h-[44px] px-3.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                timeFilter === tab.id
-                  ? "bg-card text-primary shadow-xs"
-                  : "text-ink-secondary hover:text-ink"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex items-center gap-2">
+    <div className="space-y-3">
+      {/* Full-Width Filter Tabs */}
+      <div className="grid grid-cols-3 w-full rounded-2xl bg-surface-container p-1 gap-1">
+        {(
+          [
+            { id: "ALL", label: "Semua" },
+            { id: "MORNING", label: "Pagi" },
+            { id: "EVENING", label: "Malam" },
+          ] as const
+        ).map((tab) => (
           <button
+            key={tab.id}
             type="button"
-            onClick={() => openFocus(null)}
-            className="min-h-[44px] px-3.5 rounded-full border border-edge bg-card hover:bg-surface-container-low text-xs font-semibold text-ink flex items-center gap-1.5 cursor-pointer"
+            onClick={() => setTimeFilter(tab.id)}
+            className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+              timeFilter === tab.id
+                ? "bg-card text-primary shadow-xs"
+                : "text-ink-secondary hover:text-ink"
+            }`}
           >
-            <Timer className="h-4 w-4 text-primary shrink-0" />
-            <span>Mode Fokus</span>
+            {tab.label}
           </button>
+        ))}
+      </div>
 
+      {/* Full-Width Action Buttons (avoid duplicate + button when list empty) */}
+      <div
+        className={`grid w-full gap-2.5 ${
+          filteredHabits.length > 0 ? "grid-cols-2" : "grid-cols-1"
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => openFocus(null)}
+          className="min-h-[44px] px-3.5 rounded-2xl border border-edge bg-card hover:bg-surface-container-low text-xs font-semibold text-ink flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <Timer className="h-4 w-4 text-primary shrink-0" />
+          <span>Mode Fokus</span>
+        </button>
+
+        {filteredHabits.length > 0 && (
           <button
             type="button"
             onClick={openNewHabit}
-            className="min-h-[44px] px-4 rounded-full bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[44px] px-4 rounded-2xl bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <Plus className="h-4 w-4 shrink-0" />
             <span>Habit Baru</span>
           </button>
-        </div>
+        )}
       </div>
 
       {/* Habit List */}

@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { CalendarClock, Pin, Trash2, X } from "lucide-react";
+import { CalendarClock, Pin, Trash2 } from "lucide-react";
+import { CenterModal } from "@/components/ui/CenterModal";
 import {
   getNextSubjectOccurrence,
   type ScheduleForSuggestion,
@@ -123,32 +124,37 @@ export function TaskFormDrawer({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-ink/35 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label={editingTask ? "Edit Tugas" : "Tugas Baru"}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <form
-        onSubmit={handleSubmit}
-        className="w-full sm:max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-edge bg-card px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] shadow-xl space-y-4"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-bold text-ink">
-            {editingTask ? "Edit Tugas" : "Tambah Tugas Baru"}
-          </h2>
+    <CenterModal
+      isOpen={isOpen}
+      title={editingTask ? "Edit Tugas" : "Tambah Tugas Baru"}
+      onClose={onClose}
+      closeLabel="Tutup form tugas"
+      footer={
+        <div className="flex items-center gap-2">
+          {editingTask && (
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={isPending}
+              aria-label="Hapus tugas"
+              className="min-h-[46px] px-4 rounded-full border border-danger/40 text-danger hover:bg-danger/10 font-semibold text-xs flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+            >
+              <Trash2 className="h-4 w-4 shrink-0" />
+              <span>Hapus</span>
+            </button>
+          )}
           <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup form tugas"
-            className="min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-ink-secondary hover:text-ink cursor-pointer"
+            type="submit"
+            form="task-form-modal"
+            disabled={isPending}
+            className="flex-1 min-h-[46px] rounded-full bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-sm transition-colors disabled:opacity-50 cursor-pointer"
           >
-            <X className="h-5 w-5" />
+            {isPending ? "Menyimpan..." : "Simpan Tugas"}
           </button>
         </div>
+      }
+    >
+      <form id="task-form-modal" onSubmit={handleSubmit} className="space-y-3.5">
 
         {/* Title */}
         <div className="space-y-1">
@@ -278,28 +284,7 @@ export function TaskFormDrawer({
           className="w-full rounded-2xl border border-edge bg-surface-container-low px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary resize-none"
         />
 
-        <div className="flex items-center gap-2">
-          {editingTask && (
-            <button
-              type="button"
-              onClick={handleDelete}
-              disabled={isPending}
-              aria-label="Hapus tugas"
-              className="min-h-[48px] px-4 rounded-full border border-danger/40 text-danger hover:bg-danger/10 font-semibold text-xs flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer shrink-0"
-            >
-              <Trash2 className="h-4 w-4 shrink-0" />
-              <span>Hapus</span>
-            </button>
-          )}
-          <button
-            type="submit"
-            disabled={isPending}
-            className="flex-1 min-h-[48px] rounded-full bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-sm transition-colors disabled:opacity-50 cursor-pointer"
-          >
-            {isPending ? "Menyimpan..." : "Simpan Tugas"}
-          </button>
-        </div>
       </form>
-    </div>
+    </CenterModal>
   );
 }

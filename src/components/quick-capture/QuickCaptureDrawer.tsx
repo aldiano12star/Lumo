@@ -11,8 +11,8 @@ import {
   Sparkles,
   Trash2,
   Wallet,
-  X,
 } from "lucide-react";
+import { CenterModal } from "@/components/ui/CenterModal";
 import type { QuickCaptureCommitPayload } from "@/lib/validations/quickCapture.schema";
 import {
   commitQuickCaptureAction,
@@ -355,33 +355,14 @@ export function QuickCaptureDrawer({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-ink/35 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Quick Capture Suara Lumo"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) handleClose();
-      }}
+    <CenterModal
+      isOpen={isOpen}
+      title="Quick Capture"
+      onClose={handleClose}
+      closeLabel="Tutup Quick Capture"
+      maxWidthClass="max-w-lg"
+      headerIcon={<Sparkles className="h-5 w-5 text-primary shrink-0" />}
     >
-      <div className="w-full sm:max-w-lg max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-edge bg-card px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] shadow-xl space-y-4">
-        {/* Header */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <Sparkles className="h-5 w-5 text-primary shrink-0" />
-            <h2 className="text-base font-bold text-ink truncate">
-              Quick Capture
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={handleClose}
-            aria-label="Tutup Quick Capture"
-            className="min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-ink-secondary hover:text-ink cursor-pointer shrink-0"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
 
         {step === "input" ? (
           <div className="space-y-4">
@@ -827,7 +808,6 @@ export function QuickCaptureDrawer({
             )}
           </div>
         )}
-      </div>
-    </div>
+    </CenterModal>
   );
 }

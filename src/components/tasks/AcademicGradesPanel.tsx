@@ -10,8 +10,8 @@ import {
   Trash2,
   TrendingDown,
   TrendingUp,
-  X,
 } from "lucide-react";
+import { CenterModal } from "@/components/ui/CenterModal";
 import { computeGradesSummary } from "@/lib/companion-helpers";
 import {
   createGradeAction,
@@ -281,8 +281,8 @@ export function AcademicGradesPanel({
             <h2 className="text-base font-bold text-ink truncate">
               Rekap Nilai
             </h2>
-            <p className="text-xs text-ink-muted tabular-nums truncate">
-              KKM umum: {kkmDefault}
+            <p className="text-xs text-ink-muted truncate">
+              Target / KKM diatur per mata pelajaran
             </p>
           </div>
         </div>
@@ -453,16 +453,22 @@ export function AcademicGradesPanel({
                   <span className="text-ink-secondary">
                     {item.gradeCount} nilai
                   </span>
-                  <span aria-hidden="true">•</span>
-                  <span
-                    className={
-                      item.meetsKkm
-                        ? "text-success font-medium"
-                        : "text-danger font-medium"
-                    }
-                  >
-                    {item.meetsKkm ? "Di atas KKM" : "Di bawah KKM"}
-                  </span>
+                  {item.targetGrade !== null && item.diffFromTarget !== null && (
+                    <>
+                      <span aria-hidden="true">•</span>
+                      <span
+                        className={
+                          item.diffFromTarget >= 0
+                            ? "text-success font-medium"
+                            : "text-danger font-medium"
+                        }
+                      >
+                        {item.diffFromTarget >= 0
+                          ? "Di atas target"
+                          : "Di bawah target"}
+                      </span>
+                    </>
+                  )}
                   {item.trend && item.trendDelta !== null && (
                     <>
                       <span aria-hidden="true">•</span>
@@ -572,9 +578,17 @@ export function AcademicGradesPanel({
 
                 <div className="flex items-center gap-0.5 shrink-0">
                   <span
-                    className={`text-sm font-bold tabular-nums mr-1 ${
-                      g.score >= kkmDefault ? "text-success" : "text-danger"
-                    }`}
+                    className={`text-sm font-bold tabular-nums mr-1 ${(() => {
+                      const subjTarget = subjects.find(
+                        (s) => s.id === g.subjectId
+                      )?.targetGrade;
+                      if (subjTarget === null || subjTarget === undefined) {
+                        return "text-ink";
+                      }
+                      return g.score >= subjTarget
+                        ? "text-success"
+                        : "text-danger";
+                    })()}`}
                   >
                     {g.score}
                   </span>
@@ -603,30 +617,23 @@ export function AcademicGradesPanel({
       </div>
 
       {/* Modal Add/Edit Grade */}
-      {gradeModalOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-ink/35 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Form Nilai Akademik"
-        >
-          <form
-            onSubmit={handleSaveGrade}
-            className="w-full sm:max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-edge bg-card px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] shadow-xl space-y-4"
+      <CenterModal
+        isOpen={gradeModalOpen}
+        title={editingGrade ? "Edit Nilai" : "Catat Nilai Baru"}
+        onClose={() => setGradeModalOpen(false)}
+        closeLabel="Tutup form nilai"
+        footer={
+          <button
+            type="submit"
+            form="grade-form-modal"
+            disabled={isPending}
+            className="w-full min-h-[46px] rounded-full bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-sm disabled:opacity-50 cursor-pointer"
           >
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-base font-bold text-ink">
-                {editingGrade ? "Edit Nilai" : "Catat Nilai Baru"}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setGradeModalOpen(false)}
-                aria-label="Tutup form nilai"
-                className="min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-ink-secondary cursor-pointer"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+            {isPending ? "Menyimpan..." : "Simpan Nilai"}
+          </button>
+        }
+      >
+        <form id="grade-form-modal" onSubmit={handleSaveGrade} className="space-y-3.5">
 
             <div className="space-y-1">
               <label className="text-xs font-medium text-ink-secondary">
@@ -690,94 +697,85 @@ export function AcademicGradesPanel({
               className="w-full min-h-[44px] rounded-2xl border border-edge bg-surface-container-low px-3.5 text-sm text-ink"
             />
 
-            <button
-              type="submit"
-              disabled={isPending}
-              className="w-full min-h-[48px] rounded-full bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-sm disabled:opacity-50 cursor-pointer"
-            >
-              {isPending ? "Menyimpan..." : "Simpan Nilai"}
-            </button>
-          </form>
-        </div>
-      )}
+        </form>
+      </CenterModal>
 
-      {/* Modal Target PTN Opsional */}
-      {targetSubject && (
-        <div
-          className="fixed inset-0 z-50 bg-ink/35 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Atur Target Nilai Pribadi"
-        >
-          <form
-            onSubmit={handleSaveTarget}
-            className="w-full sm:max-w-sm max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-edge bg-card px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] shadow-xl space-y-4"
+      {/* Modal Target / KKM Per Mapel */}
+      <CenterModal
+        isOpen={Boolean(targetSubject)}
+        title={
+          targetSubject ? `Target / KKM: ${targetSubject.name}` : "Target Mapel"
+        }
+        onClose={() => setTargetSubject(null)}
+        closeLabel="Tutup target nilai"
+        maxWidthClass="max-w-sm"
+        footer={
+          <button
+            type="submit"
+            form="target-form-modal"
+            disabled={isPending}
+            className="w-full min-h-[46px] rounded-full bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-sm disabled:opacity-50 cursor-pointer"
           >
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-base font-bold text-ink truncate">
-                Target Nilai: {targetSubject.name}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setTargetSubject(null)}
-                aria-label="Tutup target nilai"
-                className="min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-ink-secondary cursor-pointer"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+            {isPending ? "Menyimpan..." : "Simpan Target"}
+          </button>
+        }
+      >
+        <form id="target-form-modal" onSubmit={handleSaveTarget} className="space-y-3">
+          <p className="text-xs text-ink-secondary">
+            Isi patokan KKM atau target nilai PTN khusus untuk mapel ini, atau kosongkan bila belum ditentukan.
+          </p>
 
-            <p className="text-xs text-ink-secondary">
-              Opsional: isi target nilai pribadi untuk persiapan jurusan PTN, atau kosongkan bila belum ditentukan.
-            </p>
-
-            <input
-              type="number"
-              min={0}
-              max={100}
-              step="0.5"
-              value={targetInput}
-              onChange={(e) => setTargetInput(e.target.value)}
-              placeholder="Contoh: 88 (kosongkan untuk hapus)"
-              className="w-full min-h-[44px] rounded-2xl border border-edge bg-surface-container-low px-3.5 text-sm text-ink tabular-nums"
-            />
-
-            <button
-              type="submit"
-              disabled={isPending}
-              className="w-full min-h-[48px] rounded-full bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-sm disabled:opacity-50 cursor-pointer"
-            >
-              {isPending ? "Menyimpan..." : "Simpan Target"}
-            </button>
-          </form>
-        </div>
-      )}
+          <input
+            type="number"
+            min={0}
+            max={100}
+            step="0.5"
+            value={targetInput}
+            onChange={(e) => setTargetInput(e.target.value)}
+            placeholder="Contoh: 82 (kosongkan untuk hapus)"
+            className="w-full min-h-[44px] rounded-2xl border border-edge bg-surface-container-low px-3.5 text-sm text-ink tabular-nums"
+          />
+        </form>
+      </CenterModal>
 
       {/* Modal Tambah / Edit / Hapus Mapel */}
-      {subjectModalOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-ink/35 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Kelola Mata Pelajaran"
-        >
-          <form
-            onSubmit={handleSaveSubject}
-            className="w-full sm:max-w-sm max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-edge bg-card px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] shadow-xl space-y-4"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-base font-bold text-ink truncate">
-                {editingSubject ? "Edit Mapel" : "Tambah Mapel Baru"}
-              </h3>
+      <CenterModal
+        isOpen={subjectModalOpen}
+        title={editingSubject ? "Edit Mapel" : "Tambah Mapel Baru"}
+        onClose={() => setSubjectModalOpen(false)}
+        closeLabel="Tutup form mapel"
+        maxWidthClass="max-w-sm"
+        footer={
+          <div className="flex items-center gap-2">
+            {editingSubject && (
               <button
                 type="button"
-                onClick={() => setSubjectModalOpen(false)}
-                aria-label="Tutup form mapel"
-                className="min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-ink-secondary cursor-pointer"
+                onClick={() => handleDeleteSubject(editingSubject.id)}
+                disabled={isPending}
+                aria-label="Hapus mata pelajaran"
+                className="min-h-[46px] px-4 rounded-full border border-danger/40 text-danger hover:bg-danger/10 text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
-                <X className="h-5 w-5" />
+                <Trash2 className="h-4 w-4 shrink-0" />
+                <span>Hapus</span>
               </button>
-            </div>
+            )}
+
+            <button
+              type="submit"
+              form="subject-form-modal"
+              disabled={isPending}
+              className="flex-1 min-h-[46px] rounded-full bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-sm disabled:opacity-50 cursor-pointer"
+            >
+              {isPending
+                ? "Menyimpan..."
+                : editingSubject
+                ? "Simpan Mapel"
+                : "Tambah Mapel"}
+            </button>
+          </div>
+        }
+      >
+        <form id="subject-form-modal" onSubmit={handleSaveSubject} className="space-y-3.5">
 
             <div className="space-y-1">
               <label className="text-xs font-medium text-ink-secondary">
@@ -826,7 +824,7 @@ export function AcademicGradesPanel({
 
             <div className="space-y-1">
               <label className="text-xs font-medium text-ink-secondary">
-                Target Nilai (opsional)
+                KKM / Target Nilai Mapel (opsional)
               </label>
               <input
                 type="number"
@@ -835,40 +833,12 @@ export function AcademicGradesPanel({
                 step="0.5"
                 value={subjectTargetInput}
                 onChange={(e) => setSubjectTargetInput(e.target.value)}
-                placeholder="Kosongkan jika belum ditentukan"
+                placeholder="Contoh: 78 (kosongkan jika belum ada)"
                 className="w-full min-h-[44px] rounded-2xl border border-edge bg-surface-container-low px-3.5 text-sm text-ink tabular-nums"
               />
             </div>
-
-            <div className="flex items-center gap-2 pt-1">
-              {editingSubject && (
-                <button
-                  type="button"
-                  onClick={() => handleDeleteSubject(editingSubject.id)}
-                  disabled={isPending}
-                  aria-label="Hapus mata pelajaran"
-                  className="min-h-[48px] px-4 rounded-full border border-danger/40 text-danger hover:bg-danger/10 text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                >
-                  <Trash2 className="h-4 w-4 shrink-0" />
-                  <span>Hapus</span>
-                </button>
-              )}
-
-              <button
-                type="submit"
-                disabled={isPending}
-                className="flex-1 min-h-[48px] rounded-full bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-sm disabled:opacity-50 cursor-pointer"
-              >
-                {isPending
-                  ? "Menyimpan..."
-                  : editingSubject
-                  ? "Simpan Mapel"
-                  : "Tambah Mapel"}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+        </form>
+      </CenterModal>
     </section>
   );
 }

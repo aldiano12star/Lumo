@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { Calendar, MapPin, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Calendar, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
+import { CenterModal } from "@/components/ui/CenterModal";
 import {
   deleteWeeklyScheduleAction,
   upsertWeeklyScheduleAction,
@@ -273,30 +274,23 @@ export function WeeklyScheduleStrip({
       )}
 
       {/* Modal Add/Edit Schedule */}
-      {modalOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-ink/35 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Form Jadwal Mingguan"
-        >
-          <form
-            onSubmit={handleSave}
-            className="w-full sm:max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-edge bg-card px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] shadow-xl space-y-4"
+      <CenterModal
+        isOpen={modalOpen}
+        title={editingSlot ? "Edit Slot Jadwal" : "Tambah Slot Jadwal"}
+        onClose={() => setModalOpen(false)}
+        closeLabel="Tutup form jadwal"
+        footer={
+          <button
+            type="submit"
+            form="schedule-form-modal"
+            disabled={isPending}
+            className="w-full min-h-[46px] rounded-full bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-sm disabled:opacity-50 cursor-pointer"
           >
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-base font-bold text-ink">
-                {editingSlot ? "Edit Slot Jadwal" : "Tambah Slot Jadwal"}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                aria-label="Tutup form jadwal"
-                className="min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-ink-secondary cursor-pointer"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+            {isPending ? "Menyimpan..." : "Simpan Jadwal"}
+          </button>
+        }
+      >
+        <form id="schedule-form-modal" onSubmit={handleSave} className="space-y-3.5">
 
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
@@ -411,16 +405,8 @@ export function WeeklyScheduleStrip({
               className="w-full min-h-[44px] rounded-2xl border border-edge bg-surface-container-low px-3.5 text-sm text-ink"
             />
 
-            <button
-              type="submit"
-              disabled={isPending}
-              className="w-full min-h-[48px] rounded-full bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-sm disabled:opacity-50 cursor-pointer"
-            >
-              {isPending ? "Menyimpan..." : "Simpan Jadwal"}
-            </button>
-          </form>
-        </div>
-      )}
+        </form>
+      </CenterModal>
     </section>
   );
 }

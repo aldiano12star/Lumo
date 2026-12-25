@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { X } from "lucide-react";
+import { CenterModal } from "@/components/ui/CenterModal";
 import {
   createHabitAction,
   updateHabitAction,
@@ -88,32 +88,23 @@ export function HabitFormDrawer({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-ink/35 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label={editingHabit ? "Edit Habit" : "Tambah Habit Baru"}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <CenterModal
+      isOpen={isOpen}
+      title={editingHabit ? "Edit Habit" : "Tambah Habit Baru"}
+      onClose={onClose}
+      closeLabel="Tutup form habit"
+      footer={
+        <button
+          type="submit"
+          form="habit-form-modal"
+          disabled={isPending}
+          className="w-full min-h-[46px] rounded-full bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-sm disabled:opacity-50 cursor-pointer"
+        >
+          {isPending ? "Menyimpan..." : "Simpan Habit"}
+        </button>
+      }
     >
-      <form
-        onSubmit={handleSubmit}
-        className="w-full sm:max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-edge bg-card px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] shadow-xl space-y-4"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-bold text-ink">
-            {editingHabit ? "Edit Habit" : "Tambah Habit Baru"}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup form habit"
-            className="min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-ink-secondary cursor-pointer"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+      <form id="habit-form-modal" onSubmit={handleSubmit} className="space-y-3.5">
 
         <div className="space-y-1">
           <label className="text-xs font-medium text-ink-secondary">
@@ -226,14 +217,7 @@ export function HabitFormDrawer({
           className="w-full min-h-[44px] rounded-2xl border border-edge bg-surface-container-low px-3.5 text-sm text-ink"
         />
 
-        <button
-          type="submit"
-          disabled={isPending}
-          className="w-full min-h-[48px] rounded-full bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-sm disabled:opacity-50 cursor-pointer"
-        >
-          {isPending ? "Menyimpan..." : "Simpan Habit"}
-        </button>
       </form>
-    </div>
+    </CenterModal>
   );
 }

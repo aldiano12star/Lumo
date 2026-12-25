@@ -4,10 +4,14 @@ import { useMemo, useState, useTransition } from "react";
 import {
   CalendarArrowUp,
   Check,
+  ChevronDown,
   Pin,
   Plus,
   RotateCcw,
+  SlidersHorizontal,
+  X,
 } from "lucide-react";
+import { CenterModal } from "@/components/ui/CenterModal";
 import {
   rescheduleTaskTomorrowAction,
   restoreTaskDueDateAction,
@@ -70,6 +74,7 @@ export function TaskMemoGrid({
   const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(
     null
   );
+  const [filterModalOpen, setFilterModalOpen] = useState(false);
   const [stampingId, setStampingId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -152,59 +157,131 @@ export function TaskMemoGrid({
     });
   }
 
+  const selectedSubject = selectedSubjectId
+    ? subjects.find((s) => s.id === selectedSubjectId) ?? null
+    : null;
+  const totalInCurrentStatus =
+    statusFilter === "ACTIVE" ? activeCount : completedCount;
+
   return (
-    <section className="space-y-4">
-      {/* Status Tabs & Add Button */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex rounded-2xl bg-surface-container p-1 gap-1">
+    <section className="space-y-3">
+      {/* Full-Width Status Tabs */}
+      <div className="grid grid-cols-2 w-full rounded-2xl bg-surface-container p-1 gap-1">
+        <button
+          type="button"
+          onClick={() => setStatusFilter("ACTIVE")}
+          className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
+            statusFilter === "ACTIVE"
+              ? "bg-card text-primary shadow-xs"
+              : "text-ink-secondary hover:text-ink"
+          }`}
+        >
+          Belum Selesai ({activeCount})
+        </button>
+        <button
+          type="button"
+          onClick={() => setStatusFilter("COMPLETED")}
+          className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
+            statusFilter === "COMPLETED"
+              ? "bg-card text-primary shadow-xs"
+              : "text-ink-secondary hover:text-ink"
+          }`}
+        >
+          Selesai ({completedCount})
+        </button>
+      </div>
+
+      {/* Full-Width Subject Filter Row + Optional Add Button */}
+      <div className="flex items-center gap-2 w-full">
+        <button
+          type="button"
+          onClick={() => setSelectedSubjectId(null)}
+          className={`min-h-[44px] px-3.5 rounded-2xl border text-xs font-semibold whitespace-nowrap shrink-0 tabular-nums transition-colors cursor-pointer ${
+            selectedSubjectId === null
+              ? "border-primary bg-primary text-primary-foreground"
+              : "border-edge bg-card text-ink-secondary hover:text-ink"
+          }`}
+        >
+          Semua ({totalInCurrentStatus})
+        </button>
+
+        <div className="flex items-center gap-1 flex-1 min-w-0">
           <button
             type="button"
-            onClick={() => setStatusFilter("ACTIVE")}
-            className={`min-h-[44px] px-3.5 rounded-xl text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
-              statusFilter === "ACTIVE"
-                ? "bg-card text-primary shadow-xs"
-                : "text-ink-secondary hover:text-ink"
+            onClick={() => setFilterModalOpen(true)}
+            className={`min-h-[44px] flex-1 min-w-0 px-3.5 rounded-2xl border text-xs font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+              selectedSubject
+                ? "border-primary bg-primary/10 text-primary"
+                : "border-edge bg-card text-ink-secondary hover:text-ink"
             }`}
           >
-            Belum Selesai ({activeCount})
+            <span className="flex items-center gap-1.5 min-w-0 flex-1">
+              {selectedSubject ? (
+                <span
+                  className="h-2.5 w-2.5 rounded-full shrink-0"
+                  style={{ backgroundColor: selectedSubject.colorTag }}
+                />
+              ) : (
+                <SlidersHorizontal className="h-4 w-4 shrink-0" />
+              )}
+              <span className="truncate">
+                {selectedSubject
+                  ? `${selectedSubject.name} (${subjectCounts.get(selectedSubject.id) ?? 0})`
+                  : "Pilih Filter"}
+              </span>
+            </span>
+            <ChevronDown className="h-4 w-4 shrink-0 opacity-70" />
           </button>
-          <button
-            type="button"
-            onClick={() => setStatusFilter("COMPLETED")}
-            className={`min-h-[44px] px-3.5 rounded-xl text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
-              statusFilter === "COMPLETED"
-                ? "bg-card text-primary shadow-xs"
-                : "text-ink-secondary hover:text-ink"
-            }`}
-          >
-            Selesai ({completedCount})
-          </button>
+
+          {selectedSubject && (
+            <button
+              type="button"
+              onClick={() => setSelectedSubjectId(null)}
+              aria-label="Reset filter mapel"
+              className="min-h-[44px] min-w-[44px] rounded-2xl border border-edge bg-card flex items-center justify-center text-ink-muted hover:text-ink cursor-pointer shrink-0"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
 
         {(filteredTasks.length > 0 || statusFilter === "COMPLETED") && (
           <button
             type="button"
             onClick={onCreateTask}
-            className="min-h-[44px] px-4 rounded-full bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+            aria-label="Tambah tugas baru"
+            className="min-h-[44px] px-3.5 rounded-2xl bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
           >
             <Plus className="h-4 w-4 shrink-0" />
-            <span>Tugas Baru</span>
+            <span>Tugas</span>
           </button>
         )}
       </div>
 
-      {/* Subject Filter Chips */}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 pr-4">
+      {/* Filter Subject CenterModal */}
+      <CenterModal
+        isOpen={filterModalOpen}
+        title="Filter Mata Pelajaran"
+        onClose={() => setFilterModalOpen(false)}
+        maxWidthClass="max-w-sm"
+        bodyClassName="px-4 py-3 space-y-1.5"
+      >
         <button
           type="button"
-          onClick={() => setSelectedSubjectId(null)}
-          className={`min-h-[44px] px-3.5 rounded-full border text-xs font-medium whitespace-nowrap shrink-0 tabular-nums transition-colors cursor-pointer ${
+          onClick={() => {
+            setSelectedSubjectId(null);
+            setFilterModalOpen(false);
+          }}
+          className={`w-full min-h-[44px] px-3.5 rounded-2xl flex items-center justify-between gap-2 text-sm font-medium transition-colors cursor-pointer ${
             selectedSubjectId === null
-              ? "border-primary bg-primary text-primary-foreground"
-              : "border-edge bg-card text-ink-secondary hover:text-ink"
+              ? "bg-primary/10 text-primary font-semibold"
+              : "hover:bg-surface-container-low text-ink"
           }`}
         >
-          Semua ({statusFilter === "ACTIVE" ? activeCount : completedCount})
+          <span className="tabular-nums">
+            Semua Mapel ({totalInCurrentStatus})
+          </span>
+          {selectedSubjectId === null && <Check className="h-4 w-4 shrink-0" />}
         </button>
 
         {subjects.map((subject) => {
@@ -214,28 +291,33 @@ export function TaskMemoGrid({
             <button
               key={subject.id}
               type="button"
-              onClick={() =>
-                setSelectedSubjectId(isSelected ? null : subject.id)
-              }
-              className={`min-h-[44px] px-3.5 rounded-full border text-xs font-medium whitespace-nowrap shrink-0 tabular-nums flex items-center gap-1.5 transition-colors cursor-pointer ${
+              onClick={() => {
+                setSelectedSubjectId(subject.id);
+                setFilterModalOpen(false);
+              }}
+              className={`w-full min-h-[44px] px-3.5 rounded-2xl flex items-center justify-between gap-2 text-sm font-medium transition-colors cursor-pointer ${
                 isSelected
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-edge bg-card text-ink-secondary hover:text-ink"
+                  ? "bg-primary/10 text-primary font-semibold"
+                  : "hover:bg-surface-container-low text-ink"
               }`}
             >
-              <span
-                className="h-2 w-2 rounded-full shrink-0"
-                style={{
-                  backgroundColor: isSelected ? "currentColor" : subject.colorTag,
-                }}
-              />
-              <span>
-                {subject.name} ({count})
+              <span className="flex items-center gap-2.5 min-w-0 flex-1">
+                <span
+                  className="h-2.5 w-2.5 rounded-full shrink-0"
+                  style={{ backgroundColor: subject.colorTag }}
+                />
+                <span className="truncate">{subject.name}</span>
+              </span>
+              <span className="flex items-center gap-2 shrink-0">
+                <span className="text-xs text-ink-muted tabular-nums">
+                  {count}
+                </span>
+                {isSelected && <Check className="h-4 w-4 text-primary" />}
               </span>
             </button>
           );
         })}
-      </div>
+      </CenterModal>
 
       {/* 2-Column Tactile Memo-Slip Grid */}
       {filteredTasks.length === 0 ? (

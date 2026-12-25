@@ -152,7 +152,6 @@
 
 .animate-route-enter {
   animation: routeEnter 160ms cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: opacity, transform;
 }
 
 @keyframes lumoFloat {
@@ -169,10 +168,28 @@
   animation: lumoFloat 3.6s ease-in-out infinite;
 }
 
+@keyframes lumoBlink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.12);
+  }
+}
+
+.animate-lumo-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: lumoBlink 4.8s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-page-enter,
   .animate-route-enter,
-  .animate-lumo-float {
+  .animate-lumo-float,
+  .animate-lumo-blink {
     animation: none !important;
   }
 }

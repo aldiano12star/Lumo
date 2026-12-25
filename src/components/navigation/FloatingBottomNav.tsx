@@ -85,7 +85,7 @@ function FloatingBottomNavInner({ subjects = [] }: FloatingBottomNavProps) {
     <>
       <nav
         aria-label="Navigasi utama"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-edge bg-card/95 backdrop-blur-md pb-[env(safe-area-inset-bottom,0px)]"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-edge bg-card pb-[env(safe-area-inset-bottom,0px)]"
       >
         <ul className="mx-auto max-w-md grid grid-cols-5 items-center px-2 py-1.5">
           {LEFT_ITEMS.map(({ href, label, icon }) =>
