@@ -163,7 +163,9 @@ export default async function TodayHomePage() {
 
   const completedHabitsToday = habitItems.filter((h) => h.isCompleted).length;
 
-  const hasFinanceBasis = financeMetrics.basisDana > 0;
+  const hasMonthlyIncome = financeMetrics.totalIncomeMonth > 0;
+  const totalWalletBalance = cashBalance + ewalletBalance + savingsBalance;
+  const hasFinanceBasis = hasMonthlyIncome;
   const firstName =
     (profile?.name ?? "Fauzan").trim().split(/\s+/)[0] || "Fauzan";
 
@@ -459,7 +461,9 @@ export default async function TodayHomePage() {
             </>
           ) : (
             <p className="text-xs text-ink-secondary leading-relaxed">
-              Belum ada uang saku bulan ini. Catat pemasukan pertamamu di halaman Keuangan agar batas jajan {expenseLimitPct}/{savingsTargetPct} otomatis terhitung.
+              {totalWalletBalance > 0
+                ? `Saldo dasar sudah tersimpan. Batas jajan ${expenseLimitPct}/${savingsTargetPct} mulai dihitung saat pemasukan bulan ini dicatat.`
+                : `Belum ada uang saku bulan ini. Catat pemasukan pertamamu di halaman Keuangan agar batas jajan ${expenseLimitPct}/${savingsTargetPct} otomatis terhitung.`}
             </p>
           )}
         </div>

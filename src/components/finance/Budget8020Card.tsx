@@ -7,7 +7,12 @@ interface Budget8020CardProps {
 }
 
 function getBudgetComment(metrics: MonthlyFinanceMetrics): string {
-  if (metrics.basisDana === 0) {
+  const totalBalance =
+    metrics.cashBalance + metrics.ewalletBalance + metrics.savingsBalance;
+  if (metrics.totalIncomeMonth <= 0) {
+    if (totalBalance > 0) {
+      return `Saldo dasar sudah tersimpan. Batas jajan ${metrics.expenseLimitPct}/${metrics.savingsTargetPct} mulai dihitung saat pemasukan bulan ini dicatat.`;
+    }
     return `Belum ada saldo atau pemasukan bulan ini. Catat uang saku dulu supaya patokan ${metrics.expenseLimitPct}/${metrics.savingsTargetPct} aktif.`;
   }
   if (metrics.expenseUsedPctOfBasis > metrics.expenseLimitPct) {
@@ -27,7 +32,7 @@ function getBudgetComment(metrics: MonthlyFinanceMetrics): string {
 export function Budget8020Card({ metrics }: Budget8020CardProps) {
   const {
     basisDana,
-    isFallbackBasis,
+    totalIncomeMonth,
     expenseLimitPct,
     savingsTargetPct,
     expenseLimitRupiah,
@@ -37,6 +42,8 @@ export function Budget8020Card({ metrics }: Budget8020CardProps) {
     savingsTargetRupiah,
     netSavingsMonth,
   } = metrics;
+
+  const hasMonthlyIncome = totalIncomeMonth > 0;
 
   const isOverLimit = expenseUsedPctOfBasis > expenseLimitPct;
   const expenseFillPct =
@@ -58,11 +65,13 @@ export function Budget8020Card({ metrics }: Budget8020CardProps) {
           </h2>
         </div>
         <span className="text-xs font-medium text-ink-muted tabular-nums shrink-0">
-          Basis: {formatRupiah(basisDana)}
+          {hasMonthlyIncome ? `Basis: ${formatRupiah(basisDana)}` : "Menunggu pemasukan"}
         </span>
       </div>
 
-      {/* Expense 80% Progress */}
+      {hasMonthlyIncome && (
+        <>
+          {/* Expense 80% Progress */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
           <span className="font-medium text-ink-secondary">
@@ -90,32 +99,31 @@ export function Budget8020Card({ metrics }: Budget8020CardProps) {
         </div>
       </div>
 
-      {/* Savings 20% Progress */}
-      <div className="space-y-1.5 pt-1">
-        <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
-          <span className="font-medium text-ink-secondary">
-            Target Tabungan ({savingsTargetPct}%)
-          </span>
-          <span className="font-semibold text-success shrink-0">
-            {formatRupiah(netSavingsMonth)} / {formatRupiah(savingsTargetRupiah)}
-          </span>
-        </div>
-        <div className="h-2 w-full rounded-full bg-surface-container overflow-hidden">
-          <div
-            className="h-full rounded-full bg-success transition-all duration-300"
-            style={{ width: `${savingsFillPct}%` }}
-          />
-        </div>
-      </div>
+          {/* Savings 20% Progress */}
+          <div className="space-y-1.5 pt-1">
+            <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
+              <span className="font-medium text-ink-secondary">
+                Target Tabungan ({savingsTargetPct}%)
+              </span>
+              <span className="font-semibold text-success shrink-0">
+                {formatRupiah(netSavingsMonth)} / {formatRupiah(savingsTargetRupiah)}
+              </span>
+            </div>
+            <div className="h-2 w-full rounded-full bg-surface-container overflow-hidden">
+              <div
+                className="h-full rounded-full bg-success transition-all duration-300"
+                style={{ width: `${savingsFillPct}%` }}
+              />
+            </div>
+          </div>
+        </>
+      )}
 
       {/* Lumo Contextual Note */}
       <div className="rounded-2xl bg-surface-container-low border border-edge/70 px-3.5 py-2.5 flex items-start gap-2">
         <Sparkles className="h-4 w-4 text-accent-amber shrink-0 mt-0.5" />
         <p className="text-xs text-ink-secondary leading-relaxed min-w-0 flex-1">
           {getBudgetComment(metrics)}
-          {isFallbackBasis && basisDana > 0
-            ? " (Memakai saldo Tunai + E-Wallet sementara karena pemasukan bulan ini belum dicatat.)"
-            : ""}
         </p>
       </div>
     </section>
