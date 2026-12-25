@@ -8,55 +8,11 @@ import { sendTelegramMessage } from "@/lib/telegram";
 import {
   updateProfileSchema,
   updateScheduleSlotSchema,
-  upsertNewsTopicSchema,
   type UpdateProfileInput,
   type UpdateScheduleSlotInput,
-  type UpsertNewsTopicInput,
 } from "@/lib/validations/settings.schema";
-import {
-  generateAndSaveDailyBriefing,
-  generateAndSaveWeeklyReport,
-} from "@/server/helpers/briefing-report";
+import { generateAndSaveWeeklyReport } from "@/server/helpers/briefing-report";
 import type { ActionResponse } from "@/types/actions";
-
-export async function triggerManualBriefingAction(): Promise<
-  ActionResponse<{ id: string }>
-> {
-  try {
-    await requireOwnerSession();
-    const saved = await generateAndSaveDailyBriefing();
-
-    revalidatePath("/");
-
-    return {
-      success: true,
-      message: "Kabar harian terbaru berhasil disusun Lumo!",
-      data: { id: saved.id },
-    };
-  } catch (error) {
-    return { success: false, message: mapGeminiErrorToMessage(error) };
-  }
-}
-
-export async function markBriefingReadAction(
-  id: string
-): Promise<ActionResponse> {
-  try {
-    await requireOwnerSession();
-    await prisma.dailyBriefing.update({
-      where: { id },
-      data: { isRead: true },
-    });
-
-    revalidatePath("/");
-
-    return { success: true, message: "Briefing ditandai sudah dibaca." };
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Gagal menandai briefing.";
-    return { success: false, message };
-  }
-}
 
 export async function triggerManualWeeklyReportAction(): Promise<
   ActionResponse<{ id: string }>
@@ -186,65 +142,6 @@ export async function updateNotificationScheduleAction(
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Gagal memperbarui jadwal.";
-    return { success: false, message };
-  }
-}
-
-export async function upsertNewsTopicAction(
-  input: UpsertNewsTopicInput
-): Promise<ActionResponse<{ id: string }>> {
-  try {
-    await requireOwnerSession();
-
-    const parsed = upsertNewsTopicSchema.safeParse(input);
-    if (!parsed.success) {
-      return {
-        success: false,
-        message: "Periksa kembali nama dan kata kunci topik berita.",
-        fieldErrors: parsed.error.flatten().fieldErrors,
-      };
-    }
-
-    const { id, name, keywords, isActive } = parsed.data;
-
-    const record = id
-      ? await prisma.newsTopic.update({
-          where: { id },
-          data: { name, keywords, isActive },
-          select: { id: true },
-        })
-      : await prisma.newsTopic.create({
-          data: { name, keywords, isActive },
-          select: { id: true },
-        });
-
-    revalidatePath("/pengaturan");
-
-    return {
-      success: true,
-      message: id ? "Topik kabar diperbarui." : "Topik kabar ditambahkan.",
-      data: { id: record.id },
-    };
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Gagal menyimpan topik berita.";
-    return { success: false, message };
-  }
-}
-
-export async function deleteNewsTopicAction(
-  id: string
-): Promise<ActionResponse> {
-  try {
-    await requireOwnerSession();
-    await prisma.newsTopic.delete({ where: { id } });
-
-    revalidatePath("/pengaturan");
-
-    return { success: true, message: "Topik kabar dihapus." };
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Gagal menghapus topik kabar.";
     return { success: false, message };
   }
 }

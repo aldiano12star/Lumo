@@ -2,10 +2,8 @@ import { GoogleGenAI } from "@google/genai";
 import { ZodError } from "zod";
 import { extractJsonText } from "@/lib/json-extract";
 import {
-  briefingPayloadSchema,
   quickCaptureCommitSchema,
   weeklyReportPayloadSchema,
-  type BriefingPayload,
   type QuickCaptureCommitPayload,
   type WeeklyReportPayload,
 } from "@/lib/validations/quickCapture.schema";
@@ -358,59 +356,6 @@ export async function parseNaturalQuickCapture(params: {
     };
   } catch (error) {
     logGeminiError("parseNaturalQuickCapture", model, error);
-    throw new GeminiUserError(mapGeminiErrorToMessage(error));
-  }
-}
-
-export async function generateDailyBriefingContent(params: {
-  topics: Array<{ name: string; keywords: string }>;
-  urgentTasks: Array<{ title: string; dueDateLabel: string }>;
-  wibDateLabel: string;
-}): Promise<BriefingPayload> {
-  const { topics, urgentTasks, wibDateLabel } = params;
-  const model = getGeminiModel();
-
-  try {
-    const ai = getGeminiClient();
-
-    const systemInstruction = [
-      "Kamu adalah Lumo, AI companion hangat untuk Fauzan (pelajar SMA kelas 11 di Indonesia).",
-      "Gunakan Google Search untuk mencari berita terbaru hari ini sesuai topik pilihan pengguna.",
-      "Kembalikan HANYA JSON valid (tanpa teks tambahan di luar JSON) dengan struktur persis:",
-      "{",
-      '  "lumoSummary": "Sapaan pagi hangat 1-2 kalimat yang merangkum kabar hari ini.",',
-      '  "taskHighlight": "Sorotan singkat 1 kalimat soal tugas terdekat hari ini atau kalimat santai jika kosong.",',
-      '  "items": [',
-      "    {",
-      '      "title": "Judul berita padat",',
-      '      "category": "Nama topik",',
-      '      "readTimeMinutes": 2,',
-      '      "summary": "Ringkasan 2-3 kalimat padat dan jelas dalam Bahasa Indonesia.",',
-      '      "lumoTake": "1 kalimat komentar akrab Lumo menghubungkan berita dengan belajar/produktivitas.",',
-      '      "sourceUrl": "https://... (atau null)"',
-      "    }",
-      "  ]",
-      "}",
-      "Buat 3 sampai 5 item berita aktual.",
-    ].join("\n");
-
-    const interaction = await ai.interactions.create({
-      model,
-      store: false,
-      system_instruction: systemInstruction,
-      input: JSON.stringify({
-        date: wibDateLabel,
-        topics,
-        urgentTasks,
-      }),
-      tools: [{ type: "google_search" }],
-    });
-
-    const rawJson = extractJsonText(readInteractionText(interaction));
-    const parsedJson = JSON.parse(rawJson);
-    return briefingPayloadSchema.parse(parsedJson);
-  } catch (error) {
-    logGeminiError("generateDailyBriefingContent", model, error);
     throw new GeminiUserError(mapGeminiErrorToMessage(error));
   }
 }

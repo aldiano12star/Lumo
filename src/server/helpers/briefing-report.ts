@@ -1,69 +1,16 @@
 import { Prisma } from "@prisma/client";
 import {
-  formatIndonesianShortDate,
-  getWibDateKey,
   getWibIsoWeekKey,
   getWibLast7DaysRange,
   getWibMonthRange,
 } from "@/lib/date-wib";
 import { calculateMonthlyFinanceMetrics } from "@/lib/finance-metrics";
 import {
-  generateDailyBriefingContent,
   generateWeeklyWrapContent,
   type WeeklyMetricsSnapshot,
 } from "@/lib/gemini";
 import { calculateHabitMetrics } from "@/lib/habit-metrics";
 import { prisma } from "@/lib/prisma";
-
-export async function generateAndSaveDailyBriefing() {
-  const now = new Date();
-  const dateKey = getWibDateKey(now);
-  const wibDateLabel = formatIndonesianShortDate(now);
-
-  const [topics, urgentTasks] = await Promise.all([
-    prisma.newsTopic.findMany({
-      where: { isActive: true },
-      orderBy: { sortOrder: "asc" },
-      select: { name: true, keywords: true },
-    }),
-    prisma.task.findMany({
-      where: { isCompleted: false },
-      orderBy: { dueDate: "asc" },
-      take: 5,
-      select: { title: true, dueDate: true },
-    }),
-  ]);
-
-  const activeTopics =
-    topics.length > 0
-      ? topics
-      : [{ name: "Teknologi & AI", keywords: "AI, teknologi, pelajar SMA" }];
-
-  const payload = await generateDailyBriefingContent({
-    topics: activeTopics,
-    urgentTasks: urgentTasks.map((t) => ({
-      title: t.title,
-      dueDateLabel: formatIndonesianShortDate(t.dueDate),
-    })),
-    wibDateLabel,
-  });
-
-  return prisma.dailyBriefing.upsert({
-    where: { dateKey },
-    update: {
-      lumoSummary: payload.lumoSummary,
-      taskHighlight: payload.taskHighlight,
-      items: payload.items as Prisma.InputJsonValue,
-      isRead: false,
-    },
-    create: {
-      dateKey,
-      lumoSummary: payload.lumoSummary,
-      taskHighlight: payload.taskHighlight,
-      items: payload.items as Prisma.InputJsonValue,
-    },
-  });
-}
 
 export async function computeCurrentWeekSnapshot(now: Date = new Date()): Promise<{
   weekKey: string;
