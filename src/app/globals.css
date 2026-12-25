@@ -185,11 +185,91 @@
   animation: lumoBlink 4.8s ease-in-out infinite;
 }
 
+@keyframes lumoSquish {
+  0% {
+    transform: scale(1, 1);
+  }
+  30% {
+    transform: scale(1.12, 0.88);
+  }
+  60% {
+    transform: scale(0.94, 1.07);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+.animate-lumo-squish {
+  animation: lumoSquish 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes lumoDizzy {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(-10deg);
+  }
+  40% {
+    transform: rotate(10deg);
+  }
+  60% {
+    transform: rotate(-6deg);
+  }
+  80% {
+    transform: rotate(6deg);
+  }
+}
+
+.animate-lumo-dizzy {
+  animation: lumoDizzy 600ms ease-in-out;
+}
+
+@keyframes lumoSparklePop {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.5);
+  }
+  35% {
+    opacity: 1;
+    transform: translateY(-6px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.75);
+  }
+}
+
+.animate-lumo-sparkle {
+  animation: lumoSparklePop 620ms ease-out forwards;
+}
+
+@keyframes lumoBubbleIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-lumo-bubble {
+  animation: lumoBubbleIn 160ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-page-enter,
   .animate-route-enter,
   .animate-lumo-float,
-  .animate-lumo-blink {
+  .animate-lumo-blink,
+  .animate-lumo-squish,
+  .animate-lumo-dizzy,
+  .animate-lumo-sparkle,
+  .animate-lumo-bubble {
     animation: none !important;
   }
 }

@@ -154,9 +154,9 @@ export function FocusTimerModal({
           <LumoAvatar
             expression={
               status === "COMPLETED"
-                ? "HAPPY"
+                ? "CHEER"
                 : status === "RUNNING"
-                ? "THINKING"
+                ? "FOCUS"
                 : "IDLE"
             }
             size={96}

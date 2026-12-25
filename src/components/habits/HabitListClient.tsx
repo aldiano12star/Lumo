@@ -36,6 +36,7 @@ import {
   FocusTimerModal,
   type FocusOptionItem,
 } from "@/components/lumo/FocusTimerModal";
+import { triggerHaptic } from "@/lib/haptics";
 import { toast } from "@/components/ui/Toast";
 
 export interface HabitCardItem {
@@ -117,6 +118,9 @@ function HabitListInner({
     habitId: string,
     action: "TOGGLE" | "INCREMENT" | "DECREMENT"
   ) {
+    const prevHabit = habits.find((h) => h.id === habitId);
+    const wasCompleted = prevHabit?.isCompleted ?? false;
+
     startTransition(async () => {
       applyOptimistic({ habitId, action });
       const res = await stepHabitLogAction({
@@ -126,6 +130,11 @@ function HabitListInner({
       });
       if (!res.success) {
         toast.error(res.message);
+      } else if (res.data?.isCompleted && !wasCompleted) {
+        triggerHaptic("success");
+        toast.success("+10 XP · Habit selesai!");
+      } else {
+        triggerHaptic("light");
       }
     });
   }

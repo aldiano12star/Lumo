@@ -21,6 +21,7 @@ import {
   type ParsedQuickCaptureResult,
 } from "@/server/actions/quick-capture.actions";
 import { LumoAvatar } from "@/components/lumo/LumoAvatar";
+import { triggerHaptic } from "@/lib/haptics";
 import { toast } from "@/components/ui/Toast";
 
 export interface QuickCaptureSubject {
@@ -325,6 +326,7 @@ export function QuickCaptureDrawer({
     startCommitTransition(async () => {
       const res = await commitQuickCaptureAction(draft);
       if (res.success && res.data) {
+        triggerHaptic("success");
         lastParsedCacheRef.current = null;
         const undoPayload = res.data.undo;
         toast.success(res.message, undefined, 7000, {
@@ -367,7 +369,17 @@ export function QuickCaptureDrawer({
         {step === "input" ? (
           <div className="space-y-4">
             {/* Mic Button Focal Area */}
-            <div className="flex flex-col items-center gap-3 pt-1 pb-2">
+            <div className="flex flex-col items-center gap-2.5 pt-1 pb-1">
+              <LumoAvatar
+                expression={
+                  isParsing
+                    ? "THINKING"
+                    : isListening
+                    ? "LISTENING"
+                    : "IDLE"
+                }
+                size={56}
+              />
               <div className="relative flex items-center justify-center">
                 {isListening && (
                   <span

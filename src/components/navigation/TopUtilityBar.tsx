@@ -44,9 +44,12 @@ export function TopUtilityBar({
   return (
     <header className="relative flex items-center justify-between gap-3">
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-medium text-ink-muted truncate">
+        <Link
+          href="/tugas?tab=jadwal"
+          className="inline-flex items-center min-h-[28px] text-xs font-medium text-ink-muted hover:text-primary transition-colors truncate"
+        >
           {formattedDate}
-        </p>
+        </Link>
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink truncate">
           {greeting}, {userName}!
         </h1>

@@ -198,13 +198,20 @@ export default async function TodayHomePage() {
 
   const countdownTask = pickCountdownTask(countdownCandidates, now);
 
-  const { expression, message } = buildLumoDialogue({
+  const isBudgetTight =
+    hasFinanceBasis &&
+    expenseLimitPct > 0 &&
+    expenseUsedPctOfBasis >= expenseLimitPct * 0.8;
+
+  const { expression, message, category, entryId } = buildLumoDialogue({
     wibHour,
     pendingTaskCount: nearestTasks.length,
     completedHabitsToday,
     totalHabitsToday: habitItems.length,
     safeRemainingExpense,
     hasFinanceBasis,
+    isOnboarding: showSetupCard && totalTaskCount === 0 && monthlyTxns.length === 0,
+    isBudgetTight,
   });
 
   const serializedNotifications = notifications.map((n) => ({
@@ -231,10 +238,14 @@ export default async function TodayHomePage() {
         notifications={serializedNotifications}
       />
 
-      {/* 2. Kartu Lumo Companion */}
+      {/* 2. Kartu Lumo Companion Interaktif */}
       <LumoCompanionCard
         expression={expression}
         message={message}
+        category={category}
+        entryId={entryId}
+        wibHour={wibHour}
+        safeRemainingExpense={safeRemainingExpense}
         totalXp={profile?.totalXp ?? 0}
         focusHabits={activeHabits.map((h) => ({ id: h.id, title: h.title }))}
         focusTasks={nearestTasks.map((t) => ({ id: t.id, title: t.title }))}
@@ -265,11 +276,27 @@ export default async function TodayHomePage() {
       {/* 2b. Kartu Setup Awal Ringan (otomatis hilang jika semua sudah diisi) */}
       {showSetupCard && (
         <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-bold text-ink">Setup Awal</h2>
-            <span className="text-xs font-medium text-ink-muted tabular-nums">
-              {setupCompletedCount}/{setupChecklist.length} selesai
-            </span>
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-ink">Setup Awal</h2>
+              <span className="text-xs font-medium text-ink-muted tabular-nums">
+                {setupCompletedCount}/{setupChecklist.length} selesai
+              </span>
+            </div>
+            <div className="h-1.5 w-full rounded-full bg-surface-container overflow-hidden">
+              <div
+                className="h-full rounded-full bg-primary transition-all duration-300"
+                style={{
+                  width: `${
+                    setupCompletedCount === 0
+                      ? 0
+                      : Math.round(
+                          (setupCompletedCount / setupChecklist.length) * 100
+                        )
+                  }%`,
+                }}
+              />
+            </div>
           </div>
           <ul className="divide-y divide-edge/60">
             {setupChecklist.map((item) => (

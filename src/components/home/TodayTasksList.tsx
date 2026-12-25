@@ -7,6 +7,7 @@ import {
   restoreTaskDueDateAction,
   toggleTaskCompleteAction,
 } from "@/server/actions/academic.actions";
+import { triggerHaptic } from "@/lib/haptics";
 import { toast } from "@/components/ui/Toast";
 
 export interface TodayTaskCardItem {
@@ -28,6 +29,7 @@ export function TodayTasksList({ tasks }: TodayTasksListProps) {
     startTransition(async () => {
       const res = await toggleTaskCompleteAction(task.id);
       if (res.success && res.data) {
+        triggerHaptic("success");
         toast.success(res.message, undefined, 6000, {
           label: "Urungkan",
           onClick: () => {
@@ -47,6 +49,7 @@ export function TodayTasksList({ tasks }: TodayTasksListProps) {
     startTransition(async () => {
       const res = await rescheduleTaskTomorrowAction(taskId);
       if (res.success && res.data) {
+        triggerHaptic("light");
         const prevDue = res.data.previousDueDate;
         toast.success(res.message, undefined, 6000, {
           label: "Urungkan",

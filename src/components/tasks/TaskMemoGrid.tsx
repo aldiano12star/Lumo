@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { CenterModal } from "@/components/ui/CenterModal";
+import { triggerHaptic } from "@/lib/haptics";
 import {
   rescheduleTaskTomorrowAction,
   restoreTaskDueDateAction,
@@ -123,6 +124,7 @@ export function TaskMemoGrid({
       const res = await toggleTaskCompleteAction(task.id);
       setStampingId(null);
       if (res.success) {
+        if (!task.isCompleted) triggerHaptic("success");
         toast.success(res.message);
       } else {
         toast.error(res.message);
@@ -141,6 +143,7 @@ export function TaskMemoGrid({
     startTransition(async () => {
       const res = await rescheduleTaskTomorrowAction(taskId);
       if (res.success && res.data) {
+        triggerHaptic("light");
         const prevDue = res.data.previousDueDate;
         toast.success(res.message, undefined, 6000, {
           label: "Urungkan",
