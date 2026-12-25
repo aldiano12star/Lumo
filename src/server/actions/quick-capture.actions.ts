@@ -3,7 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { requireOwnerSession } from "@/lib/auth";
 import { getWibDateKey } from "@/lib/date-wib";
-import { parseNaturalQuickCapture } from "@/lib/gemini";
+import {
+  mapGeminiErrorToMessage,
+  parseNaturalQuickCapture,
+} from "@/lib/gemini";
 import { prisma } from "@/lib/prisma";
 import {
   quickCaptureCommitSchema,
@@ -83,9 +86,7 @@ export async function parseQuickCaptureAction(input: {
       data: { draft, subjects, habits },
     };
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Gagal memilah teks dengan AI.";
-    return { success: false, message };
+    return { success: false, message: mapGeminiErrorToMessage(error) };
   }
 }
 

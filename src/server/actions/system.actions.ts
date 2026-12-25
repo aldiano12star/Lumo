@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireOwnerSession, signOut } from "@/lib/auth";
+import { mapGeminiErrorToMessage } from "@/lib/gemini";
 import { prisma } from "@/lib/prisma";
 import { sendTelegramMessage } from "@/lib/telegram";
 import {
@@ -34,9 +35,7 @@ export async function triggerManualBriefingAction(): Promise<
       data: { id: saved.id },
     };
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Gagal memperbarui kabar AI.";
-    return { success: false, message };
+    return { success: false, message: mapGeminiErrorToMessage(error) };
   }
 }
 
@@ -77,9 +76,7 @@ export async function triggerManualWeeklyReportAction(): Promise<
       data: { id: saved.id },
     };
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Gagal menyusun rapor mingguan.";
-    return { success: false, message };
+    return { success: false, message: mapGeminiErrorToMessage(error) };
   }
 }
 
