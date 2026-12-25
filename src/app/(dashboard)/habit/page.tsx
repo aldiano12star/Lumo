@@ -75,7 +75,7 @@ export default async function HabitPage() {
   });
 
   return (
-    <div className="space-y-4 animate-page-enter">
+    <div className="space-y-4">
       <header className="min-w-0">
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink truncate">
           Kebiasaan &amp; Mode Fokus

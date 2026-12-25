@@ -55,6 +55,44 @@ export function getWibMonthRange(date: Date = new Date()): {
   return { start, end };
 }
 
+export function getWibMonthKey(date: Date = new Date()): string {
+  return getWibDateKey(date).slice(0, 7);
+}
+
+export function getWibMonthRangeFromKey(monthKey: string): {
+  start: Date;
+  end: Date;
+} {
+  const [yearStr, monthStr] = monthKey.split("-");
+  const year = Number(yearStr);
+  const month = Number(monthStr); // 1-12
+  const start = new Date(Date.UTC(year, month - 1, 1, -7, 0, 0, 0));
+  const end = new Date(Date.UTC(year, month, 1, -7, 0, 0, 0));
+  return { start, end };
+}
+
+export function shiftMonthKey(monthKey: string, deltaMonths: number): string {
+  const [yearStr, monthStr] = monthKey.split("-");
+  const d = new Date(
+    Date.UTC(Number(yearStr), Number(monthStr) - 1 + deltaMonths, 15, 12, 0, 0)
+  );
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+  return `${y}-${m}`;
+}
+
+export function formatIndonesianMonthLabel(monthKey: string): string {
+  const [yearStr, monthStr] = monthKey.split("-");
+  const d = new Date(
+    Date.UTC(Number(yearStr), Number(monthStr) - 1, 15, 12, 0, 0)
+  );
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone: WIB_TIMEZONE,
+    month: "short",
+    year: "numeric",
+  }).format(d);
+}
+
 export function formatRupiah(amount: number): string {
   return new Intl.NumberFormat("id-ID", {
     style: "currency",

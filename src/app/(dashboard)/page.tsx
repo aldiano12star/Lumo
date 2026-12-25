@@ -222,7 +222,7 @@ export default async function TodayHomePage() {
       : 0;
 
   return (
-    <div className="space-y-4 animate-page-enter">
+    <div className="space-y-4">
       {/* 1. Top Utility Bar */}
       <TopUtilityBar
         greeting={greeting}

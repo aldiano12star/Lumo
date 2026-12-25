@@ -96,7 +96,7 @@ export default async function TugasPage() {
   }));
 
   return (
-    <div className="space-y-4 animate-page-enter">
+    <div className="space-y-4">
       <header className="min-w-0">
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink truncate">
           Tugas &amp; Akademik

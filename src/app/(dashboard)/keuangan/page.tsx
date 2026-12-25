@@ -1,8 +1,13 @@
+import Link from "next/link";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import {
   formatIndonesianDateTimeShort,
-  getWibMonthRange,
+  formatIndonesianMonthLabel,
+  getWibMonthKey,
+  getWibMonthRangeFromKey,
   getWibWeekRange,
+  shiftMonthKey,
 } from "@/lib/date-wib";
 import { calculateMonthlyFinanceMetrics } from "@/lib/finance-metrics";
 import { Budget8020Card } from "@/components/finance/Budget8020Card";
@@ -15,9 +20,30 @@ export const metadata = {
   title: "Keuangan",
 };
 
-export default async function KeuanganPage() {
+const MONTH_KEY_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+interface KeuanganPageProps {
+  searchParams: Promise<{ month?: string }>;
+}
+
+export default async function KeuanganPage({
+  searchParams,
+}: KeuanganPageProps) {
+  const params = await searchParams;
   const now = new Date();
-  const { start: monthStart, end: monthEnd } = getWibMonthRange(now);
+  const currentMonthKey = getWibMonthKey(now);
+  const rawMonth = params.month?.trim() ?? "";
+  const selectedMonthKey =
+    MONTH_KEY_RE.test(rawMonth) && rawMonth <= currentMonthKey
+      ? rawMonth
+      : currentMonthKey;
+
+  const isCurrentMonth = selectedMonthKey === currentMonthKey;
+  const prevMonthKey = shiftMonthKey(selectedMonthKey, -1);
+  const nextMonthKey = shiftMonthKey(selectedMonthKey, 1);
+
+  const { start: monthStart, end: monthEnd } =
+    getWibMonthRangeFromKey(selectedMonthKey);
   const { start: weekStart, end: weekEnd } = getWibWeekRange(now);
 
   const [profile, wallets, monthlyTxns, weeklyExpenseTxns] = await Promise.all([
@@ -73,14 +99,50 @@ export default async function KeuanganPage() {
   }));
 
   return (
-    <div className="space-y-4 animate-page-enter">
-      <header className="min-w-0">
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink truncate">
-          Keuangan Multi-Kantong
-        </h1>
-        <p className="text-xs text-ink-muted truncate">
-          Pantau Tunai, E-Wallet, Tabungan &amp; Aturan 80/20
-        </p>
+    <div className="space-y-4">
+      <header className="flex items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink truncate">
+            Keuangan Multi-Kantong
+          </h1>
+          <p className="text-xs text-ink-muted truncate">
+            Pantau Tunai, E-Wallet, Tabungan &amp; Aturan 80/20
+          </p>
+        </div>
+
+        {/* Compact Month Switcher */}
+        <div className="flex items-center rounded-2xl border border-edge bg-card shrink-0">
+          <Link
+            href={`/keuangan?month=${prevMonthKey}`}
+            aria-label="Bulan sebelumnya"
+            className="min-h-[44px] min-w-[36px] flex items-center justify-center text-ink-secondary hover:text-primary transition-colors"
+          >
+            <ChevronLeft className="h-4 w-4 shrink-0" />
+          </Link>
+          <span className="text-[11px] font-semibold text-ink whitespace-nowrap tabular-nums px-0.5">
+            {formatIndonesianMonthLabel(selectedMonthKey)}
+          </span>
+          {isCurrentMonth ? (
+            <span
+              aria-disabled="true"
+              className="min-h-[44px] min-w-[36px] flex items-center justify-center text-ink-muted/40"
+            >
+              <ChevronRight className="h-4 w-4 shrink-0" />
+            </span>
+          ) : (
+            <Link
+              href={
+                nextMonthKey === currentMonthKey
+                  ? "/keuangan"
+                  : `/keuangan?month=${nextMonthKey}`
+              }
+              aria-label="Bulan berikutnya"
+              className="min-h-[44px] min-w-[36px] flex items-center justify-center text-ink-secondary hover:text-primary transition-colors"
+            >
+              <ChevronRight className="h-4 w-4 shrink-0" />
+            </Link>
+          )}
+        </div>
       </header>
 
       <FinanceClientShell
