@@ -1,8 +1,18 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { GraduationCap, Pencil, Plus, Target, Trash2, X } from "lucide-react";
-import { calculateSubjectGradeSummaries } from "@/lib/academic-helpers";
+import {
+  GraduationCap,
+  Minus,
+  Pencil,
+  Plus,
+  Target,
+  Trash2,
+  TrendingDown,
+  TrendingUp,
+  X,
+} from "lucide-react";
+import { computeGradesSummary } from "@/lib/companion-helpers";
 import {
   createGradeAction,
   deleteGradeAction,
@@ -29,6 +39,7 @@ export interface GradeRecordItem {
   score: number;
   title: string | null;
   recordedAtLabel: string;
+  recordedAtIso: string;
 }
 
 interface AcademicGradesPanelProps {
@@ -87,10 +98,20 @@ export function AcademicGradesPanel({
   );
   const [subjectTargetInput, setSubjectTargetInput] = useState("");
 
-  const summaries = useMemo(
-    () => calculateSubjectGradeSummaries(subjects, grades, kkmDefault),
+  const gradeSummary = useMemo(
+    () =>
+      computeGradesSummary(
+        subjects,
+        grades.map((g) => ({
+          subjectId: g.subjectId,
+          score: g.score,
+          recordedAt: g.recordedAtIso,
+        })),
+        kkmDefault
+      ),
     [subjects, grades, kkmDefault]
   );
+  const summaries = gradeSummary.subjects;
 
   function openNewGrade(preselectSubjectId?: string) {
     setEditingGrade(null);
@@ -288,6 +309,48 @@ export function AcademicGradesPanel({
         </div>
       </div>
 
+      {/* Overall Summary Card (only when >= 1 grade exists) */}
+      {gradeSummary.overallAverage !== null && (
+        <div className="rounded-2xl border border-edge bg-card px-4 py-3 shadow-xs grid grid-cols-2 gap-3">
+          <div className="min-w-0 space-y-0.5">
+            <p className="text-[11px] font-medium text-ink-muted truncate">
+              Rata-rata Gabungan
+            </p>
+            <p className="text-xl font-bold text-ink tabular-nums">
+              {gradeSummary.overallAverage}
+            </p>
+            <p className="text-[11px] text-ink-secondary tabular-nums truncate">
+              {gradeSummary.gradedSubjectCount} mapel dinilai
+            </p>
+          </div>
+          <div className="min-w-0 space-y-0.5 border-l border-edge/70 pl-3">
+            <p className="text-[11px] font-medium text-ink-muted truncate">
+              Target PTN
+            </p>
+            {gradeSummary.ptnDiff !== null &&
+            gradeSummary.ptnTargetAverage !== null ? (
+              <>
+                <p
+                  className={`text-xl font-bold tabular-nums ${
+                    gradeSummary.ptnDiff >= 0 ? "text-success" : "text-warning"
+                  }`}
+                >
+                  {gradeSummary.ptnDiff >= 0 ? "+" : ""}
+                  {gradeSummary.ptnDiff}
+                </p>
+                <p className="text-[11px] text-ink-secondary tabular-nums truncate">
+                  Target avg {gradeSummary.ptnTargetAverage}
+                </p>
+              </>
+            ) : (
+              <p className="text-xs text-ink-secondary pt-1 leading-snug">
+                Atur target PTN di kartu mapel
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Per-Subject Summary Cards */}
       {summaries.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-edge bg-card/60 p-8 text-center space-y-2">
@@ -400,6 +463,32 @@ export function AcademicGradesPanel({
                   >
                     {item.meetsKkm ? "Di atas KKM" : "Di bawah KKM"}
                   </span>
+                  {item.trend && item.trendDelta !== null && (
+                    <>
+                      <span aria-hidden="true">•</span>
+                      <span
+                        className={`inline-flex items-center gap-0.5 font-medium shrink-0 ${
+                          item.trend === "up"
+                            ? "text-success"
+                            : item.trend === "down"
+                            ? "text-danger"
+                            : "text-ink-muted"
+                        }`}
+                      >
+                        {item.trend === "up" ? (
+                          <TrendingUp className="h-3.5 w-3.5 shrink-0" />
+                        ) : item.trend === "down" ? (
+                          <TrendingDown className="h-3.5 w-3.5 shrink-0" />
+                        ) : (
+                          <Minus className="h-3.5 w-3.5 shrink-0" />
+                        )}
+                        <span>
+                          {item.trendDelta > 0 ? "+" : ""}
+                          {item.trendDelta}
+                        </span>
+                      </span>
+                    </>
+                  )}
                 </div>
 
                 <div className="flex items-center justify-between gap-2 pt-1 border-t border-edge/60">

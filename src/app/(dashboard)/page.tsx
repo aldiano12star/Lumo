@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {
+  CalendarClock,
   CheckCircle2,
   ChevronRight,
   Circle,
@@ -9,6 +10,7 @@ import {
   ScrollText,
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
+import { pickCountdownTask } from "@/lib/companion-helpers";
 import {
   formatIndonesianShortDate,
   formatRupiah,
@@ -25,6 +27,7 @@ import {
   TodayHabitsWidget,
   type TodayHabitItem,
 } from "@/components/home/TodayHabitsWidget";
+import { TodayTasksList } from "@/components/home/TodayTasksList";
 
 export const dynamic = "force-dynamic";
 
@@ -61,6 +64,7 @@ export default async function TodayHomePage() {
     scheduleCount,
     totalTaskCount,
     gradeCount,
+    countdownCandidates,
   ] = await Promise.all([
     prisma.userProfile.findUnique({
       where: { id: "fauzan-primary" },
@@ -105,6 +109,22 @@ export default async function TodayHomePage() {
     prisma.weeklySchedule.count({ where: { isActive: true } }),
     prisma.task.count(),
     prisma.gradeRecord.count(),
+    prisma.task.findMany({
+      where: {
+        isCompleted: false,
+        OR: [{ taskType: "ULANGAN_UJIAN" }, { isPinned: true }],
+      },
+      select: {
+        id: true,
+        title: true,
+        taskType: true,
+        isPinned: true,
+        isCompleted: true,
+        dueDate: true,
+      },
+      orderBy: { dueDate: "asc" },
+      take: 10,
+    }),
   ]);
 
   const financeMetrics = calculateMonthlyFinanceMetrics({
@@ -176,6 +196,8 @@ export default async function TodayHomePage() {
   const setupCompletedCount = setupChecklist.filter((item) => item.done).length;
   const showSetupCard = setupCompletedCount < setupChecklist.length;
 
+  const countdownTask = pickCountdownTask(countdownCandidates, now);
+
   const { expression, message } = buildLumoDialogue({
     wibHour,
     pendingTaskCount: nearestTasks.length,
@@ -217,6 +239,28 @@ export default async function TodayHomePage() {
         focusHabits={activeHabits.map((h) => ({ id: h.id, title: h.title }))}
         focusTasks={nearestTasks.map((t) => ({ id: t.id, title: t.title }))}
       />
+
+      {/* 2a. Widget Countdown Tipis (hanya muncul bila ada Ulangan/Tugas Disematkan mendatang) */}
+      {countdownTask && (
+        <Link
+          href="/tugas"
+          className="min-h-[44px] rounded-2xl border border-primary/25 bg-card hover:bg-surface-container-low/60 px-4 py-2.5 flex items-center justify-between gap-2.5 shadow-xs transition-colors"
+        >
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <CalendarClock className="h-4 w-4 text-primary shrink-0" />
+            <span className="text-xs font-semibold text-ink truncate">
+              {countdownTask.title}
+            </span>
+            <span className="text-ink-muted shrink-0" aria-hidden="true">
+              ·
+            </span>
+            <span className="text-xs font-bold text-primary whitespace-nowrap shrink-0 tabular-nums">
+              {countdownTask.countdownLabel}
+            </span>
+          </div>
+          <ChevronRight className="h-4 w-4 text-ink-muted shrink-0" />
+        </Link>
+      )}
 
       {/* 2b. Kartu Setup Awal Ringan (otomatis hilang jika semua sudah diisi) */}
       {showSetupCard && (
@@ -309,39 +353,15 @@ export default async function TodayHomePage() {
               </Link>
             </div>
 
-            {nearestTasks.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-edge p-4 text-center">
-                <p className="text-xs text-ink-secondary">
-                  Belum ada tugas aktif. Aman!
-                </p>
-              </div>
-            ) : (
-              <ul className="space-y-2">
-                {nearestTasks.map((task) => (
-                  <li
-                    key={task.id}
-                    className="rounded-2xl border border-edge bg-surface-container-low/70 p-3 space-y-1.5"
-                  >
-                    <p className="text-sm font-medium text-ink line-clamp-2">
-                      {task.title}
-                    </p>
-                    <div className="min-w-0 flex-1 flex flex-row items-center gap-1.5 whitespace-nowrap truncate text-xs text-ink-secondary tabular-nums">
-                      <span className="font-medium text-primary truncate">
-                        {TASK_TYPE_LABEL[task.taskType] ?? task.taskType}
-                      </span>
-                      <span aria-hidden="true">•</span>
-                      <span className="truncate">
-                        {task.subject?.name ?? "Umum"}
-                      </span>
-                      <span aria-hidden="true">•</span>
-                      <span className="shrink-0">
-                        {formatDueBadge(task.dueDate)}
-                      </span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <TodayTasksList
+              tasks={nearestTasks.map((task) => ({
+                id: task.id,
+                title: task.title,
+                taskTypeLabel: TASK_TYPE_LABEL[task.taskType] ?? task.taskType,
+                subjectName: task.subject?.name ?? "Umum",
+                dueLabel: formatDueBadge(task.dueDate),
+              }))}
+            />
           </div>
 
           {/* Kolom Habit Hari Ini */}

@@ -92,6 +92,7 @@ export default async function TugasPage() {
     score: g.score,
     title: g.title,
     recordedAtLabel: formatShortDateWib(g.recordedAt),
+    recordedAtIso: g.recordedAt.toISOString(),
   }));
 
   return (

@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { requireOwnerSession } from "@/lib/auth";
+import { computeTomorrowDueDate } from "@/lib/companion-helpers";
 import { prisma } from "@/lib/prisma";
 import {
   upsertGradeSchema,
@@ -207,6 +209,114 @@ export async function deleteTaskAction(taskId: string): Promise<ActionResponse> 
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Gagal menghapus tugas.";
+    return { success: false, message };
+  }
+}
+
+const taskIdSchema = z.string().cuid();
+const restoreDueDateSchema = z.object({
+  taskId: z.string().cuid(),
+  previousDueDate: z.string().datetime().nullable(),
+});
+
+export async function rescheduleTaskTomorrowAction(
+  taskId: string
+): Promise<
+  ActionResponse<{
+    newDueDate: string;
+    previousDueDate: string;
+    label: string;
+  }>
+> {
+  try {
+    await requireOwnerSession();
+
+    const parsedId = taskIdSchema.safeParse(taskId);
+    if (!parsedId.success) {
+      return { success: false, message: "ID tugas tidak valid." };
+    }
+
+    const existing = await prisma.task.findUnique({
+      where: { id: parsedId.data },
+      select: { id: true, dueDate: true, isCompleted: true },
+    });
+
+    if (!existing) {
+      return { success: false, message: "Tugas tidak ditemukan." };
+    }
+    if (existing.isCompleted) {
+      return {
+        success: false,
+        message: "Tugas yang sudah selesai tidak perlu digeser.",
+      };
+    }
+
+    const newDue = computeTomorrowDueDate(existing.dueDate, new Date());
+    await prisma.task.update({
+      where: { id: existing.id },
+      data: { dueDate: newDue },
+    });
+
+    const label = new Intl.DateTimeFormat("id-ID", {
+      timeZone: "Asia/Jakarta",
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+    }).format(newDue);
+
+    revalidatePath("/");
+    revalidatePath("/tugas");
+
+    return {
+      success: true,
+      message: `Digeser ke ${label}.`,
+      data: {
+        newDueDate: newDue.toISOString(),
+        previousDueDate: existing.dueDate.toISOString(),
+        label,
+      },
+    };
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Gagal menggeser tugas.";
+    return { success: false, message };
+  }
+}
+
+export async function restoreTaskDueDateAction(
+  taskId: string,
+  previousDueDate: string | null
+): Promise<ActionResponse> {
+  try {
+    await requireOwnerSession();
+
+    const parsed = restoreDueDateSchema.safeParse({ taskId, previousDueDate });
+    if (!parsed.success || !parsed.data.previousDueDate) {
+      return { success: false, message: "Data pembatalan tidak valid." };
+    }
+
+    const existing = await prisma.task.findUnique({
+      where: { id: parsed.data.taskId },
+      select: { id: true },
+    });
+    if (!existing) {
+      return { success: false, message: "Tugas tidak ditemukan." };
+    }
+
+    await prisma.task.update({
+      where: { id: existing.id },
+      data: { dueDate: new Date(parsed.data.previousDueDate) },
+    });
+
+    revalidatePath("/");
+    revalidatePath("/tugas");
+
+    return { success: true, message: "Tenggat tugas dikembalikan." };
+  } catch (error) {
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Gagal mengembalikan tenggat tugas.";
     return { success: false, message };
   }
 }

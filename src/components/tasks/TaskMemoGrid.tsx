@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import {
+  CalendarArrowUp,
   Check,
   Pencil,
   Pin,
@@ -11,6 +12,8 @@ import {
 } from "lucide-react";
 import {
   deleteTaskAction,
+  rescheduleTaskTomorrowAction,
+  restoreTaskDueDateAction,
   toggleTaskCompleteAction,
   toggleTaskPinAction,
 } from "@/server/actions/academic.actions";
@@ -137,6 +140,26 @@ export function TaskMemoGrid({
       const res = await deleteTaskAction(taskId);
       if (res.success) {
         toast.success(res.message);
+      } else {
+        toast.error(res.message);
+      }
+    });
+  }
+
+  function handleReschedule(taskId: string) {
+    startTransition(async () => {
+      const res = await rescheduleTaskTomorrowAction(taskId);
+      if (res.success && res.data) {
+        const prevDue = res.data.previousDueDate;
+        toast.success(res.message, undefined, 6000, {
+          label: "Urungkan",
+          onClick: () => {
+            void restoreTaskDueDateAction(taskId, prevDue).then((undoRes) => {
+              if (undoRes.success) toast.info(undoRes.message);
+              else toast.error(undoRes.message);
+            });
+          },
+        });
       } else {
         toast.error(res.message);
       }
@@ -347,6 +370,18 @@ export function TaskMemoGrid({
                   </button>
 
                   <div className="flex items-center">
+                    {!task.isCompleted && (
+                      <button
+                        type="button"
+                        onClick={() => handleReschedule(task.id)}
+                        disabled={isPending}
+                        aria-label="Geser ke besok"
+                        title="Geser ke besok"
+                        className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-ink-secondary hover:text-primary cursor-pointer disabled:opacity-50"
+                      >
+                        <CalendarArrowUp className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => onEditTask(task)}

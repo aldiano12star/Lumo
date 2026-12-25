@@ -3,10 +3,14 @@
 import { useMemo, useState, useTransition } from "react";
 import {
   CheckCircle2,
+  CheckSquare,
   Compass,
   RefreshCw,
   ScrollText,
+  Sparkles,
+  Wallet,
 } from "lucide-react";
+import type { WeeklyHighlightItem } from "@/lib/companion-helpers";
 import { formatRupiah } from "@/lib/date-wib";
 import type { WeeklyMetricsSnapshot } from "@/lib/gemini";
 import { LumoAvatar } from "@/components/lumo/LumoAvatar";
@@ -29,11 +33,13 @@ export interface WeeklyReportItem {
 interface WeeklyReportClientViewProps {
   reports: WeeklyReportItem[];
   liveSnapshot: WeeklyMetricsSnapshot;
+  highlights?: WeeklyHighlightItem[];
 }
 
 export function WeeklyReportClientView({
   reports,
   liveSnapshot,
+  highlights = [],
 }: WeeklyReportClientViewProps) {
   const [selectedWeekKey, setSelectedWeekKey] = useState<string>(
     reports[0]?.weekKey ?? liveSnapshot.weekKey
@@ -66,6 +72,51 @@ export function WeeklyReportClientView({
 
   return (
     <div className="space-y-4">
+      {/* Deterministic Weekly Highlights (0 AI tokens) */}
+      {highlights.length > 0 && (
+        <section className="rounded-3xl border border-edge bg-card p-4 shadow-xs space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-ink">Sorotan Minggu Ini</h2>
+            <span className="text-[11px] font-medium text-ink-muted">
+              Otomatis vs 7 hari lalu
+            </span>
+          </div>
+          <ul className="divide-y divide-edge/60">
+            {highlights.map((item) => {
+              const Icon =
+                item.category === "FINANCE"
+                  ? Wallet
+                  : item.category === "HABIT"
+                  ? Sparkles
+                  : CheckSquare;
+              const toneClass =
+                item.tone === "positive"
+                  ? "text-success"
+                  : item.tone === "warning"
+                  ? "text-warning"
+                  : "text-primary";
+
+              return (
+                <li
+                  key={`${item.category}-${item.title}`}
+                  className="py-2 first:pt-0.5 last:pb-0.5 flex items-start gap-2.5"
+                >
+                  <Icon className={`h-4 w-4 shrink-0 mt-0.5 ${toneClass}`} />
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <p className="text-xs font-semibold text-ink truncate">
+                      {item.title}
+                    </p>
+                    <p className="text-[11px] text-ink-secondary leading-snug">
+                      {item.detail}
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
       {/* Live / Selected Week 4 Bento Metrics */}
       <section className="grid grid-cols-2 gap-3">
         <div className="rounded-2xl border border-edge bg-card p-3.5 shadow-xs space-y-1">
