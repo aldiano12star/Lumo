@@ -15,10 +15,17 @@ import {
   TransactionList,
   type TransactionRowItem,
 } from "@/components/finance/TransactionList";
+import { FinanceCharts } from "@/components/finance/FinanceCharts";
+import type {
+  CategoryBreakdownItem,
+  DailyExpenseBar,
+} from "@/lib/finance-metrics";
 
 interface FinanceClientShellProps {
   wallets: WalletCardItem[];
   transactions: TransactionRowItem[];
+  dailyWeekExpenses?: DailyExpenseBar[];
+  categoryBreakdown?: CategoryBreakdownItem[];
   children?: React.ReactNode;
 }
 
@@ -32,6 +39,8 @@ function parseInitialMode(param: string | null): TransactionTypeValue | null {
 function FinanceClientInner({
   wallets,
   transactions,
+  dailyWeekExpenses = [],
+  categoryBreakdown = [],
   children,
 }: FinanceClientShellProps) {
   const searchParams = useSearchParams();
@@ -43,6 +52,7 @@ function FinanceClientInner({
   );
   const [editingTxn, setEditingTxn] = useState<EditableTransaction | null>(null);
   const [sheetVersion, setSheetVersion] = useState(0);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
   function openNewSheet(mode: TransactionTypeValue) {
     setEditingTxn(null);
@@ -64,7 +74,19 @@ function FinanceClientInner({
 
       {children}
 
-      <TransactionList transactions={transactions} onEdit={openEditSheet} />
+      <FinanceCharts
+        dailyWeekExpenses={dailyWeekExpenses}
+        categoryBreakdown={categoryBreakdown}
+        selectedCategory={selectedCategory}
+        onSelectCategory={setSelectedCategory}
+      />
+
+      <TransactionList
+        transactions={transactions}
+        onEdit={openEditSheet}
+        selectedCategory={selectedCategory}
+        onClearCategory={() => setSelectedCategory(null)}
+      />
 
       <ManualNumpadSheet
         key={sheetVersion}

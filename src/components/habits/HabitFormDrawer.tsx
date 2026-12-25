@@ -93,6 +93,9 @@ export function HabitFormDrawer({
       role="dialog"
       aria-modal="true"
       aria-label={editingHabit ? "Edit Habit" : "Tambah Habit Baru"}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <form
         onSubmit={handleSubmit}

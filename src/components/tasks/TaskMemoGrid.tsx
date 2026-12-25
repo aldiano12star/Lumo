@@ -4,14 +4,11 @@ import { useMemo, useState, useTransition } from "react";
 import {
   CalendarArrowUp,
   Check,
-  Pencil,
   Pin,
   Plus,
   RotateCcw,
-  Trash2,
 } from "lucide-react";
 import {
-  deleteTaskAction,
   rescheduleTaskTomorrowAction,
   restoreTaskDueDateAction,
   toggleTaskCompleteAction,
@@ -132,17 +129,6 @@ export function TaskMemoGrid({
     startTransition(async () => {
       const res = await toggleTaskPinAction(taskId);
       if (!res.success) toast.error(res.message);
-    });
-  }
-
-  function handleDelete(taskId: string) {
-    startTransition(async () => {
-      const res = await deleteTaskAction(taskId);
-      if (res.success) {
-        toast.success(res.message);
-      } else {
-        toast.error(res.message);
-      }
     });
   }
 
@@ -323,28 +309,35 @@ export function TaskMemoGrid({
                     </button>
                   </div>
 
-                  {/* Title */}
-                  <h3
-                    className={`text-sm font-semibold leading-snug line-clamp-2 ${
-                      task.isCompleted
-                        ? "line-through text-ink-muted"
-                        : "text-ink"
-                    }`}
+                  {/* Title + Metadata (tap to edit or delete) */}
+                  <button
+                    type="button"
+                    onClick={() => onEditTask(task)}
+                    className="w-full text-left space-y-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg"
+                    aria-label={`Edit tugas ${task.title}`}
                   >
-                    {task.title}
-                  </h3>
+                    <h3
+                      className={`text-sm font-semibold leading-snug line-clamp-2 ${
+                        task.isCompleted
+                          ? "line-through text-ink-muted"
+                          : "text-ink"
+                      }`}
+                    >
+                      {task.title}
+                    </h3>
 
-                  {/* 375px-Safe Metadata Row */}
-                  <div className="min-w-0 flex-1 flex flex-row items-center gap-1.5 whitespace-nowrap truncate text-[11px] text-ink-secondary tabular-nums">
-                    <span className="truncate">
-                      {task.subjectName ?? "Umum"}
-                    </span>
-                    <span aria-hidden="true">•</span>
-                    <span className="shrink-0">{task.dueDateShortLabel}</span>
-                  </div>
+                    {/* 375px-Safe Metadata Row */}
+                    <div className="min-w-0 flex-1 flex flex-row items-center gap-1.5 whitespace-nowrap truncate text-[11px] text-ink-secondary tabular-nums">
+                      <span className="truncate">
+                        {task.subjectName ?? "Umum"}
+                      </span>
+                      <span aria-hidden="true">•</span>
+                      <span className="shrink-0">{task.dueDateShortLabel}</span>
+                    </div>
+                  </button>
                 </div>
 
-                {/* Actions */}
+                {/* Clean 2-slot Card Actions (tap body to edit/delete) */}
                 <div className="flex items-center justify-between gap-1 pt-1 border-t border-edge/60">
                   <button
                     type="button"
@@ -369,37 +362,18 @@ export function TaskMemoGrid({
                     )}
                   </button>
 
-                  <div className="flex items-center">
-                    {!task.isCompleted && (
-                      <button
-                        type="button"
-                        onClick={() => handleReschedule(task.id)}
-                        disabled={isPending}
-                        aria-label="Geser ke besok"
-                        title="Geser ke besok"
-                        className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-ink-secondary hover:text-primary cursor-pointer disabled:opacity-50"
-                      >
-                        <CalendarArrowUp className="h-3.5 w-3.5" />
-                      </button>
-                    )}
+                  {!task.isCompleted && (
                     <button
                       type="button"
-                      onClick={() => onEditTask(task)}
-                      aria-label="Edit tugas"
-                      className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-ink-secondary hover:text-ink cursor-pointer"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(task.id)}
+                      onClick={() => handleReschedule(task.id)}
                       disabled={isPending}
-                      aria-label="Hapus tugas"
-                      className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-ink-muted hover:text-danger cursor-pointer disabled:opacity-50"
+                      aria-label="Geser ke besok"
+                      title="Geser ke besok"
+                      className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-ink-secondary hover:text-primary cursor-pointer disabled:opacity-50"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <CalendarArrowUp className="h-4 w-4" />
                     </button>
-                  </div>
+                  )}
                 </div>
               </article>
             );

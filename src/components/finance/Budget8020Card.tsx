@@ -8,16 +8,16 @@ interface Budget8020CardProps {
 
 function getBudgetComment(metrics: MonthlyFinanceMetrics): string {
   if (metrics.basisDana === 0) {
-    return "Belum ada saldo atau pemasukan bulan ini. Catat uang saku dulu supaya patokan 80/20 aktif.";
+    return `Belum ada saldo atau pemasukan bulan ini. Catat uang saku dulu supaya patokan ${metrics.expenseLimitPct}/${metrics.savingsTargetPct} aktif.`;
   }
   if (metrics.expenseUsedPctOfBasis > metrics.expenseLimitPct) {
-    return "Pengeluaran bulan ini sedikit melewati batas 80%. Pelan-pelan rem jajan dulu ya.";
+    return `Pengeluaran bulan ini sedikit melewati batas ${metrics.expenseLimitPct}%. Pelan-pelan rem jajan dulu ya.`;
   }
   if (
     metrics.savingsTargetRupiah > 0 &&
     metrics.netSavingsMonth >= metrics.savingsTargetRupiah
   ) {
-    return "Keren! Target tabungan 20% bulan ini sudah aman tercapai, jajan tetap di jalur.";
+    return `Keren! Target tabungan ${metrics.savingsTargetPct}% bulan ini sudah aman tercapai, jajan tetap di jalur.`;
   }
   return `Masih aman! Jatah jajan tersisa ${formatRupiah(
     metrics.remainingSafeRupiah

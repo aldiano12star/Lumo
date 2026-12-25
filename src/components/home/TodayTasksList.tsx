@@ -1,10 +1,11 @@
 "use client";
 
 import { useTransition } from "react";
-import { CalendarArrowUp } from "lucide-react";
+import { CalendarArrowUp, Check } from "lucide-react";
 import {
   rescheduleTaskTomorrowAction,
   restoreTaskDueDateAction,
+  toggleTaskCompleteAction,
 } from "@/server/actions/academic.actions";
 import { toast } from "@/components/ui/Toast";
 
@@ -22,6 +23,25 @@ interface TodayTasksListProps {
 
 export function TodayTasksList({ tasks }: TodayTasksListProps) {
   const [isPending, startTransition] = useTransition();
+
+  function handleComplete(task: TodayTaskCardItem) {
+    startTransition(async () => {
+      const res = await toggleTaskCompleteAction(task.id);
+      if (res.success && res.data) {
+        toast.success(res.message, undefined, 6000, {
+          label: "Urungkan",
+          onClick: () => {
+            void toggleTaskCompleteAction(task.id).then((undoRes) => {
+              if (undoRes.success) toast.info("Tugas dikembalikan ke daftar aktif.");
+              else toast.error(undoRes.message);
+            });
+          },
+        });
+      } else {
+        toast.error(res.message);
+      }
+    });
+  }
 
   function handleReschedule(taskId: string) {
     startTransition(async () => {
@@ -58,9 +78,21 @@ export function TodayTasksList({ tasks }: TodayTasksListProps) {
       {tasks.map((task) => (
         <li
           key={task.id}
-          className="rounded-2xl border border-edge bg-surface-container-low/70 p-3 flex items-center justify-between gap-2"
+          className="rounded-2xl border border-edge bg-surface-container-low/70 p-2.5 flex items-center gap-2"
         >
-          <div className="min-w-0 flex-1 space-y-1">
+          <button
+            type="button"
+            onClick={() => handleComplete(task)}
+            disabled={isPending}
+            aria-label={`Tandai ${task.title} selesai`}
+            className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center shrink-0 cursor-pointer group disabled:opacity-50"
+          >
+            <span className="h-5 w-5 rounded-full border border-edge bg-card group-hover:border-success group-hover:bg-success/10 flex items-center justify-center transition-colors">
+              <Check className="h-3 w-3 text-transparent group-hover:text-success transition-colors" />
+            </span>
+          </button>
+
+          <div className="min-w-0 flex-1 space-y-0.5">
             <p className="text-sm font-medium text-ink line-clamp-2">
               {task.title}
             </p>

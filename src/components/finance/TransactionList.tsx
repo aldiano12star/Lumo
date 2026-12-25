@@ -7,6 +7,7 @@ import {
   ArrowUpRight,
   Pencil,
   Trash2,
+  X,
 } from "lucide-react";
 import { formatRupiah } from "@/lib/date-wib";
 import { deleteTransactionAction } from "@/server/actions/finance.actions";
@@ -31,6 +32,8 @@ export interface TransactionRowItem {
 interface TransactionListProps {
   transactions: TransactionRowItem[];
   onEdit: (txn: EditableTransaction) => void;
+  selectedCategory?: string | null;
+  onClearCategory?: () => void;
 }
 
 const WALLET_SHORT: Record<WalletTypeValue, string> = {
@@ -65,8 +68,14 @@ function TypeIcon({ type }: { type: TransactionTypeValue }) {
 export function TransactionList({
   transactions,
   onEdit,
+  selectedCategory = null,
+  onClearCategory,
 }: TransactionListProps) {
   const [isPending, startTransition] = useTransition();
+
+  const visibleTransactions = selectedCategory
+    ? transactions.filter((t) => t.category === selectedCategory)
+    : transactions;
 
   function handleDelete(id: string) {
     startTransition(async () => {
@@ -82,19 +91,35 @@ export function TransactionList({
   return (
     <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-base font-bold text-ink">Riwayat Transaksi</h2>
-        <span className="text-xs text-ink-muted tabular-nums">
-          {transactions.length} catatan
+        <div className="flex items-center gap-2 min-w-0 flex-1">
+          <h2 className="text-base font-bold text-ink truncate">
+            Riwayat Transaksi
+          </h2>
+          {selectedCategory && onClearCategory && (
+            <button
+              type="button"
+              onClick={onClearCategory}
+              className="min-h-[44px] px-2.5 rounded-full bg-primary/10 text-primary text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
+            >
+              <span className="truncate max-w-[110px]">{selectedCategory}</span>
+              <X className="h-3.5 w-3.5 shrink-0" />
+            </button>
+          )}
+        </div>
+        <span className="text-xs text-ink-muted tabular-nums shrink-0">
+          {visibleTransactions.length} catatan
         </span>
       </div>
 
-      {transactions.length === 0 ? (
+      {visibleTransactions.length === 0 ? (
         <p className="text-xs text-ink-muted py-6 text-center">
-          Belum ada transaksi pada bulan ini. Ketuk tombol di atas untuk mulai mencatat.
+          {selectedCategory
+            ? `Belum ada transaksi pada kategori "${selectedCategory}".`
+            : "Belum ada transaksi pada bulan ini. Ketuk tombol di atas untuk mulai mencatat."}
         </p>
       ) : (
         <ul className="divide-y divide-edge/70">
-          {transactions.map((txn) => {
+          {visibleTransactions.map((txn) => {
             const amountPrefix =
               txn.type === "INCOME" ? "+" : txn.type === "EXPENSE" ? "-" : "";
             const amountColor =

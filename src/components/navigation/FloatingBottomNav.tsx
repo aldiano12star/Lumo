@@ -4,7 +4,6 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Sun, CheckSquare, Mic, Sparkles, Wallet } from "lucide-react";
-import type { ScheduleForSuggestion } from "@/lib/academic-helpers";
 import {
   QuickCaptureDrawer,
   type QuickCaptureSubject,
@@ -12,7 +11,6 @@ import {
 
 interface FloatingBottomNavProps {
   subjects?: QuickCaptureSubject[];
-  schedules?: ScheduleForSuggestion[];
 }
 
 const LEFT_ITEMS = [
@@ -27,7 +25,6 @@ const RIGHT_ITEMS = [
 
 function FloatingBottomNavInner({
   subjects = [],
-  schedules = [],
 }: FloatingBottomNavProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();

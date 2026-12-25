@@ -6,7 +6,6 @@ import {
 } from "@/lib/date-wib";
 import { calculateMonthlyFinanceMetrics } from "@/lib/finance-metrics";
 import { Budget8020Card } from "@/components/finance/Budget8020Card";
-import { FinanceCharts } from "@/components/finance/FinanceCharts";
 import { FinanceClientShell } from "@/components/finance/FinanceClientShell";
 import type { TransactionRowItem } from "@/components/finance/TransactionList";
 
@@ -84,12 +83,13 @@ export default async function KeuanganPage() {
         </p>
       </header>
 
-      <FinanceClientShell wallets={wallets} transactions={serializedTxns}>
+      <FinanceClientShell
+        wallets={wallets}
+        transactions={serializedTxns}
+        dailyWeekExpenses={metrics.dailyWeekExpenses}
+        categoryBreakdown={metrics.categoryBreakdown}
+      >
         <Budget8020Card metrics={metrics} />
-        <FinanceCharts
-          dailyWeekExpenses={metrics.dailyWeekExpenses}
-          categoryBreakdown={metrics.categoryBreakdown}
-        />
       </FinanceClientShell>
     </div>
   );

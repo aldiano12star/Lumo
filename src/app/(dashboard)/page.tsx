@@ -244,7 +244,7 @@ export default async function TodayHomePage() {
       {countdownTask && (
         <Link
           href="/tugas"
-          className="min-h-[44px] rounded-2xl border border-primary/25 bg-card hover:bg-surface-container-low/60 px-4 py-2.5 flex items-center justify-between gap-2.5 shadow-xs transition-colors"
+          className="min-h-[44px] rounded-2xl bg-primary/10 hover:bg-primary/15 px-4 py-2.5 flex items-center justify-between gap-2.5 transition-colors"
         >
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <CalendarClock className="h-4 w-4 text-primary shrink-0" />
@@ -258,7 +258,7 @@ export default async function TodayHomePage() {
               {countdownTask.countdownLabel}
             </span>
           </div>
-          <ChevronRight className="h-4 w-4 text-ink-muted shrink-0" />
+          <ChevronRight className="h-4 w-4 text-primary/70 shrink-0" />
         </Link>
       )}
 
@@ -304,24 +304,24 @@ export default async function TodayHomePage() {
         </section>
       )}
 
-      {/* 3. Kartu Rapor Mingguan */}
+      {/* 3. Tautan Rapor Mingguan (ringan agar fokus utama tetap di Lumo & Fokus Hari Ini) */}
       <Link
         href="/rapor"
-        className="block rounded-3xl border border-edge bg-card hover:bg-surface-container-low/60 p-4 sm:p-5 shadow-xs transition-colors"
+        className="block rounded-2xl bg-surface-container-low hover:bg-surface-container px-4 py-3 transition-colors"
       >
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0 flex-1">
-            <ScrollText className="h-5 w-5 text-primary shrink-0" />
-            <div className="min-w-0 flex-1 space-y-0.5">
-              <h2 className="text-sm font-semibold text-ink truncate">
+            <ScrollText className="h-4 w-4 text-primary shrink-0" />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-xs font-semibold text-ink truncate">
                 Rapor Mingguan
               </h2>
-              <p className="text-xs text-ink-secondary line-clamp-1">
+              <p className="text-[11px] text-ink-muted truncate">
                 Evaluasi jujur &amp; saran praktis Lumo tiap minggu.
               </p>
             </div>
           </div>
-          <ChevronRight className="h-5 w-5 text-ink-muted shrink-0" />
+          <ChevronRight className="h-4 w-4 text-ink-muted shrink-0" />
         </div>
       </Link>
 

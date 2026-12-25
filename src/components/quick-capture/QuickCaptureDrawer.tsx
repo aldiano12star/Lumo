@@ -326,6 +326,9 @@ export function QuickCaptureDrawer({
       role="dialog"
       aria-modal="true"
       aria-label="Quick Capture Suara Lumo"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) handleClose();
+      }}
     >
       <div className="w-full sm:max-w-lg max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-edge bg-card px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] shadow-xl space-y-4">
         {/* Header */}

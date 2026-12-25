@@ -1,13 +1,16 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { CalendarClock, Pin, X } from "lucide-react";
+import { CalendarClock, Pin, Trash2, X } from "lucide-react";
 import {
   getNextSubjectOccurrence,
   type ScheduleForSuggestion,
 } from "@/lib/academic-helpers";
 import { getWibDateKey } from "@/lib/date-wib";
-import { upsertTaskAction } from "@/server/actions/academic.actions";
+import {
+  deleteTaskAction,
+  upsertTaskAction,
+} from "@/server/actions/academic.actions";
 import { toast } from "@/components/ui/Toast";
 import type {
   SubjectChipItem,
@@ -106,12 +109,28 @@ export function TaskFormDrawer({
     });
   }
 
+  function handleDelete() {
+    if (!editingTask) return;
+    startTransition(async () => {
+      const res = await deleteTaskAction(editingTask.id);
+      if (res.success) {
+        toast.success(res.message);
+        onClose();
+      } else {
+        toast.error(res.message);
+      }
+    });
+  }
+
   return (
     <div
       className="fixed inset-0 z-50 bg-ink/35 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={editingTask ? "Edit Tugas" : "Tugas Baru"}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <form
         onSubmit={handleSubmit}
@@ -259,13 +278,27 @@ export function TaskFormDrawer({
           className="w-full rounded-2xl border border-edge bg-surface-container-low px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary resize-none"
         />
 
-        <button
-          type="submit"
-          disabled={isPending}
-          className="w-full min-h-[48px] rounded-full bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-sm transition-colors disabled:opacity-50 cursor-pointer"
-        >
-          {isPending ? "Menyimpan..." : "Simpan Tugas"}
-        </button>
+        <div className="flex items-center gap-2">
+          {editingTask && (
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={isPending}
+              aria-label="Hapus tugas"
+              className="min-h-[48px] px-4 rounded-full border border-danger/40 text-danger hover:bg-danger/10 font-semibold text-xs flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+            >
+              <Trash2 className="h-4 w-4 shrink-0" />
+              <span>Hapus</span>
+            </button>
+          )}
+          <button
+            type="submit"
+            disabled={isPending}
+            className="flex-1 min-h-[48px] rounded-full bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-sm transition-colors disabled:opacity-50 cursor-pointer"
+          >
+            {isPending ? "Menyimpan..." : "Simpan Tugas"}
+          </button>
+        </div>
       </form>
     </div>
   );
