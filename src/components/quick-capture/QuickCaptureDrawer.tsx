@@ -1,24 +1,25 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import {
-  Calculator,
+  ArrowLeft,
   Check,
+  CheckCircle2,
   CheckSquare,
+  Mic,
+  MicOff,
   Sparkles,
   Trash2,
   Wallet,
   X,
 } from "lucide-react";
-import type { ScheduleForSuggestion } from "@/lib/academic-helpers";
 import type { QuickCaptureCommitPayload } from "@/lib/validations/quickCapture.schema";
 import {
   commitQuickCaptureAction,
   parseQuickCaptureAction,
+  undoQuickCaptureAction,
 } from "@/server/actions/quick-capture.actions";
 import { LumoAvatar } from "@/components/lumo/LumoAvatar";
-import { ManualNumpadSheet } from "@/components/finance/ManualNumpadSheet";
-import { TaskFormDrawer } from "@/components/tasks/TaskFormDrawer";
 import { toast } from "@/components/ui/Toast";
 
 export interface QuickCaptureSubject {
@@ -29,62 +30,256 @@ export interface QuickCaptureSubject {
 
 interface QuickCaptureDrawerProps {
   isOpen: boolean;
-  initialTab: "ai" | "manual";
   subjects: QuickCaptureSubject[];
-  schedules: ScheduleForSuggestion[];
   onClose: () => void;
 }
 
+// Minimal Web Speech API types (not included in default TS DOM lib)
+interface SpeechRecognitionAlternativeLike {
+  transcript: string;
+  confidence: number;
+}
+
+interface SpeechRecognitionResultLike {
+  isFinal: boolean;
+  length: number;
+  [index: number]: SpeechRecognitionAlternativeLike;
+}
+
+interface SpeechRecognitionEventLike {
+  resultIndex: number;
+  results: {
+    length: number;
+    [index: number]: SpeechRecognitionResultLike;
+  };
+}
+
+interface SpeechRecognitionErrorEventLike {
+  error: string;
+}
+
+interface SpeechRecognitionLike {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+}
+
+type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+
+function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
+  if (typeof window === "undefined") return null;
+  const w = window as unknown as {
+    SpeechRecognition?: SpeechRecognitionCtor;
+    webkitSpeechRecognition?: SpeechRecognitionCtor;
+  };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
+
+function mapSpeechError(errorCode: string): string {
+  switch (errorCode) {
+    case "not-allowed":
+    case "service-not-allowed":
+      return "Izin mikrofon ditolak. Aktifkan izin mic di pengaturan browser atau ketik langsung di bawah.";
+    case "no-speech":
+      return "Suara belum terdengar. Coba dekatkan sedikit lalu bicara lagi.";
+    case "audio-capture":
+      return "Mikrofon tidak ditemukan atau sedang dipakai aplikasi lain.";
+    case "network":
+      return "Koneksi untuk pengenalan suara bermasalah. Coba lagi atau ketik manual.";
+    default:
+      return "Dikte suara terhenti. Kamu bisa coba lagi atau lanjut ketik manual.";
+  }
+}
+
 const EXAMPLE_PROMPTS = [
-  "jajan es teh 5rb tunai",
-  "besok ada PR kimia hal 52",
-  "udah minum air 2 gelas",
+  "beli es teh 5rb tunai",
+  "PR kimia hal 52 sudah selesai",
+  "centang habit minum air",
 ] as const;
+
+const WALLET_LABELS: Record<"CASH" | "EWALLET" | "SAVINGS", string> = {
+  CASH: "Tunai",
+  EWALLET: "E-Wallet",
+  SAVINGS: "Tabungan",
+};
+
+const TXN_TYPE_LABELS: Record<"EXPENSE" | "INCOME" | "TRANSFER", string> = {
+  EXPENSE: "Keluar",
+  INCOME: "Masuk",
+  TRANSFER: "Transfer",
+};
 
 export function QuickCaptureDrawer({
   isOpen,
-  initialTab,
   subjects,
-  schedules,
   onClose,
 }: QuickCaptureDrawerProps) {
-  const [activeTab, setActiveTab] = useState<"ai" | "manual">(initialTab);
+  const [step, setStep] = useState<"input" | "preview">("input");
   const [rawText, setRawText] = useState("");
+  const [interimText, setInterimText] = useState("");
+  const [isListening, setIsListening] = useState(false);
+  const [speechError, setSpeechError] = useState<string | null>(null);
+  const [isSpeechSupported, setIsSpeechSupported] = useState(true);
+
   const [draft, setDraft] = useState<QuickCaptureCommitPayload | null>(null);
   const [habitLookup, setHabitLookup] = useState<
     Record<string, { title: string; unitLabel: string | null }>
   >({});
+  const [taskLookup, setTaskLookup] = useState<
+    Record<string, { title: string; subject: string | null }>
+  >({});
+
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const isListeningRef = useRef(false);
 
   const [isParsing, startParseTransition] = useTransition();
   const [isCommitting, startCommitTransition] = useTransition();
 
-  const [numpadOpen, setNumpadOpen] = useState(false);
-  const [taskDrawerOpen, setTaskDrawerOpen] = useState(false);
+  useEffect(() => {
+    setIsSpeechSupported(getSpeechRecognitionCtor() !== null);
+  }, []);
+
+  const stopRecognition = useCallback((abort = false) => {
+    isListeningRef.current = false;
+    setIsListening(false);
+    setInterimText("");
+    const rec = recognitionRef.current;
+    recognitionRef.current = null;
+    if (rec) {
+      rec.onresult = null;
+      rec.onerror = null;
+      rec.onend = null;
+      try {
+        if (abort) rec.abort();
+        else rec.stop();
+      } catch {
+        // Ignore already-stopped recognition errors
+      }
+    }
+  }, []);
+
+  // Clean up mic when closing or unmounting
+  useEffect(() => {
+    if (!isOpen) {
+      stopRecognition(true);
+    }
+    return () => {
+      stopRecognition(true);
+    };
+  }, [isOpen, stopRecognition]);
 
   if (!isOpen) return null;
 
   const totalDraftItems = draft
     ? draft.transactions.length +
       draft.tasks.length +
+      draft.completeTasks.length +
       draft.habitUpdates.length
     : 0;
 
+  function toggleListening() {
+    if (isListeningRef.current) {
+      stopRecognition(false);
+      return;
+    }
+
+    const Ctor = getSpeechRecognitionCtor();
+    if (!Ctor) {
+      setIsSpeechSupported(false);
+      return;
+    }
+
+    setSpeechError(null);
+    setInterimText("");
+
+    try {
+      const recognition = new Ctor();
+      recognition.lang = "id-ID";
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
+      recognition.onresult = (event) => {
+        let finalChunk = "";
+        let interimChunk = "";
+
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const result = event.results[i];
+          const text = result?.[0]?.transcript ?? "";
+          if (!text) continue;
+          if (result.isFinal) {
+            finalChunk += text;
+          } else {
+            interimChunk += text;
+          }
+        }
+
+        if (finalChunk.trim()) {
+          const cleaned = finalChunk.trim();
+          setRawText((prev) => (prev.trim() ? `${prev.trim()} ${cleaned}` : cleaned));
+        }
+        setInterimText(interimChunk.trim());
+      };
+
+      recognition.onerror = (event) => {
+        if (event.error === "aborted") return;
+        setSpeechError(mapSpeechError(event.error));
+        stopRecognition(true);
+      };
+
+      recognition.onend = () => {
+        isListeningRef.current = false;
+        setIsListening(false);
+        setInterimText("");
+        recognitionRef.current = null;
+      };
+
+      recognitionRef.current = recognition;
+      isListeningRef.current = true;
+      setIsListening(true);
+      recognition.start();
+    } catch {
+      setSpeechError(
+        "Tidak dapat memulai mikrofon. Pastikan izin mic aktif atau ketik langsung."
+      );
+      stopRecognition(true);
+    }
+  }
+
   function handleParse() {
+    stopRecognition(false);
     if (rawText.trim().length < 2) {
-      toast.error("Ketik minimal 2 karakter dulu ya.");
+      toast.error("Bicara atau ketik minimal 2 karakter dulu ya.");
       return;
     }
 
     startParseTransition(async () => {
       const res = await parseQuickCaptureAction({ text: rawText });
       if (res.success && res.data) {
-        const lookup: Record<string, { title: string; unitLabel: string | null }> =
-          {};
+        const nextHabitLookup: Record<
+          string,
+          { title: string; unitLabel: string | null }
+        > = {};
         for (const h of res.data.habits) {
-          lookup[h.id] = { title: h.title, unitLabel: h.unitLabel };
+          nextHabitLookup[h.id] = { title: h.title, unitLabel: h.unitLabel };
         }
-        setHabitLookup(lookup);
+        const nextTaskLookup: Record<
+          string,
+          { title: string; subject: string | null }
+        > = {};
+        for (const t of res.data.activeTasks) {
+          nextTaskLookup[t.id] = { title: t.title, subject: t.subject };
+        }
+
+        setHabitLookup(nextHabitLookup);
+        setTaskLookup(nextTaskLookup);
         setDraft(res.data.draft);
+        setStep("preview");
       } else {
         toast.error(res.message);
       }
@@ -96,10 +291,23 @@ export function QuickCaptureDrawer({
 
     startCommitTransition(async () => {
       const res = await commitQuickCaptureAction(draft);
-      if (res.success) {
-        toast.success(res.message);
+      if (res.success && res.data) {
+        const undoPayload = res.data.undo;
+        toast.success(res.message, undefined, 7000, {
+          label: "Urungkan",
+          onClick: () => {
+            void undoQuickCaptureAction(undoPayload).then((undoRes) => {
+              if (undoRes.success) {
+                toast.info(undoRes.message);
+              } else {
+                toast.error(undoRes.message);
+              }
+            });
+          },
+        });
         setDraft(null);
         setRawText("");
+        setStep("input");
         onClose();
       } else {
         toast.error(res.message);
@@ -107,382 +315,482 @@ export function QuickCaptureDrawer({
     });
   }
 
+  function handleClose() {
+    stopRecognition(true);
+    onClose();
+  }
+
   return (
-    <>
-      <div
-        className="fixed inset-0 z-50 bg-ink/35 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Quick Capture Lumo"
-      >
-        <div className="w-full sm:max-w-lg max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-edge bg-card px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] shadow-xl space-y-4">
-          {/* Header */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-primary shrink-0" />
-              <h2 className="text-base font-bold text-ink">Quick Capture</h2>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Tutup Quick Capture"
-              className="min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-ink-secondary hover:text-ink cursor-pointer"
-            >
-              <X className="h-5 w-5" />
-            </button>
+    <div
+      className="fixed inset-0 z-50 bg-ink/35 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Quick Capture Suara Lumo"
+    >
+      <div className="w-full sm:max-w-lg max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-edge bg-card px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] shadow-xl space-y-4">
+        {/* Header */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <Sparkles className="h-5 w-5 text-primary shrink-0" />
+            <h2 className="text-base font-bold text-ink truncate">
+              Quick Capture
+            </h2>
           </div>
+          <button
+            type="button"
+            onClick={handleClose}
+            aria-label="Tutup Quick Capture"
+            className="min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-ink-secondary hover:text-ink cursor-pointer shrink-0"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
 
-          {/* 2 Tabs */}
-          <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-surface-container p-1">
-            <button
-              type="button"
-              onClick={() => setActiveTab("ai")}
-              className={`min-h-[44px] rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
-                activeTab === "ai"
-                  ? "bg-card text-primary shadow-xs"
-                  : "text-ink-secondary hover:text-ink"
-              }`}
-            >
-              <Sparkles className="h-4 w-4 shrink-0" />
-              <span>Tanya AI</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("manual")}
-              className={`min-h-[44px] rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
-                activeTab === "manual"
-                  ? "bg-card text-primary shadow-xs"
-                  : "text-ink-secondary hover:text-ink"
-              }`}
-            >
-              <Calculator className="h-4 w-4 shrink-0" />
-              <span>Manual Kilat</span>
-            </button>
-          </div>
-
-          {activeTab === "ai" ? (
-            <div className="space-y-4">
-              <div className="flex items-center gap-3 rounded-2xl bg-surface-container-low border border-edge/70 p-3">
-                <LumoAvatar
-                  expression={
-                    isParsing
-                      ? "THINKING"
-                      : draft && totalDraftItems > 0
-                      ? "HAPPY"
-                      : "IDLE"
+        {step === "input" ? (
+          <div className="space-y-4">
+            {/* Mic Button Focal Area */}
+            <div className="flex flex-col items-center gap-3 pt-1 pb-2">
+              <div className="relative flex items-center justify-center">
+                {isListening && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute h-20 w-20 rounded-full bg-primary/25 motion-safe:animate-ping"
+                  />
+                )}
+                <button
+                  type="button"
+                  onClick={toggleListening}
+                  disabled={!isSpeechSupported || isParsing}
+                  aria-pressed={isListening}
+                  aria-label={
+                    isListening
+                      ? "Berhenti merekam suara"
+                      : "Mulai bicara dengan mikrofon"
                   }
-                  size={54}
-                />
-                <p className="text-xs text-ink-secondary leading-relaxed min-w-0 flex-1">
-                  {isParsing
-                    ? "Sebentar, aku pilahin catatanmu dulu ya..."
-                    : draft
-                    ? `Ketemu ${totalDraftItems} item! Cek cepat di bawah, lalu tap Simpan Semua.`
-                    : "Tulis satu kalimat bebas: pengeluaran, PR baru, dan habit sekaligus—nanti aku pilahin."}
-                </p>
+                  className={`relative z-10 h-20 w-20 min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center shadow-md transition-transform active:scale-95 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                    isListening
+                      ? "bg-danger text-primary-foreground"
+                      : "bg-primary text-primary-foreground hover:bg-primary-hover"
+                  }`}
+                >
+                  {isSpeechSupported ? (
+                    <Mic className="h-8 w-8 shrink-0" />
+                  ) : (
+                    <MicOff className="h-8 w-8 shrink-0" />
+                  )}
+                </button>
               </div>
 
+              <p
+                aria-live="polite"
+                className="text-xs font-medium text-ink-secondary text-center min-h-[1rem]"
+              >
+                {!isSpeechSupported
+                  ? "Dikte suara belum didukung di browser ini. Kamu bisa ketik langsung di bawah."
+                  : isListening
+                  ? "Mendengarkan… ketuk untuk berhenti"
+                  : "Ketuk mikrofon untuk mulai bicara"}
+              </p>
+
+              {speechError && (
+                <p
+                  role="alert"
+                  className="text-xs text-danger bg-danger/10 border border-danger/25 rounded-2xl px-3.5 py-2 text-center leading-relaxed"
+                >
+                  {speechError}
+                </p>
+              )}
+            </div>
+
+            {/* Editable Transcript (Layer 1 Preview) */}
+            <div className="space-y-1.5">
+              <label
+                htmlFor="quick-capture-transcript"
+                className="text-xs font-semibold text-ink-secondary block"
+              >
+                Transkrip atau ketik catatan
+              </label>
               <textarea
+                id="quick-capture-transcript"
                 rows={3}
                 maxLength={1000}
                 value={rawText}
                 onChange={(e) => setRawText(e.target.value)}
-                placeholder='Contoh: "tadi beli es teh 5rb tunai, besok ada PR kimia hal 52, sama udah minum air 2 gelas"'
+                placeholder='Contoh: "beli es teh 5rb tunai, PR kimia hal 52 sudah selesai, dan centang habit minum air"'
                 className="w-full rounded-2xl border border-edge bg-surface-container-low px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary resize-none"
               />
-
-              {/* Quick Example Chips */}
-              <div className="flex flex-wrap gap-1.5">
-                {EXAMPLE_PROMPTS.map((chip) => (
-                  <button
-                    key={chip}
-                    type="button"
-                    onClick={() =>
-                      setRawText((prev) =>
-                        prev.trim() ? `${prev.trim()}, ${chip}` : chip
-                      )
-                    }
-                    className="min-h-[44px] px-3 rounded-full border border-edge bg-surface-container-low hover:bg-surface-container text-[11px] font-medium text-ink-secondary cursor-pointer"
-                  >
-                    + {chip}
-                  </button>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={handleParse}
-                disabled={isParsing || rawText.trim().length < 2}
-                className="w-full min-h-[44px] rounded-full bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
-              >
-                <Sparkles className="h-4 w-4 shrink-0" />
-                <span>{isParsing ? "Memilah..." : "Pilah dengan Lumo"}</span>
-              </button>
-
-              {/* 1-Tap Confirmation Cards */}
-              {draft && (
-                <div className="space-y-3 pt-2 border-t border-edge">
-                  {totalDraftItems === 0 ? (
-                    <p className="text-xs text-ink-muted text-center py-3">
-                      Belum ada transaksi, tugas, atau habit yang terdeteksi dari kalimat tersebut.
-                    </p>
-                  ) : (
-                    <>
-                      {/* Draft Transactions */}
-                      {draft.transactions.map((txn, idx) => (
-                        <div
-                          key={`txn-${idx}`}
-                          className="rounded-2xl border border-edge bg-surface-container-low p-3 space-y-2"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-1.5 min-w-0 flex-1 whitespace-nowrap truncate">
-                              <Wallet className="h-4 w-4 text-primary shrink-0" />
-                              <span className="text-xs font-bold text-ink truncate">
-                                Keuangan ({txn.type})
-                              </span>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setDraft((d) =>
-                                  d
-                                    ? {
-                                        ...d,
-                                        transactions: d.transactions.filter(
-                                          (_, i) => i !== idx
-                                        ),
-                                      }
-                                    : null
-                                )
-                              }
-                              aria-label="Hapus draf transaksi"
-                              className="min-h-[44px] min-w-[44px] -my-2 -mr-2 rounded-xl flex items-center justify-center text-ink-muted hover:text-danger cursor-pointer"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </div>
-
-                          <div className="grid grid-cols-2 gap-2">
-                            <input
-                              type="number"
-                              min={1}
-                              value={txn.amount}
-                              onChange={(e) => {
-                                const val = Math.max(
-                                  1,
-                                  Number.parseInt(e.target.value, 10) || 0
-                                );
-                                setDraft((d) =>
-                                  d
-                                    ? {
-                                        ...d,
-                                        transactions: d.transactions.map(
-                                          (item, i) =>
-                                            i === idx
-                                              ? { ...item, amount: val }
-                                              : item
-                                        ),
-                                      }
-                                    : null
-                                );
-                              }}
-                              className="min-h-[44px] rounded-xl border border-edge bg-card px-3 text-xs font-semibold text-ink tabular-nums"
-                            />
-                            <input
-                              type="text"
-                              value={txn.note ?? txn.category}
-                              onChange={(e) => {
-                                const val = e.target.value;
-                                setDraft((d) =>
-                                  d
-                                    ? {
-                                        ...d,
-                                        transactions: d.transactions.map(
-                                          (item, i) =>
-                                            i === idx
-                                              ? { ...item, note: val }
-                                              : item
-                                        ),
-                                      }
-                                    : null
-                                );
-                              }}
-                              className="min-h-[44px] rounded-xl border border-edge bg-card px-3 text-xs text-ink"
-                            />
-                          </div>
-                        </div>
-                      ))}
-
-                      {/* Draft Tasks */}
-                      {draft.tasks.map((task, idx) => (
-                        <div
-                          key={`task-${idx}`}
-                          className="rounded-2xl border border-edge bg-surface-container-low p-3 space-y-2"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-1.5 min-w-0 flex-1 whitespace-nowrap truncate">
-                              <CheckSquare className="h-4 w-4 text-primary shrink-0" />
-                              <span className="text-xs font-bold text-ink truncate">
-                                Tugas ({task.taskType})
-                              </span>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setDraft((d) =>
-                                  d
-                                    ? {
-                                        ...d,
-                                        tasks: d.tasks.filter(
-                                          (_, i) => i !== idx
-                                        ),
-                                      }
-                                    : null
-                                )
-                              }
-                              aria-label="Hapus draf tugas"
-                              className="min-h-[44px] min-w-[44px] -my-2 -mr-2 rounded-xl flex items-center justify-center text-ink-muted hover:text-danger cursor-pointer"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </div>
-
-                          <input
-                            type="text"
-                            value={task.title}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setDraft((d) =>
-                                d
-                                  ? {
-                                      ...d,
-                                      tasks: d.tasks.map((item, i) =>
-                                        i === idx
-                                          ? { ...item, title: val }
-                                          : item
-                                      ),
-                                    }
-                                  : null
-                              );
-                            }}
-                            className="w-full min-h-[44px] rounded-xl border border-edge bg-card px-3 text-xs font-medium text-ink"
-                          />
-                        </div>
-                      ))}
-
-                      {/* Draft Habit Updates */}
-                      {draft.habitUpdates.map((item, idx) => {
-                        const info = habitLookup[item.habitId];
-                        return (
-                          <div
-                            key={`habit-${idx}`}
-                            className="rounded-2xl border border-edge bg-surface-container-low px-3 py-2 flex items-center justify-between gap-2"
-                          >
-                            <div className="flex items-center gap-2 min-w-0 flex-1 whitespace-nowrap truncate">
-                              <Check className="h-4 w-4 text-success shrink-0" />
-                              <span className="text-xs font-semibold text-ink truncate">
-                                {info?.title ?? "Habit"}{" "}
-                                {item.incrementBy
-                                  ? `(+${item.incrementBy}${
-                                      info?.unitLabel ? ` ${info.unitLabel}` : ""
-                                    })`
-                                  : "(Selesai)"}
-                              </span>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setDraft((d) =>
-                                  d
-                                    ? {
-                                        ...d,
-                                        habitUpdates: d.habitUpdates.filter(
-                                          (_, i) => i !== idx
-                                        ),
-                                      }
-                                    : null
-                                )
-                              }
-                              aria-label="Hapus draf habit"
-                              className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-ink-muted hover:text-danger cursor-pointer shrink-0"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </div>
-                        );
-                      })}
-
-                      <button
-                        type="button"
-                        onClick={handleCommitAll}
-                        disabled={isCommitting}
-                        className="w-full min-h-[48px] rounded-full bg-success text-primary-foreground font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
-                      >
-                        <Check className="h-4 w-4 shrink-0" />
-                        <span>
-                          {isCommitting
-                            ? "Menyimpan..."
-                            : "Konfirmasi & Simpan Semua"}
-                        </span>
-                      </button>
-                    </>
-                  )}
-                </div>
+              {interimText && (
+                <p className="text-xs text-ink-muted italic px-1 truncate">
+                  Mendengar: {interimText}…
+                </p>
               )}
             </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-2.5 py-2">
-              <p className="text-xs text-ink-secondary">
-                Catat langsung tanpa menunggu AI—cocok saat sinyal lambat:
-              </p>
-              <button
-                type="button"
-                onClick={() => setNumpadOpen(true)}
-                className="min-h-[48px] px-4 rounded-2xl border border-edge bg-surface-container-low hover:bg-surface-container flex items-center justify-between text-sm font-semibold text-ink cursor-pointer"
-              >
-                <span className="flex items-center gap-2">
-                  <Wallet className="h-5 w-5 text-primary shrink-0" />
-                  <span>Catat Keuangan (Numpad)</span>
-                </span>
-                <span className="text-xs text-primary">Buka</span>
-              </button>
 
-              <button
-                type="button"
-                onClick={() => setTaskDrawerOpen(true)}
-                className="min-h-[48px] px-4 rounded-2xl border border-edge bg-surface-container-low hover:bg-surface-container flex items-center justify-between text-sm font-semibold text-ink cursor-pointer"
-              >
-                <span className="flex items-center gap-2">
-                  <CheckSquare className="h-5 w-5 text-primary shrink-0" />
-                  <span>Tambah Tugas Manual</span>
-                </span>
-                <span className="text-xs text-primary">Buka</span>
-              </button>
+            {/* Compact Example Chips */}
+            <div className="flex flex-wrap gap-1.5">
+              {EXAMPLE_PROMPTS.map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  onClick={() =>
+                    setRawText((prev) =>
+                      prev.trim() ? `${prev.trim()}, ${chip}` : chip
+                    )
+                  }
+                  className="min-h-[44px] px-3 rounded-full border border-edge bg-surface-container-low hover:bg-surface-container text-[11px] font-medium text-ink-secondary cursor-pointer"
+                >
+                  + {chip}
+                </button>
+              ))}
             </div>
-          )}
-        </div>
+
+            <button
+              type="button"
+              onClick={handleParse}
+              disabled={isParsing || rawText.trim().length < 2}
+              className="w-full min-h-[48px] rounded-full bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+            >
+              <Sparkles className="h-4 w-4 shrink-0" />
+              <span>{isParsing ? "Memilah..." : "Pilah dengan Lumo"}</span>
+            </button>
+          </div>
+        ) : (
+          /* Layer 2: Structured Preview & Edit */
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setStep("input")}
+                className="min-h-[44px] pr-3 inline-flex items-center gap-1.5 text-xs font-semibold text-ink-secondary hover:text-ink cursor-pointer"
+              >
+                <ArrowLeft className="h-4 w-4 shrink-0" />
+                <span>Kembali &amp; Edit Teks</span>
+              </button>
+              <span className="text-xs font-medium text-ink-muted tabular-nums">
+                {totalDraftItems} item
+              </span>
+            </div>
+
+            <div className="flex items-center gap-3 rounded-2xl bg-surface-container-low border border-edge/70 p-3">
+              <LumoAvatar
+                expression={totalDraftItems > 0 ? "HAPPY" : "IDLE"}
+                size={46}
+              />
+              <p className="text-xs text-ink-secondary leading-relaxed min-w-0 flex-1">
+                {totalDraftItems > 0
+                  ? "Cek atau ubah detail di bawah sebelum disimpan sekaligus."
+                  : "Belum ada transaksi, tugas, atau habit yang terdeteksi. Coba perjelas kalimatmu."}
+              </p>
+            </div>
+
+            {draft && totalDraftItems > 0 && (
+              <div className="space-y-2.5">
+                {/* New Transactions */}
+                {draft.transactions.map((txn, idx) => (
+                  <div
+                    key={`txn-${idx}`}
+                    className="rounded-2xl border border-edge bg-surface-container-low p-3 space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                        <Wallet className="h-4 w-4 text-primary shrink-0" />
+                        <span className="text-xs font-bold text-ink truncate">
+                          Transaksi • {TXN_TYPE_LABELS[txn.type]}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDraft((d) =>
+                            d
+                              ? {
+                                  ...d,
+                                  transactions: d.transactions.filter(
+                                    (_, i) => i !== idx
+                                  ),
+                                }
+                              : null
+                          )
+                        }
+                        aria-label="Hapus draf transaksi"
+                        className="min-h-[44px] min-w-[44px] -my-2 -mr-2 rounded-xl flex items-center justify-center text-ink-muted hover:text-danger cursor-pointer shrink-0"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="number"
+                        min={1}
+                        aria-label="Nominal transaksi"
+                        value={txn.amount}
+                        onChange={(e) => {
+                          const val = Math.max(
+                            1,
+                            Number.parseInt(e.target.value, 10) || 0
+                          );
+                          setDraft((d) =>
+                            d
+                              ? {
+                                  ...d,
+                                  transactions: d.transactions.map((item, i) =>
+                                    i === idx ? { ...item, amount: val } : item
+                                  ),
+                                }
+                              : null
+                          );
+                        }}
+                        className="min-h-[44px] rounded-xl border border-edge bg-card px-3 text-xs font-semibold text-ink tabular-nums"
+                      />
+                      <select
+                        aria-label="Pilih kantong transaksi"
+                        value={
+                          (txn.type === "INCOME"
+                            ? txn.toWalletType
+                            : txn.fromWalletType) ?? "CASH"
+                        }
+                        onChange={(e) => {
+                          const nextWallet = e.target.value as
+                            | "CASH"
+                            | "EWALLET"
+                            | "SAVINGS";
+                          setDraft((d) =>
+                            d
+                              ? {
+                                  ...d,
+                                  transactions: d.transactions.map((item, i) =>
+                                    i !== idx
+                                      ? item
+                                      : item.type === "INCOME"
+                                      ? { ...item, toWalletType: nextWallet }
+                                      : { ...item, fromWalletType: nextWallet }
+                                  ),
+                                }
+                              : null
+                          );
+                        }}
+                        className="min-h-[44px] rounded-xl border border-edge bg-card px-2.5 text-xs text-ink"
+                      >
+                        <option value="CASH">{WALLET_LABELS.CASH}</option>
+                        <option value="EWALLET">{WALLET_LABELS.EWALLET}</option>
+                        {txn.type === "TRANSFER" && (
+                          <option value="SAVINGS">
+                            {WALLET_LABELS.SAVINGS}
+                          </option>
+                        )}
+                      </select>
+                    </div>
+
+                    <input
+                      type="text"
+                      aria-label="Catatan transaksi"
+                      value={txn.note ?? ""}
+                      placeholder={txn.category}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setDraft((d) =>
+                          d
+                            ? {
+                                ...d,
+                                transactions: d.transactions.map((item, i) =>
+                                  i === idx ? { ...item, note: val } : item
+                                ),
+                              }
+                            : null
+                        );
+                      }}
+                      className="w-full min-h-[44px] rounded-xl border border-edge bg-card px-3 text-xs text-ink"
+                    />
+                  </div>
+                ))}
+
+                {/* New Tasks */}
+                {draft.tasks.map((task, idx) => (
+                  <div
+                    key={`task-${idx}`}
+                    className="rounded-2xl border border-edge bg-surface-container-low p-3 space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                        <CheckSquare className="h-4 w-4 text-primary shrink-0" />
+                        <span className="text-xs font-bold text-ink truncate">
+                          Tugas Baru
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDraft((d) =>
+                            d
+                              ? {
+                                  ...d,
+                                  tasks: d.tasks.filter((_, i) => i !== idx),
+                                }
+                              : null
+                          )
+                        }
+                        aria-label="Hapus draf tugas baru"
+                        className="min-h-[44px] min-w-[44px] -my-2 -mr-2 rounded-xl flex items-center justify-center text-ink-muted hover:text-danger cursor-pointer shrink-0"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    <input
+                      type="text"
+                      aria-label="Judul tugas baru"
+                      value={task.title}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setDraft((d) =>
+                          d
+                            ? {
+                                ...d,
+                                tasks: d.tasks.map((item, i) =>
+                                  i === idx ? { ...item, title: val } : item
+                                ),
+                              }
+                            : null
+                        );
+                      }}
+                      className="w-full min-h-[44px] rounded-xl border border-edge bg-card px-3 text-xs font-medium text-ink"
+                    />
+
+                    {subjects.length > 0 && (
+                      <select
+                        aria-label="Mata pelajaran tugas"
+                        value={task.subjectId ?? ""}
+                        onChange={(e) => {
+                          const val = e.target.value || null;
+                          setDraft((d) =>
+                            d
+                              ? {
+                                  ...d,
+                                  tasks: d.tasks.map((item, i) =>
+                                    i === idx ? { ...item, subjectId: val } : item
+                                  ),
+                                }
+                              : null
+                          );
+                        }}
+                        className="w-full min-h-[44px] rounded-xl border border-edge bg-card px-3 text-xs text-ink"
+                      >
+                        <option value="">Tanpa mapel</option>
+                        {subjects.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.name}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+                ))}
+
+                {/* Complete Existing Tasks */}
+                {draft.completeTasks.map((item, idx) => {
+                  const info = taskLookup[item.taskId];
+                  return (
+                    <div
+                      key={`complete-${item.taskId}-${idx}`}
+                      className="rounded-2xl border border-success/35 bg-success/5 px-3 py-2 flex items-center justify-between gap-2"
+                    >
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <CheckCircle2 className="h-4 w-4 text-success shrink-0" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-semibold text-ink truncate">
+                            Selesai: {info?.title ?? item.title ?? "Tugas"}
+                          </p>
+                          {info?.subject && (
+                            <p className="text-[11px] text-ink-muted truncate">
+                              {info.subject}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDraft((d) =>
+                            d
+                              ? {
+                                  ...d,
+                                  completeTasks: d.completeTasks.filter(
+                                    (_, i) => i !== idx
+                                  ),
+                                }
+                              : null
+                          )
+                        }
+                        aria-label="Hapus draf penyelesaian tugas"
+                        className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-ink-muted hover:text-danger cursor-pointer shrink-0"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  );
+                })}
+
+                {/* Habit Updates */}
+                {draft.habitUpdates.map((item, idx) => {
+                  const info = habitLookup[item.habitId];
+                  return (
+                    <div
+                      key={`habit-${item.habitId}-${idx}`}
+                      className="rounded-2xl border border-edge bg-surface-container-low px-3 py-2 flex items-center justify-between gap-2"
+                    >
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <Check className="h-4 w-4 text-success shrink-0" />
+                        <span className="text-xs font-semibold text-ink truncate">
+                          Habit: {info?.title ?? "Habit"}{" "}
+                          {item.incrementBy
+                            ? `(+${item.incrementBy}${
+                                info?.unitLabel ? ` ${info.unitLabel}` : ""
+                              })`
+                            : "(Selesai)"}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDraft((d) =>
+                            d
+                              ? {
+                                  ...d,
+                                  habitUpdates: d.habitUpdates.filter(
+                                    (_, i) => i !== idx
+                                  ),
+                                }
+                              : null
+                          )
+                        }
+                        aria-label="Hapus draf habit"
+                        className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-ink-muted hover:text-danger cursor-pointer shrink-0"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  );
+                })}
+
+                <button
+                  type="button"
+                  onClick={handleCommitAll}
+                  disabled={isCommitting}
+                  className="w-full min-h-[48px] rounded-full bg-success text-primary-foreground font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                >
+                  <Check className="h-4 w-4 shrink-0" />
+                  <span>
+                    {isCommitting
+                      ? "Menyimpan..."
+                      : `Simpan Semua (${totalDraftItems})`}
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
-
-      <ManualNumpadSheet
-        isOpen={numpadOpen}
-        defaultMode="EXPENSE"
-        editingTransaction={null}
-        onClose={() => {
-          setNumpadOpen(false);
-          onClose();
-        }}
-      />
-
-      <TaskFormDrawer
-        isOpen={taskDrawerOpen}
-        editingTask={null}
-        subjects={subjects}
-        schedules={schedules}
-        onClose={() => {
-          setTaskDrawerOpen(false);
-          onClose();
-        }}
-      />
-    </>
+    </div>
   );
 }

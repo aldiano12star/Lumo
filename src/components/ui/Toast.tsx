@@ -11,6 +11,10 @@ export interface ToastItem {
   message: string;
   description?: string;
   duration?: number;
+  action?: {
+    label: string;
+    onClick: () => void;
+  };
 }
 
 type ToastListener = (toasts: ToastItem[]) => void;
@@ -23,9 +27,22 @@ function notifyListeners() {
 }
 
 export const toast = {
-  show: (type: ToastType, message: string, description?: string, duration = 4000) => {
+  show: (
+    type: ToastType,
+    message: string,
+    description?: string,
+    duration = 4000,
+    action?: ToastItem["action"]
+  ) => {
     const id = Math.random().toString(36).substring(2, 9);
-    const newToast: ToastItem = { id, type, message, description, duration };
+    const newToast: ToastItem = {
+      id,
+      type,
+      message,
+      description,
+      duration,
+      action,
+    };
     toastsState = [...toastsState, newToast];
     notifyListeners();
 
@@ -36,8 +53,12 @@ export const toast = {
     }
     return id;
   },
-  success: (message: string, description?: string, duration?: number) =>
-    toast.show("success", message, description, duration),
+  success: (
+    message: string,
+    description?: string,
+    duration?: number,
+    action?: ToastItem["action"]
+  ) => toast.show("success", message, description, duration, action),
   error: (message: string, description?: string, duration?: number) =>
     toast.show("error", message, description, duration),
   info: (message: string, description?: string, duration?: number) =>
@@ -66,7 +87,7 @@ export function ToastContainer() {
   return (
     <div
       aria-live="polite"
-      className="fixed bottom-4 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none p-2 sm:p-0"
+      className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] sm:bottom-5 left-3 right-3 sm:left-auto sm:right-5 z-50 flex flex-col gap-2.5 sm:max-w-sm w-auto sm:w-full pointer-events-none"
     >
       {toasts.map((item) => {
         const icons = {
@@ -79,7 +100,7 @@ export function ToastContainer() {
           <div
             key={item.id}
             role="status"
-            className="pointer-events-auto w-full p-4 rounded-xl bg-card border border-edge shadow-lg flex items-start gap-3 animate-in slide-in-from-bottom-2 fade-in duration-200 transition-all"
+            className="pointer-events-auto w-full px-4 py-3 rounded-2xl bg-card border border-edge shadow-lg flex items-center gap-3 animate-in slide-in-from-bottom-2 fade-in duration-200 transition-all"
           >
             {icons[item.type]}
             <div className="flex-1 min-w-0">
@@ -92,11 +113,24 @@ export function ToastContainer() {
                 </p>
               )}
             </div>
+            {item.action && (
+              <button
+                type="button"
+                onClick={() => {
+                  const fn = item.action?.onClick;
+                  toast.dismiss(item.id);
+                  fn?.();
+                }}
+                className="min-h-[44px] px-3 rounded-xl text-xs font-bold text-primary hover:bg-primary/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {item.action.label}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => toast.dismiss(item.id)}
               aria-label="Tutup notifikasi"
-              className="text-ink-muted hover:text-ink transition-colors p-1 -mr-1 -mt-1 rounded-lg hover:bg-surface-raised cursor-pointer"
+              className="min-h-[44px] min-w-[44px] -my-1 -mr-2 flex items-center justify-center text-ink-muted hover:text-ink transition-colors rounded-xl hover:bg-surface-raised cursor-pointer shrink-0"
             >
               <X className="w-4 h-4" />
             </button>

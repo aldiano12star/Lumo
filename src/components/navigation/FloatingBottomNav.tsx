@@ -114,9 +114,7 @@ function FloatingBottomNavInner({
       <QuickCaptureDrawer
         key={drawerKey}
         isOpen={isOpen}
-        initialTab="ai"
         subjects={subjects}
-        schedules={schedules}
         onClose={() => setIsOpen(false)}
       />
     </>

@@ -213,6 +213,17 @@ const QUICK_CAPTURE_JSON_SCHEMA: Record<string, unknown> = {
         required: ["title", "taskType", "dueDate", "escalateH3"],
       },
     },
+    completeTasks: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          taskId: { type: "string" },
+          title: { type: ["string", "null"] },
+        },
+        required: ["taskId"],
+      },
+    },
     habitUpdates: {
       type: "array",
       items: {
@@ -226,7 +237,7 @@ const QUICK_CAPTURE_JSON_SCHEMA: Record<string, unknown> = {
       },
     },
   },
-  required: ["transactions", "tasks", "habitUpdates"],
+  required: ["transactions", "tasks", "completeTasks", "habitUpdates"],
 };
 
 const WEEKLY_REPORT_JSON_SCHEMA: Record<string, unknown> = {
@@ -250,14 +261,22 @@ export interface QuickCaptureContextHabit {
   unitLabel: string | null;
 }
 
+export interface QuickCaptureContextTask {
+  id: string;
+  title: string;
+  subject: string | null;
+}
+
 export async function parseNaturalQuickCapture(params: {
   rawText: string;
   wibDateIso: string;
   wibDayName: string;
   subjects: QuickCaptureContextSubject[];
+  activeTasks: QuickCaptureContextTask[];
   habits: QuickCaptureContextHabit[];
 }): Promise<QuickCaptureCommitPayload> {
-  const { rawText, wibDateIso, wibDayName, subjects, habits } = params;
+  const { rawText, wibDateIso, wibDayName, subjects, activeTasks, habits } =
+    params;
   const model = getGeminiModel();
 
   try {
@@ -265,18 +284,20 @@ export async function parseNaturalQuickCapture(params: {
 
     const systemInstruction = [
       "Kamu adalah asisten parser JSON untuk aplikasi Lumo milik Fauzan (pelajar SMA kelas 11 di Indonesia, zona waktu WIB +07:00).",
-      "Tugasmu memecah kalimat natural pengguna menjadi JSON terstruktur dengan 3 array: transactions, tasks, habitUpdates.",
+      "Tugasmu memecah kalimat natural/transkrip suara pengguna menjadi JSON terstruktur dengan 4 array: transactions, tasks, completeTasks, habitUpdates.",
       "Aturan ketat:",
-      "1. transactions: array objek { type: 'EXPENSE'|'INCOME'|'TRANSFER', amount: integer Rupiah (contoh: 5rb -> 5000, 15k -> 15000), category: salah satu dari ['Makanan/Jajan','Transport','Sekolah','Hiburan','Uang Saku','Tabungan','Lainnya'], note: ringkasan singkat atau null, fromWalletType: 'CASH'|'EWALLET'|'SAVINGS'|null, toWalletType: 'CASH'|'EWALLET'|'SAVINGS'|null }. Default kantong EXPENSE/INCOME adalah 'CASH' bila tidak disebut; kata 'qris/gopay/ovo/dana/shopeepay/ewallet' -> 'EWALLET'; 'tabungan/nabung' pada TRANSFER -> toWalletType 'SAVINGS'.",
-      "2. tasks: array objek { title, subjectId (HARUS persis salah satu id dari daftar subjects di bawah, atau null jika tidak cocok), taskType: 'PR_BIASA'|'TUGAS_SENDIRI'|'TUGAS_KELOMPOK'|'ULANGAN_UJIAN', dueDate: ISO-8601 datetime dengan offset +07:00 (contoh: 2026-12-17T07:00:00+07:00), notes: string|null, escalateH3: boolean (true otomatis jika ULANGAN_UJIAN atau TUGAS_KELOMPOK) }.",
-      "3. habitUpdates: array objek { habitId (HARUS persis salah satu id dari daftar habits di bawah), incrementBy (integer >= 1 jika habit COUNTER), markComplete (boolean true jika habit BOOLEAN) }. Jangan mengarang habitId yang tidak ada di daftar.",
-      "4. Jika suatu kategori tidak muncul di kalimat pengguna, kembalikan array kosong [].",
+      "1. transactions: array objek { type: 'EXPENSE'|'INCOME'|'TRANSFER', amount: integer Rupiah (contoh: '5rb'->5000, 'lima ribu'->5000, '15k'->15000, '20 ribu'->20000), category: salah satu dari ['Makanan/Jajan','Transport','Sekolah','Hiburan','Uang Saku','Tabungan','Lainnya'], note: ringkasan singkat atau null, fromWalletType: 'CASH'|'EWALLET'|'SAVINGS'|null, toWalletType: 'CASH'|'EWALLET'|'SAVINGS'|null }. Default kantong EXPENSE/INCOME adalah 'CASH' bila tidak disebut; kata 'qris/gopay/ovo/dana/shopeepay/ewallet' -> 'EWALLET'; 'tabungan/nabung' pada TRANSFER -> toWalletType 'SAVINGS'.",
+      "2. tasks (BUAT tugas BARU): array objek { title, subjectId (HARUS persis salah satu id dari daftar subjects, atau null), taskType: 'PR_BIASA'|'TUGAS_SENDIRI'|'TUGAS_KELOMPOK'|'ULANGAN_UJIAN', dueDate: ISO-8601 datetime dengan offset +07:00 (contoh: 2026-12-17T07:00:00+07:00), notes: string|null, escalateH3: boolean (true otomatis jika ULANGAN_UJIAN atau TUGAS_KELOMPOK) }. JANGAN masukkan tugas yang dikatakan SUDAH selesai ke sini.",
+      "3. completeTasks (TANDAI tugas aktif SELESAI): array objek { taskId (HARUS persis salah satu id dari daftar activeTasks di bawah), title }. Isi HANYA jika kalimat pengguna jelas menyebut tugas yang ada di activeTasks sudah selesai/beres/kelar. Jangan mengarang taskId.",
+      "4. habitUpdates (centang/tambah progress habit hari ini): array objek { habitId (HARUS persis salah satu id dari daftar habits di bawah), incrementBy (integer >= 1 jika habit COUNTER), markComplete (boolean true jika habit BOOLEAN) }. Jangan mengarang habitId yang tidak ada di daftar.",
+      "5. Jika suatu kategori tidak muncul di kalimat pengguna, kembalikan array kosong [].",
     ].join("\n");
 
     const input = JSON.stringify({
       currentWibDateTime: wibDateIso,
       currentWibDay: wibDayName,
       subjects,
+      activeTasks: activeTasks.slice(0, 30),
       habits,
       userInput: rawText,
     });
@@ -302,6 +323,20 @@ export async function parseNaturalQuickCapture(params: {
 
     const validSubjectIds = new Set(subjects.map((s) => s.id));
     const validHabitIds = new Set(habits.map((h) => h.id));
+    const activeTaskMap = new Map(activeTasks.map((t) => [t.id, t]));
+    const seenCompleteTaskIds = new Set<string>();
+
+    const completeTasks = validated.completeTasks
+      .filter((item) => {
+        if (!activeTaskMap.has(item.taskId)) return false;
+        if (seenCompleteTaskIds.has(item.taskId)) return false;
+        seenCompleteTaskIds.add(item.taskId);
+        return true;
+      })
+      .map((item) => ({
+        taskId: item.taskId,
+        title: activeTaskMap.get(item.taskId)?.title ?? item.title ?? null,
+      }));
 
     return {
       transactions: validated.transactions,
@@ -316,6 +351,7 @@ export async function parseNaturalQuickCapture(params: {
             ? true
             : task.escalateH3,
       })),
+      completeTasks,
       habitUpdates: validated.habitUpdates.filter((h) =>
         validHabitIds.has(h.habitId)
       ),

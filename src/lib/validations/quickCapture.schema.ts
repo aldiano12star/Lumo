@@ -68,6 +68,11 @@ export const quickCaptureTaskSchema = z.object({
   escalateH3: z.boolean().default(false),
 });
 
+export const quickCaptureCompleteTaskSchema = z.object({
+  taskId: z.string().cuid(),
+  title: z.string().trim().min(1).max(140).optional().nullable(),
+});
+
 export const quickCaptureHabitUpdateSchema = z.object({
   habitId: z.string().cuid(),
   incrementBy: z.number().int().min(1).max(50).optional(),
@@ -77,7 +82,34 @@ export const quickCaptureHabitUpdateSchema = z.object({
 export const quickCaptureCommitSchema = z.object({
   transactions: z.array(quickCaptureTransactionSchema).default([]),
   tasks: z.array(quickCaptureTaskSchema).default([]),
+  completeTasks: z.array(quickCaptureCompleteTaskSchema).default([]),
   habitUpdates: z.array(quickCaptureHabitUpdateSchema).default([]),
+});
+
+export const quickCaptureUndoSchema = z.object({
+  createdTransactionIds: z.array(z.string().cuid()).default([]),
+  createdTaskIds: z.array(z.string().cuid()).default([]),
+  completedTasks: z
+    .array(
+      z.object({
+        taskId: z.string().cuid(),
+        prevCompletedAt: z.string().datetime().nullable(),
+        xpAwarded: z.number().int().min(0).max(100),
+      })
+    )
+    .default([]),
+  habitLogs: z
+    .array(
+      z.object({
+        habitLogId: z.string().cuid(),
+        wasCreated: z.boolean(),
+        prevCount: z.number().int().min(0),
+        prevCompleted: z.boolean(),
+        prevXpAwarded: z.number().int().min(0),
+      })
+    )
+    .default([]),
+  totalXpEarned: z.number().int().min(0).max(1000).default(0),
 });
 
 export const briefingNewsItemSchema = z.object({
@@ -103,5 +135,6 @@ export const weeklyReportPayloadSchema = z.object({
 export type QuickCaptureCommitPayload = z.infer<
   typeof quickCaptureCommitSchema
 >;
+export type QuickCaptureUndoPayload = z.infer<typeof quickCaptureUndoSchema>;
 export type BriefingPayload = z.infer<typeof briefingPayloadSchema>;
 export type WeeklyReportPayload = z.infer<typeof weeklyReportPayloadSchema>;
