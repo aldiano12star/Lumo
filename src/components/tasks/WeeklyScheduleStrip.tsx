@@ -48,6 +48,16 @@ const ACTIVITY_LABELS: Record<ScheduleActivityType, string> = {
   OTHER: "Lainnya",
 };
 
+const FULL_DAY_NAMES: Record<number, string> = {
+  1: "Senin",
+  2: "Selasa",
+  3: "Rabu",
+  4: "Kamis",
+  5: "Jumat",
+  6: "Sabtu",
+  7: "Minggu",
+};
+
 export function WeeklyScheduleStrip({
   weekDays,
   todayDayOfWeek,
@@ -186,9 +196,7 @@ export function WeeklyScheduleStrip({
         <div className="flex items-center gap-2 min-w-0 flex-1">
           <Calendar className="h-5 w-5 text-primary shrink-0" />
           <h2 className="text-base font-bold text-ink truncate">
-            Jadwal Hari{" "}
-            {weekDays.find((d) => d.dayOfWeek === selectedDay)?.shortLabel ??
-              ""}
+            Jadwal {FULL_DAY_NAMES[selectedDay] ?? ""}
           </h2>
         </div>
 
@@ -302,7 +310,7 @@ export function WeeklyScheduleStrip({
                 >
                   {weekDays.map((d) => (
                     <option key={d.dayOfWeek} value={d.dayOfWeek}>
-                      {d.shortLabel}
+                      {FULL_DAY_NAMES[d.dayOfWeek] ?? d.shortLabel}
                     </option>
                   ))}
                 </select>

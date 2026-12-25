@@ -172,18 +172,20 @@ export function TaskMemoGrid({
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={onCreateTask}
-          className="min-h-[44px] px-4 rounded-full bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-        >
-          <Plus className="h-4 w-4 shrink-0" />
-          <span>Tugas Baru</span>
-        </button>
+        {(filteredTasks.length > 0 || statusFilter === "COMPLETED") && (
+          <button
+            type="button"
+            onClick={onCreateTask}
+            className="min-h-[44px] px-4 rounded-full bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <Plus className="h-4 w-4 shrink-0" />
+            <span>Tugas Baru</span>
+          </button>
+        )}
       </div>
 
       {/* Subject Filter Chips */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 pr-4">
         <button
           type="button"
           onClick={() => setSelectedSubjectId(null)}

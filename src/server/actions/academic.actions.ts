@@ -246,6 +246,7 @@ export async function upsertSubjectAction(
 
     revalidatePath("/");
     revalidatePath("/tugas");
+    revalidatePath("/rapor");
     revalidatePath("/pengaturan");
 
     return {
@@ -254,6 +255,13 @@ export async function upsertSubjectAction(
       data: { id: record.id },
     };
   } catch (error) {
+    const code = (error as { code?: unknown } | null)?.code;
+    if (code === "P2002") {
+      return {
+        success: false,
+        message: "Nama mata pelajaran tersebut sudah ada.",
+      };
+    }
     const message =
       error instanceof Error ? error.message : "Gagal menyimpan mata pelajaran.";
     return { success: false, message };
@@ -263,10 +271,29 @@ export async function upsertSubjectAction(
 export async function deleteSubjectAction(id: string): Promise<ActionResponse> {
   try {
     await requireOwnerSession();
+
+    const [taskCount, gradeCount, scheduleCount] = await Promise.all([
+      prisma.task.count({ where: { subjectId: id } }),
+      prisma.gradeRecord.count({ where: { subjectId: id } }),
+      prisma.weeklySchedule.count({ where: { subjectId: id } }),
+    ]);
+
+    if (taskCount > 0 || gradeCount > 0 || scheduleCount > 0) {
+      const parts: string[] = [];
+      if (taskCount > 0) parts.push(`${taskCount} tugas`);
+      if (gradeCount > 0) parts.push(`${gradeCount} nilai`);
+      if (scheduleCount > 0) parts.push(`${scheduleCount} jadwal`);
+      return {
+        success: false,
+        message: `Mapel masih dipakai oleh ${parts.join(", ")}. Hapus atau pindahkan datanya dulu ya.`,
+      };
+    }
+
     await prisma.subject.delete({ where: { id } });
 
     revalidatePath("/");
     revalidatePath("/tugas");
+    revalidatePath("/rapor");
     revalidatePath("/pengaturan");
 
     return { success: true, message: "Mata pelajaran dihapus." };

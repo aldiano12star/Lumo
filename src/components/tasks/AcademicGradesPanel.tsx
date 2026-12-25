@@ -6,6 +6,7 @@ import { calculateSubjectGradeSummaries } from "@/lib/academic-helpers";
 import {
   createGradeAction,
   deleteGradeAction,
+  deleteSubjectAction,
   updateGradeAction,
   upsertSubjectAction,
 } from "@/server/actions/academic.actions";
@@ -43,6 +44,15 @@ const CATEGORY_LABELS: Record<GradeCategoryValue, string> = {
   UAS: "UAS",
 };
 
+const SUBJECT_COLORS = [
+  "#D86A4C",
+  "#D98A2B",
+  "#2E7D5B",
+  "#5C768D",
+  "#B56576",
+  "#8C6D53",
+] as const;
+
 export function AcademicGradesPanel({
   subjects,
   grades,
@@ -65,6 +75,17 @@ export function AcademicGradesPanel({
     null
   );
   const [targetInput, setTargetInput] = useState("");
+
+  // Subject Management Modal (Add / Edit / Safe Delete)
+  const [subjectModalOpen, setSubjectModalOpen] = useState(false);
+  const [editingSubject, setEditingSubject] = useState<SubjectGradeItem | null>(
+    null
+  );
+  const [subjectNameInput, setSubjectNameInput] = useState("");
+  const [subjectColorInput, setSubjectColorInput] = useState<string>(
+    SUBJECT_COLORS[0]
+  );
+  const [subjectTargetInput, setSubjectTargetInput] = useState("");
 
   const summaries = useMemo(
     () => calculateSubjectGradeSummaries(subjects, grades, kkmDefault),
@@ -162,113 +183,265 @@ export function AcademicGradesPanel({
     });
   }
 
+  function openNewSubjectModal() {
+    setEditingSubject(null);
+    setSubjectNameInput("");
+    setSubjectColorInput(SUBJECT_COLORS[subjects.length % SUBJECT_COLORS.length]);
+    setSubjectTargetInput("");
+    setSubjectModalOpen(true);
+  }
+
+  function openEditSubjectModal(sub: SubjectGradeItem) {
+    setEditingSubject(sub);
+    setSubjectNameInput(sub.name);
+    setSubjectColorInput(sub.colorTag);
+    setSubjectTargetInput(
+      sub.targetGrade !== null ? String(sub.targetGrade) : ""
+    );
+    setSubjectModalOpen(true);
+  }
+
+  function handleSaveSubject(e: React.FormEvent) {
+    e.preventDefault();
+    const name = subjectNameInput.trim();
+    if (!name) {
+      toast.error("Nama mata pelajaran wajib diisi.");
+      return;
+    }
+
+    const trimmedTarget = subjectTargetInput.trim();
+    const parsedTarget = trimmedTarget === "" ? null : Number(trimmedTarget);
+    if (
+      parsedTarget !== null &&
+      (Number.isNaN(parsedTarget) || parsedTarget < 0 || parsedTarget > 100)
+    ) {
+      toast.error("Target nilai harus 0–100 atau dikosongkan.");
+      return;
+    }
+
+    startTransition(async () => {
+      const res = await upsertSubjectAction({
+        ...(editingSubject ? { id: editingSubject.id } : {}),
+        name,
+        colorTag: subjectColorInput,
+        targetGrade: parsedTarget,
+      });
+
+      if (res.success) {
+        toast.success(res.message);
+        setSubjectModalOpen(false);
+      } else {
+        toast.error(res.message);
+      }
+    });
+  }
+
+  function handleDeleteSubject(id: string) {
+    startTransition(async () => {
+      const res = await deleteSubjectAction(id);
+      if (res.success) {
+        toast.success(res.message);
+        if (editingSubject?.id === id) {
+          setSubjectModalOpen(false);
+        }
+      } else {
+        toast.error(res.message);
+      }
+    });
+  }
+
   return (
     <section className="space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0 flex-1">
           <GraduationCap className="h-5 w-5 text-primary shrink-0" />
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-bold text-ink truncate">
-              Rekap Nilai &amp; Target PTN
+              Rekap Nilai
             </h2>
             <p className="text-xs text-ink-muted tabular-nums truncate">
-              Patokan KKM umum: {kkmDefault}
+              KKM umum: {kkmDefault}
             </p>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => openNewGrade()}
-          className="min-h-[44px] px-4 rounded-full bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
-        >
-          <Plus className="h-4 w-4 shrink-0" />
-          <span>Catat Nilai</span>
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={openNewSubjectModal}
+            className="min-h-[44px] px-3.5 rounded-full border border-edge bg-card hover:bg-surface-container-low text-xs font-semibold text-ink flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="h-4 w-4 text-primary shrink-0" />
+            <span>Mapel</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openNewGrade()}
+            disabled={subjects.length === 0}
+            className="min-h-[44px] px-4 rounded-full bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
+          >
+            <Plus className="h-4 w-4 shrink-0" />
+            <span>Nilai</span>
+          </button>
+        </div>
       </div>
 
       {/* Per-Subject Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {summaries.map((item) => {
-          const subjectObj = subjects.find((s) => s.id === item.subjectId);
-          return (
-            <div
-              key={item.subjectId}
-              className="rounded-2xl border border-edge bg-card p-4 shadow-xs space-y-2.5"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0 flex-1">
-                  <span
-                    className="h-2.5 w-2.5 rounded-full shrink-0"
-                    style={{ backgroundColor: item.colorTag }}
-                  />
-                  <h3 className="text-sm font-bold text-ink truncate">
-                    {item.name}
-                  </h3>
-                </div>
-                <span className="text-base font-bold text-ink tabular-nums shrink-0">
-                  {item.averageScore !== null ? item.averageScore : "—"}
-                </span>
-              </div>
+      {summaries.length === 0 ? (
+        <div className="rounded-3xl border border-dashed border-edge bg-card/60 p-8 text-center space-y-2">
+          <p className="text-sm font-medium text-ink-secondary">
+            Belum ada mata pelajaran.
+          </p>
+          <button
+            type="button"
+            onClick={openNewSubjectModal}
+            className="min-h-[44px] px-4 rounded-full bg-surface-container hover:bg-surface-container-low text-xs font-semibold text-primary cursor-pointer"
+          >
+            + Tambah Mapel Pertama
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {summaries.map((item) => {
+            const subjectObj = subjects.find((s) => s.id === item.subjectId);
+            const isEmpty = item.gradeCount === 0;
 
-              <div className="min-w-0 flex-1 flex flex-row items-center gap-1.5 whitespace-nowrap truncate text-xs tabular-nums">
-                <span className="text-ink-secondary">
-                  {item.gradeCount} nilai
-                </span>
-                <span aria-hidden="true">•</span>
-                {item.meetsKkm !== null ? (
+            if (isEmpty) {
+              return (
+                <div
+                  key={item.subjectId}
+                  className="rounded-2xl border border-edge bg-card px-3.5 py-2 shadow-xs flex items-center justify-between gap-2"
+                >
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <span
+                      className="h-2.5 w-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: item.colorTag }}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-sm font-semibold text-ink truncate">
+                        {item.name}
+                      </h3>
+                      <p className="text-[11px] text-ink-muted truncate">
+                        {item.targetGrade !== null
+                          ? `Belum ada nilai • Target ${item.targetGrade}`
+                          : "Belum ada nilai"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center shrink-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        subjectObj && openEditSubjectModal(subjectObj)
+                      }
+                      aria-label={`Kelola mapel ${item.name}`}
+                      className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-ink-muted hover:text-ink cursor-pointer"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openNewGrade(item.subjectId)}
+                      className="min-h-[44px] px-2.5 rounded-xl text-xs font-semibold text-primary hover:bg-primary/10 cursor-pointer whitespace-nowrap"
+                    >
+                      + Nilai
+                    </button>
+                  </div>
+                </div>
+              );
+            }
+
+            return (
+              <div
+                key={item.subjectId}
+                className="rounded-2xl border border-edge bg-card p-4 shadow-xs space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <span
+                      className="h-2.5 w-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: item.colorTag }}
+                    />
+                    <h3 className="text-sm font-bold text-ink truncate">
+                      {item.name}
+                    </h3>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <span className="text-base font-bold text-ink tabular-nums">
+                      {item.averageScore}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        subjectObj && openEditSubjectModal(subjectObj)
+                      }
+                      aria-label={`Kelola mapel ${item.name}`}
+                      className="min-h-[44px] min-w-[44px] -my-2 -mr-2 rounded-xl flex items-center justify-center text-ink-muted hover:text-ink cursor-pointer"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="min-w-0 flex-1 flex flex-row items-center gap-1.5 whitespace-nowrap truncate text-xs tabular-nums">
+                  <span className="text-ink-secondary">
+                    {item.gradeCount} nilai
+                  </span>
+                  <span aria-hidden="true">•</span>
                   <span
                     className={
-                      item.meetsKkm ? "text-success font-medium" : "text-danger font-medium"
+                      item.meetsKkm
+                        ? "text-success font-medium"
+                        : "text-danger font-medium"
                     }
                   >
                     {item.meetsKkm ? "Di atas KKM" : "Di bawah KKM"}
                   </span>
-                ) : (
-                  <span className="text-ink-muted">Belum ada nilai</span>
-                )}
-              </div>
+                </div>
 
-              <div className="flex items-center justify-between gap-2 pt-1 border-t border-edge/60">
-                {item.targetGrade !== null ? (
+                <div className="flex items-center justify-between gap-2 pt-1 border-t border-edge/60">
+                  {item.targetGrade !== null ? (
+                    <button
+                      type="button"
+                      onClick={() => subjectObj && openTargetModal(subjectObj)}
+                      className="min-h-[44px] text-xs font-medium text-ink-secondary hover:text-ink flex items-center gap-1.5 tabular-nums cursor-pointer"
+                    >
+                      <Target className="h-3.5 w-3.5 text-primary shrink-0" />
+                      <span>
+                        Target {item.targetGrade}
+                        {item.diffFromTarget !== null &&
+                          ` (${item.diffFromTarget >= 0 ? "+" : ""}${
+                            item.diffFromTarget
+                          })`}
+                      </span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => subjectObj && openTargetModal(subjectObj)}
+                      className="min-h-[44px] text-xs font-semibold text-primary hover:underline flex items-center gap-1 cursor-pointer"
+                    >
+                      <Target className="h-3.5 w-3.5 shrink-0" />
+                      <span>Atur Target PTN</span>
+                    </button>
+                  )}
+
                   <button
                     type="button"
-                    onClick={() => subjectObj && openTargetModal(subjectObj)}
-                    className="min-h-[44px] text-xs font-medium text-ink-secondary hover:text-ink flex items-center gap-1.5 tabular-nums cursor-pointer"
+                    onClick={() => openNewGrade(item.subjectId)}
+                    className="min-h-[44px] px-2.5 text-xs font-semibold text-ink-secondary hover:text-ink cursor-pointer"
                   >
-                    <Target className="h-3.5 w-3.5 text-primary shrink-0" />
-                    <span>
-                      Target {item.targetGrade}
-                      {item.diffFromTarget !== null &&
-                        ` (${item.diffFromTarget >= 0 ? "+" : ""}${
-                          item.diffFromTarget
-                        })`}
-                    </span>
+                    + Nilai
                   </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => subjectObj && openTargetModal(subjectObj)}
-                    className="min-h-[44px] text-xs font-semibold text-primary hover:underline flex items-center gap-1 cursor-pointer"
-                  >
-                    <Target className="h-3.5 w-3.5 shrink-0" />
-                    <span>Atur Target PTN</span>
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => openNewGrade(item.subjectId)}
-                  className="min-h-[44px] px-2.5 text-xs font-semibold text-ink-secondary hover:text-ink cursor-pointer"
-                >
-                  + Nilai
-                </button>
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Grade History List */}
       <div className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-3">
@@ -280,7 +453,7 @@ export function AcademicGradesPanel({
         </div>
 
         {grades.length === 0 ? (
-          <p className="text-xs text-ink-muted py-6 text-center">
+          <p className="text-xs text-ink-muted py-5 text-center">
             Belum ada catatan nilai. Catat hasil latihan atau ulanganmu untuk memantau perkembangan.
           </p>
         ) : (
@@ -292,12 +465,15 @@ export function AcademicGradesPanel({
               >
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <p className="text-sm font-semibold text-ink truncate">
-                    {g.title || `${g.subjectName} — ${CATEGORY_LABELS[g.category]}`}
+                    {g.title ||
+                      `${g.subjectName} — ${CATEGORY_LABELS[g.category]}`}
                   </p>
                   <div className="min-w-0 flex-1 flex flex-row items-center gap-1.5 whitespace-nowrap truncate text-xs text-ink-secondary">
                     <span className="truncate">{g.subjectName}</span>
                     <span aria-hidden="true">•</span>
-                    <span className="shrink-0">{CATEGORY_LABELS[g.category]}</span>
+                    <span className="shrink-0">
+                      {CATEGORY_LABELS[g.category]}
+                    </span>
                     <span aria-hidden="true">•</span>
                     <span className="shrink-0 tabular-nums">
                       {g.recordedAtLabel}
@@ -484,6 +660,123 @@ export function AcademicGradesPanel({
             >
               {isPending ? "Menyimpan..." : "Simpan Target"}
             </button>
+          </form>
+        </div>
+      )}
+
+      {/* Modal Tambah / Edit / Hapus Mapel */}
+      {subjectModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-ink/35 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Kelola Mata Pelajaran"
+        >
+          <form
+            onSubmit={handleSaveSubject}
+            className="w-full sm:max-w-sm max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-edge bg-card px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] shadow-xl space-y-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-base font-bold text-ink truncate">
+                {editingSubject ? "Edit Mapel" : "Tambah Mapel Baru"}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setSubjectModalOpen(false)}
+                aria-label="Tutup form mapel"
+                className="min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-ink-secondary cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-ink-secondary">
+                Nama Mata Pelajaran
+              </label>
+              <input
+                type="text"
+                required
+                maxLength={50}
+                value={subjectNameInput}
+                onChange={(e) => setSubjectNameInput(e.target.value)}
+                placeholder="Contoh: Bahasa Jawa"
+                className="w-full min-h-[44px] rounded-2xl border border-edge bg-surface-container-low px-3.5 text-sm text-ink"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-ink-secondary block">
+                Warna Penanda
+              </label>
+              <div className="flex items-center gap-2">
+                {SUBJECT_COLORS.map((color) => {
+                  const selected = subjectColorInput === color;
+                  return (
+                    <button
+                      key={color}
+                      type="button"
+                      onClick={() => setSubjectColorInput(color)}
+                      aria-label={`Pilih warna ${color}`}
+                      aria-pressed={selected}
+                      className={`min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center border transition-colors cursor-pointer ${
+                        selected
+                          ? "border-ink bg-surface-container"
+                          : "border-transparent hover:bg-surface-container-low"
+                      }`}
+                    >
+                      <span
+                        className="h-5 w-5 rounded-full"
+                        style={{ backgroundColor: color }}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-ink-secondary">
+                Target Nilai (opsional)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={100}
+                step="0.5"
+                value={subjectTargetInput}
+                onChange={(e) => setSubjectTargetInput(e.target.value)}
+                placeholder="Kosongkan jika belum ditentukan"
+                className="w-full min-h-[44px] rounded-2xl border border-edge bg-surface-container-low px-3.5 text-sm text-ink tabular-nums"
+              />
+            </div>
+
+            <div className="flex items-center gap-2 pt-1">
+              {editingSubject && (
+                <button
+                  type="button"
+                  onClick={() => handleDeleteSubject(editingSubject.id)}
+                  disabled={isPending}
+                  aria-label="Hapus mata pelajaran"
+                  className="min-h-[48px] px-4 rounded-full border border-danger/40 text-danger hover:bg-danger/10 text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <Trash2 className="h-4 w-4 shrink-0" />
+                  <span>Hapus</span>
+                </button>
+              )}
+
+              <button
+                type="submit"
+                disabled={isPending}
+                className="flex-1 min-h-[48px] rounded-full bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-sm disabled:opacity-50 cursor-pointer"
+              >
+                {isPending
+                  ? "Menyimpan..."
+                  : editingSubject
+                  ? "Simpan Mapel"
+                  : "Tambah Mapel"}
+              </button>
+            </div>
           </form>
         </div>
       )}

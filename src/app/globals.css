@@ -102,6 +102,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Hide native scrollbar while preserving scroll/swipe gestures */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Safe Area Insets for Mobile */
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);

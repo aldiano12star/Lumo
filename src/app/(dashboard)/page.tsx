@@ -1,6 +1,8 @@
 import Link from "next/link";
 import {
+  CheckCircle2,
   ChevronRight,
+  Circle,
   CheckSquare,
   Wallet,
   Sparkles,
@@ -56,6 +58,9 @@ export default async function TodayHomePage() {
     wallets,
     monthlyTxns,
     notifications,
+    scheduleCount,
+    totalTaskCount,
+    gradeCount,
   ] = await Promise.all([
     prisma.userProfile.findUnique({
       where: { id: "fauzan-primary" },
@@ -97,6 +102,9 @@ export default async function TodayHomePage() {
       orderBy: { createdAt: "desc" },
       take: 10,
     }),
+    prisma.weeklySchedule.count({ where: { isActive: true } }),
+    prisma.task.count(),
+    prisma.gradeRecord.count(),
   ]);
 
   const financeMetrics = calculateMonthlyFinanceMetrics({
@@ -135,12 +143,46 @@ export default async function TodayHomePage() {
 
   const completedHabitsToday = habitItems.filter((h) => h.isCompleted).length;
 
+  const hasFinanceBasis = financeMetrics.basisDana > 0;
+  const firstName =
+    (profile?.name ?? "Fauzan").trim().split(/\s+/)[0] || "Fauzan";
+
+  const setupChecklist = [
+    {
+      label: "Catat uang saku atau saldo awal",
+      href: "/keuangan",
+      done:
+        monthlyTxns.length > 0 ||
+        cashBalance > 0 ||
+        ewalletBalance > 0 ||
+        savingsBalance > 0,
+    },
+    {
+      label: "Isi jadwal sekolah atau les rutin",
+      href: "/tugas?tab=jadwal",
+      done: scheduleCount > 0,
+    },
+    {
+      label: "Buat habit harian pertamamu",
+      href: "/habit",
+      done: habitItems.length > 0,
+    },
+    {
+      label: "Catat tugas atau nilai pertama",
+      href: "/tugas",
+      done: totalTaskCount > 0 || gradeCount > 0,
+    },
+  ];
+  const setupCompletedCount = setupChecklist.filter((item) => item.done).length;
+  const showSetupCard = setupCompletedCount < setupChecklist.length;
+
   const { expression, message } = buildLumoDialogue({
     wibHour,
     pendingTaskCount: nearestTasks.length,
     completedHabitsToday,
     totalHabitsToday: habitItems.length,
     safeRemainingExpense,
+    hasFinanceBasis,
   });
 
   const serializedNotifications = notifications.map((n) => ({
@@ -162,7 +204,7 @@ export default async function TodayHomePage() {
       {/* 1. Top Utility Bar */}
       <TopUtilityBar
         greeting={greeting}
-        userName={profile?.name ?? "Fauzan"}
+        userName={firstName}
         formattedDate={formattedDate}
         notifications={serializedNotifications}
       />
@@ -175,6 +217,48 @@ export default async function TodayHomePage() {
         focusHabits={activeHabits.map((h) => ({ id: h.id, title: h.title }))}
         focusTasks={nearestTasks.map((t) => ({ id: t.id, title: t.title }))}
       />
+
+      {/* 2b. Kartu Setup Awal Ringan (otomatis hilang jika semua sudah diisi) */}
+      {showSetupCard && (
+        <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-ink">Setup Awal</h2>
+            <span className="text-xs font-medium text-ink-muted tabular-nums">
+              {setupCompletedCount}/{setupChecklist.length} selesai
+            </span>
+          </div>
+          <ul className="divide-y divide-edge/60">
+            {setupChecklist.map((item) => (
+              <li key={item.label}>
+                <Link
+                  href={item.href}
+                  className="min-h-[44px] py-1.5 flex items-center justify-between gap-3 text-sm transition-colors hover:opacity-80"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                    {item.done ? (
+                      <CheckCircle2 className="h-4 w-4 text-success shrink-0" />
+                    ) : (
+                      <Circle className="h-4 w-4 text-ink-muted shrink-0" />
+                    )}
+                    <span
+                      className={`truncate text-xs font-medium ${
+                        item.done
+                          ? "line-through text-ink-muted"
+                          : "text-ink"
+                      }`}
+                    >
+                      {item.label}
+                    </span>
+                  </div>
+                  {!item.done && (
+                    <ChevronRight className="h-4 w-4 text-ink-muted shrink-0" />
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* 3. Kartu Rapor Mingguan */}
       <Link
@@ -300,29 +384,37 @@ export default async function TodayHomePage() {
         </div>
 
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
-            <span className="text-ink-secondary font-medium">
-              Batas Jajan Terpakai ({expensePctUsed}% / {expenseLimitPct}%)
-            </span>
-            <span className="font-semibold text-ink shrink-0">
-              Sisa aman: {formatRupiah(safeRemainingExpense)}
-            </span>
-          </div>
-          <div className="h-2.5 w-full rounded-full bg-surface-container overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-all duration-300 ${
-                expensePctUsed > expenseLimitPct ? "bg-danger" : "bg-primary"
-              }`}
-              style={{ width: `${expenseBarPct}%` }}
-            />
-          </div>
-          <p className="text-xs text-ink-muted tabular-nums">
-            Target tabungan {savingsTargetPct}%:{" "}
-            <span className="font-medium text-ink-secondary">
-              {formatRupiah(monthlySavingsNet)} /{" "}
-              {formatRupiah(savingsTargetRupiah)}
-            </span>
-          </p>
+          {hasFinanceBasis ? (
+            <>
+              <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
+                <span className="text-ink-secondary font-medium truncate">
+                  Batas Jajan ({expensePctUsed}% / {expenseLimitPct}%)
+                </span>
+                <span className="font-semibold text-ink shrink-0">
+                  Sisa: {formatRupiah(safeRemainingExpense)}
+                </span>
+              </div>
+              <div className="h-2.5 w-full rounded-full bg-surface-container overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all duration-300 ${
+                    expensePctUsed > expenseLimitPct ? "bg-danger" : "bg-primary"
+                  }`}
+                  style={{ width: `${expenseBarPct}%` }}
+                />
+              </div>
+              <p className="text-xs text-ink-muted tabular-nums">
+                Target tabungan {savingsTargetPct}%:{" "}
+                <span className="font-medium text-ink-secondary">
+                  {formatRupiah(monthlySavingsNet)} /{" "}
+                  {formatRupiah(savingsTargetRupiah)}
+                </span>
+              </p>
+            </>
+          ) : (
+            <p className="text-xs text-ink-secondary leading-relaxed">
+              Belum ada uang saku bulan ini. Catat pemasukan pertamamu di halaman Keuangan agar batas jajan {expenseLimitPct}/{savingsTargetPct} otomatis terhitung.
+            </p>
+          )}
         </div>
 
         <div className="grid grid-cols-3 gap-2 pt-1">

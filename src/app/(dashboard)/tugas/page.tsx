@@ -100,8 +100,8 @@ export default async function TugasPage() {
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink truncate">
           Tugas &amp; Akademik
         </h1>
-        <p className="text-xs text-ink-muted truncate">
-          Memo-slip tugas, jadwal mingguan, dan rekap nilai PTN
+        <p className="text-xs text-ink-muted">
+          Tugas, jadwal, dan rekap nilai
         </p>
       </header>
 

@@ -397,7 +397,12 @@ function HabitListInner({
                 <div className="h-2 w-full rounded-full bg-surface-container overflow-hidden">
                   <div
                     className="h-full rounded-full bg-primary transition-all duration-300"
-                    style={{ width: `${Math.max(4, week.pct)}%` }}
+                    style={{
+                      width:
+                        week.pct <= 0
+                          ? "0%"
+                          : `${Math.min(100, Math.max(4, week.pct))}%`,
+                    }}
                   />
                 </div>
               </li>

@@ -49,13 +49,13 @@ export function WalletCarousel({
   return (
     <section className="space-y-3">
       {/* Snap-scroll on narrow screens with peek, 3-col grid on sm+ */}
-      <div className="flex snap-x snap-mandatory overflow-x-auto gap-3 pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-3 sm:overflow-visible">
+      <div className="flex snap-x snap-mandatory overflow-x-auto no-scrollbar gap-3 pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-3 sm:overflow-visible">
         {orderedWallets.map((wallet) => {
           const isSavings = wallet.type === "SAVINGS";
           return (
             <div
               key={wallet.id}
-              className={`min-w-[74%] snap-start sm:min-w-0 rounded-3xl border p-4 shadow-xs space-y-2.5 ${
+              className={`min-w-[78%] snap-start sm:min-w-0 rounded-3xl border p-4 shadow-xs space-y-2.5 ${
                 isSavings
                   ? "border-success/35 bg-card"
                   : "border-edge bg-card"
@@ -88,26 +88,26 @@ export function WalletCarousel({
         <button
           type="button"
           onClick={() => onQuickAction("EXPENSE")}
-          className="min-h-[44px] px-3 rounded-2xl border border-edge bg-card hover:bg-surface-container-low text-ink text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer active:scale-[0.98]"
+          className="min-h-[44px] px-2.5 rounded-2xl border border-edge bg-card hover:bg-surface-container-low text-ink text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer active:scale-[0.98] whitespace-nowrap"
         >
           <MinusCircle className="h-4 w-4 text-primary shrink-0" />
-          <span className="truncate">Pengeluaran</span>
+          <span>Keluar</span>
         </button>
         <button
           type="button"
           onClick={() => onQuickAction("INCOME")}
-          className="min-h-[44px] px-3 rounded-2xl border border-edge bg-card hover:bg-surface-container-low text-ink text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer active:scale-[0.98]"
+          className="min-h-[44px] px-2.5 rounded-2xl border border-edge bg-card hover:bg-surface-container-low text-ink text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer active:scale-[0.98] whitespace-nowrap"
         >
           <PlusCircle className="h-4 w-4 text-success shrink-0" />
-          <span className="truncate">Pemasukan</span>
+          <span>Masuk</span>
         </button>
         <button
           type="button"
           onClick={() => onQuickAction("TRANSFER")}
-          className="min-h-[44px] px-3 rounded-2xl border border-edge bg-card hover:bg-surface-container-low text-ink text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer active:scale-[0.98]"
+          className="min-h-[44px] px-2.5 rounded-2xl border border-edge bg-card hover:bg-surface-container-low text-ink text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer active:scale-[0.98] whitespace-nowrap"
         >
           <ArrowLeftRight className="h-4 w-4 text-accent-amber shrink-0" />
-          <span className="truncate">Transfer</span>
+          <span>Transfer</span>
         </button>
       </div>
     </section>

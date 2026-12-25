@@ -80,8 +80,8 @@ export default async function HabitPage() {
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink truncate">
           Kebiasaan &amp; Mode Fokus
         </h1>
-        <p className="text-xs text-ink-muted truncate">
-          Konsistensi anti-guilt dengan Perisai Streak 2x/minggu
+        <p className="text-xs text-ink-muted">
+          Rutinitas ringan dengan Perisai Streak
         </p>
       </header>
 

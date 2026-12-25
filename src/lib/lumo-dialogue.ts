@@ -13,6 +13,7 @@ export interface LumoDialogueInput {
   completedHabitsToday: number;
   totalHabitsToday: number;
   safeRemainingExpense: number;
+  hasFinanceBasis?: boolean;
 }
 
 export function buildLumoDialogue(input: LumoDialogueInput): {
@@ -25,7 +26,12 @@ export function buildLumoDialogue(input: LumoDialogueInput): {
     completedHabitsToday,
     totalHabitsToday,
     safeRemainingExpense,
+    hasFinanceBasis = true,
   } = input;
+
+  const financeSentence = hasFinanceBasis
+    ? `Sisa batas jajan aman bulan ini masih ${formatRupiah(safeRemainingExpense)}.`
+    : "Yuk catat uang saku pertamamu biar batas jajan aman bisa dihitung.";
 
   if (
     totalHabitsToday > 0 &&
@@ -62,12 +68,14 @@ export function buildLumoDialogue(input: LumoDialogueInput): {
         : "";
     return {
       expression: "IDLE",
-      message: `Ada ${pendingTaskCount} tugas terdekat${habitHint}. Sisa batas jajan aman bulan ini masih ${formatRupiah(safeRemainingExpense)}.`,
+      message: `Ada ${pendingTaskCount} tugas terdekat${habitHint}. ${financeSentence}`,
     };
   }
 
   return {
     expression: "IDLE",
-    message: `Hari ini terasa lapang! Sisa batas jajan amanmu ${formatRupiah(safeRemainingExpense)}. Mau mulai fokus sebentar?`,
+    message: hasFinanceBasis
+      ? `Hari ini terasa lapang! Sisa batas jajan amanmu ${formatRupiah(safeRemainingExpense)}. Mau mulai fokus sebentar?`
+      : "Hari ini terasa lapang! Yuk catat uang saku pertamamu atau tambah jadwal biar Lumo makin membantu.",
   };
 }
