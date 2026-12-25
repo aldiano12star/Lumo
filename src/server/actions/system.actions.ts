@@ -27,7 +27,6 @@ export async function triggerManualBriefingAction(): Promise<
     const saved = await generateAndSaveDailyBriefing();
 
     revalidatePath("/");
-    revalidatePath("/kabar");
 
     return {
       success: true,
@@ -50,7 +49,6 @@ export async function markBriefingReadAction(
     });
 
     revalidatePath("/");
-    revalidatePath("/kabar");
 
     return { success: true, message: "Briefing ditandai sudah dibaca." };
   } catch (error) {
@@ -220,7 +218,6 @@ export async function upsertNewsTopicAction(
           select: { id: true },
         });
 
-    revalidatePath("/kabar");
     revalidatePath("/pengaturan");
 
     return {
@@ -242,7 +239,6 @@ export async function deleteNewsTopicAction(
     await requireOwnerSession();
     await prisma.newsTopic.delete({ where: { id } });
 
-    revalidatePath("/kabar");
     revalidatePath("/pengaturan");
 
     return { success: true, message: "Topik kabar dihapus." };

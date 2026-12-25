@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { FloatingBottomNav } from "@/components/navigation/FloatingBottomNav";
-import { QuickCaptureFab } from "@/components/quick-capture/QuickCaptureFab";
 
 export default async function DashboardLayout({
   children,
@@ -33,9 +32,10 @@ export default async function DashboardLayout({
 
   return (
     <div className="min-h-screen bg-surface text-ink">
-      <main className="mx-auto max-w-2xl px-4 pt-4 pb-36">{children}</main>
-      <QuickCaptureFab subjects={subjects} schedules={schedules} />
-      <FloatingBottomNav />
+      <main className="mx-auto max-w-2xl px-4 pt-4 pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))]">
+        {children}
+      </main>
+      <FloatingBottomNav subjects={subjects} schedules={schedules} />
     </div>
   );
 }

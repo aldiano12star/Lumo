@@ -6,22 +6,17 @@ import {
   Clock,
   GraduationCap,
   LogOut,
-  Newspaper,
-  Plus,
   Send,
   ShieldCheck,
   Sparkles,
-  Trash2,
   User,
 } from "lucide-react";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import {
-  deleteNewsTopicAction,
   sendTestTelegramAction,
   signOutOwnerAction,
   updateNotificationScheduleAction,
   updateProfileSettingsAction,
-  upsertNewsTopicAction,
 } from "@/server/actions/system.actions";
 import { upsertSubjectAction } from "@/server/actions/academic.actions";
 import { toast } from "@/components/ui/Toast";
@@ -53,13 +48,6 @@ export interface SettingsScheduleSlot {
   isEnabled: boolean;
 }
 
-export interface SettingsNewsTopic {
-  id: string;
-  name: string;
-  keywords: string;
-  isActive: boolean;
-}
-
 export interface SettingsSubject {
   id: string;
   name: string;
@@ -70,7 +58,6 @@ export interface SettingsSubject {
 interface SettingsClientViewProps {
   profile: SettingsProfile;
   schedules: SettingsScheduleSlot[];
-  topics: SettingsNewsTopic[];
   subjects: SettingsSubject[];
   vapidPublicKey: string;
 }
@@ -111,7 +98,6 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
 export function SettingsClientView({
   profile,
   schedules,
-  topics,
   subjects,
   vapidPublicKey,
 }: SettingsClientViewProps) {
@@ -137,11 +123,7 @@ export function SettingsClientView({
 
   // Schedule preview selector
   const [previewSlot, setPreviewSlot] =
-    useState<ScheduleSlotTypeValue>("MORNING_BRIEFING");
-
-  // New topic inputs
-  const [newTopicName, setNewTopicName] = useState("");
-  const [newTopicKeywords, setNewTopicKeywords] = useState("");
+    useState<ScheduleSlotTypeValue>("AFTERNOON_CHECKIN");
 
   // Optional subject target inline edits keyed by subjectId
   const [targetEdits, setTargetEdits] = useState<Record<string, string>>({});
@@ -254,47 +236,6 @@ export function SettingsClientView({
   function handleSendTestTelegram() {
     startTransition(async () => {
       const res = await sendTestTelegramAction();
-      if (res.success) toast.success(res.message);
-      else toast.error(res.message);
-    });
-  }
-
-  function handleAddTopic(e: React.FormEvent) {
-    e.preventDefault();
-    if (!newTopicName.trim() || !newTopicKeywords.trim()) return;
-
-    startTransition(async () => {
-      const res = await upsertNewsTopicAction({
-        name: newTopicName.trim(),
-        keywords: newTopicKeywords.trim(),
-        isActive: true,
-      });
-
-      if (res.success) {
-        toast.success(res.message);
-        setNewTopicName("");
-        setNewTopicKeywords("");
-      } else {
-        toast.error(res.message);
-      }
-    });
-  }
-
-  function handleToggleTopic(topic: SettingsNewsTopic) {
-    startTransition(async () => {
-      const res = await upsertNewsTopicAction({
-        id: topic.id,
-        name: topic.name,
-        keywords: topic.keywords,
-        isActive: !topic.isActive,
-      });
-      if (!res.success) toast.error(res.message);
-    });
-  }
-
-  function handleDeleteTopic(id: string) {
-    startTransition(async () => {
-      const res = await deleteNewsTopicAction(id);
       if (res.success) toast.success(res.message);
       else toast.error(res.message);
     });
@@ -592,88 +533,14 @@ export function SettingsClientView({
         </div>
       </section>
 
-      {/* 4. Topik Kabar Pagi & Target Nilai Mapel */}
+      {/* 4. Target Nilai Mapel Opsional */}
       <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-4">
-        <div className="flex items-center gap-2">
-          <Newspaper className="h-5 w-5 text-primary shrink-0" />
-          <h2 className="text-base font-bold text-ink">Topik Kabar Pagi</h2>
-        </div>
-
-        <form onSubmit={handleAddTopic} className="space-y-2">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <input
-              type="text"
-              maxLength={60}
-              value={newTopicName}
-              onChange={(e) => setNewTopicName(e.target.value)}
-              placeholder="Nama topik (mis. Sains & Antariksa)"
-              className="min-h-[44px] rounded-2xl border border-edge bg-surface-container-low px-3.5 text-xs text-ink"
-            />
-            <input
-              type="text"
-              maxLength={200}
-              value={newTopicKeywords}
-              onChange={(e) => setNewTopicKeywords(e.target.value)}
-              placeholder="Kata kunci pencarian..."
-              className="min-h-[44px] rounded-2xl border border-edge bg-surface-container-low px-3.5 text-xs text-ink"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={isPending}
-            className="min-h-[44px] px-4 rounded-full bg-surface-container hover:bg-surface-container-low text-xs font-semibold text-ink flex items-center gap-1.5 cursor-pointer"
-          >
-            <Plus className="h-4 w-4 text-primary shrink-0" />
-            <span>Tambah Topik</span>
-          </button>
-        </form>
-
-        <ul className="divide-y divide-edge/70">
-          {topics.map((topic) => (
-            <li
-              key={topic.id}
-              className="py-2.5 flex items-center justify-between gap-2"
-            >
-              <div className="min-w-0 flex-1 space-y-0.5">
-                <p className="text-xs font-semibold text-ink truncate">
-                  {topic.name}
-                </p>
-                <p className="text-[11px] text-ink-muted truncate">
-                  {topic.keywords}
-                </p>
-              </div>
-              <div className="flex items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => handleToggleTopic(topic)}
-                  className={`min-h-[44px] px-3 rounded-xl border text-xs font-semibold cursor-pointer ${
-                    topic.isActive
-                      ? "border-success bg-success/10 text-success"
-                      : "border-edge bg-surface-container-low text-ink-muted"
-                  }`}
-                >
-                  {topic.isActive ? "Aktif" : "Mati"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDeleteTopic(topic.id)}
-                  aria-label={`Hapus topik ${topic.name}`}
-                  className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-ink-muted hover:text-danger cursor-pointer"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-
-        {/* Target Nilai Mapel Opsional */}
-        <div className="pt-3 border-t border-edge/70 space-y-2.5">
+        <div className="space-y-2.5">
           <div className="flex items-center gap-2">
             <GraduationCap className="h-5 w-5 text-accent-amber shrink-0" />
-            <h3 className="text-sm font-bold text-ink">
+            <h2 className="text-base font-bold text-ink">
               Target Nilai Mapel (Opsional)
-            </h3>
+            </h2>
           </div>
 
           <ul className="space-y-2">

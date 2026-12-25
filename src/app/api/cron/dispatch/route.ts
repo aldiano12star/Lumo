@@ -10,7 +10,6 @@ import {
 import { dispatchNotification } from "@/lib/notification-dispatcher";
 import { prisma } from "@/lib/prisma";
 import {
-  generateAndSaveDailyBriefing,
   generateAndSaveWeeklyReport,
 } from "@/server/helpers/briefing-report";
 
@@ -53,14 +52,24 @@ export async function GET(req: Request) {
     const now = new Date();
     const wibParts = getWibTimeParts(now);
     const executedSlots: string[] = [];
+    const skippedSlots: Array<{ slot: string; skipped: true; reason: string }> = [];
     let taskRemindersSent = 0;
 
-    // 1. Evaluate 4 NotificationSchedule slots
+    // 1. Evaluate NotificationSchedule slots
     const schedules = await prisma.notificationSchedule.findMany({
       orderBy: { slotType: "asc" },
     });
 
     for (const slot of schedules) {
+      if (slot.slotType === "MORNING_BRIEFING") {
+        skippedSlots.push({
+          slot: "MORNING_BRIEFING",
+          skipped: true,
+          reason: "feature_disabled",
+        });
+        continue;
+      }
+
       if (!shouldTriggerScheduleSlot(slot, wibParts)) {
         continue;
       }
@@ -81,15 +90,7 @@ export async function GET(req: Request) {
 
       if (claimed.count === 0) continue;
 
-      if (slot.slotType === "MORNING_BRIEFING") {
-        const briefing = await generateAndSaveDailyBriefing();
-        await dispatchNotification({
-          title: "Kabar Pagi dari Lumo",
-          body: `${briefing.lumoSummary} ${briefing.taskHighlight}`,
-          channel: "BRIEFING",
-          linkUrl: "/kabar",
-        });
-      } else if (slot.slotType === "AFTERNOON_CHECKIN") {
+      if (slot.slotType === "AFTERNOON_CHECKIN") {
         const { start, end } = getWibTodayRange(wibParts.dateKey);
         const [pendingTasks, todayTxnsCount] = await Promise.all([
           prisma.task.count({ where: { isCompleted: false } }),
@@ -198,6 +199,7 @@ export async function GET(req: Request) {
     return NextResponse.json({
       success: true,
       executedSlots,
+      skippedSlots,
       taskRemindersSent,
     });
   } catch (error) {

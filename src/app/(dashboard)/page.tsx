@@ -1,10 +1,10 @@
 import Link from "next/link";
 import {
-  Newspaper,
   ChevronRight,
   CheckSquare,
   Wallet,
   Sparkles,
+  ScrollText,
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import {
@@ -51,7 +51,6 @@ export default async function TodayHomePage() {
 
   const [
     profile,
-    briefing,
     nearestTasks,
     activeHabits,
     wallets,
@@ -60,9 +59,6 @@ export default async function TodayHomePage() {
   ] = await Promise.all([
     prisma.userProfile.findUnique({
       where: { id: "fauzan-primary" },
-    }),
-    prisma.dailyBriefing.findUnique({
-      where: { dateKey },
     }),
     prisma.task.findMany({
       where: { isCompleted: false },
@@ -145,7 +141,6 @@ export default async function TodayHomePage() {
     completedHabitsToday,
     totalHabitsToday: habitItems.length,
     safeRemainingExpense,
-    hasUnreadBriefing: Boolean(briefing && !briefing.isRead),
   });
 
   const serializedNotifications = notifications.map((n) => ({
@@ -181,52 +176,26 @@ export default async function TodayHomePage() {
         focusTasks={nearestTasks.map((t) => ({ id: t.id, title: t.title }))}
       />
 
-      {/* 3. Kartu Briefing Pagi & Rapor Mingguan */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <Link
-          href="/kabar"
-          className="sm:col-span-2 block rounded-3xl border border-edge bg-card hover:bg-surface-container-low/60 p-4 sm:p-5 shadow-xs transition-colors"
-        >
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-start gap-3 min-w-0 flex-1">
-              <Newspaper className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-              <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex flex-row items-center gap-1.5 whitespace-nowrap truncate">
-                  <h2 className="text-sm font-semibold text-ink truncate">
-                    Kabar &amp; Briefing Pagi
-                  </h2>
-                  {briefing && !briefing.isRead && (
-                    <span className="h-2 w-2 rounded-full bg-primary shrink-0" />
-                  )}
-                </div>
-                <p className="text-xs text-ink-secondary line-clamp-2 leading-relaxed">
-                  {briefing
-                    ? briefing.lumoSummary
-                    : "Belum ada edisi kabar hari ini. Ketuk untuk membuka halaman Kabar AI."}
-                </p>
-              </div>
-            </div>
-            <ChevronRight className="h-5 w-5 text-ink-muted shrink-0 mt-0.5" />
-          </div>
-        </Link>
-
-        <Link
-          href="/rapor"
-          className="block rounded-3xl border border-edge bg-card hover:bg-surface-container-low/60 p-4 sm:p-5 shadow-xs transition-colors"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0 flex-1 space-y-1">
+      {/* 3. Kartu Rapor Mingguan */}
+      <Link
+        href="/rapor"
+        className="block rounded-3xl border border-edge bg-card hover:bg-surface-container-low/60 p-4 sm:p-5 shadow-xs transition-colors"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <ScrollText className="h-5 w-5 text-primary shrink-0" />
+            <div className="min-w-0 flex-1 space-y-0.5">
               <h2 className="text-sm font-semibold text-ink truncate">
                 Rapor Mingguan
               </h2>
-              <p className="text-xs text-ink-secondary line-clamp-2 leading-relaxed">
-                Evaluasi jujur &amp; saran Lumo tiap minggu.
+              <p className="text-xs text-ink-secondary line-clamp-1">
+                Evaluasi jujur &amp; saran praktis Lumo tiap minggu.
               </p>
             </div>
-            <ChevronRight className="h-5 w-5 text-ink-muted shrink-0" />
           </div>
-        </Link>
-      </div>
+          <ChevronRight className="h-5 w-5 text-ink-muted shrink-0" />
+        </div>
+      </Link>
 
       {/* 4. Kartu Bento "Fokus Hari Ini" */}
       <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-4">

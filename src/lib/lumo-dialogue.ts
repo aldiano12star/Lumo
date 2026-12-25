@@ -13,7 +13,6 @@ export interface LumoDialogueInput {
   completedHabitsToday: number;
   totalHabitsToday: number;
   safeRemainingExpense: number;
-  hasUnreadBriefing: boolean;
 }
 
 export function buildLumoDialogue(input: LumoDialogueInput): {
@@ -26,18 +25,7 @@ export function buildLumoDialogue(input: LumoDialogueInput): {
     completedHabitsToday,
     totalHabitsToday,
     safeRemainingExpense,
-    hasUnreadBriefing,
   } = input;
-
-  if (hasUnreadBriefing && wibHour >= 5 && wibHour < 11) {
-    return {
-      expression: "BRIEFING",
-      message:
-        pendingTaskCount > 0
-          ? `Pagi! Kabar baru udah siap dibaca, terus ada ${pendingTaskCount} tugas terdekat yang perlu kita pantau hari ini.`
-          : "Pagi! Kabar harian udah rapi kubawain, dan jadwal tugasmu hari ini kelihatan cukup santai.",
-    };
-  }
 
   if (
     totalHabitsToday > 0 &&

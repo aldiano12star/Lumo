@@ -347,7 +347,7 @@ export function AcademicGradesPanel({
         >
           <form
             onSubmit={handleSaveGrade}
-            className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-edge bg-card p-5 shadow-xl space-y-4"
+            className="w-full sm:max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-edge bg-card px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] shadow-xl space-y-4"
           >
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-base font-bold text-ink">
@@ -446,7 +446,7 @@ export function AcademicGradesPanel({
         >
           <form
             onSubmit={handleSaveTarget}
-            className="w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl border border-edge bg-card p-5 shadow-xl space-y-4"
+            className="w-full sm:max-w-sm max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-edge bg-card px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] shadow-xl space-y-4"
           >
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-base font-bold text-ink truncate">

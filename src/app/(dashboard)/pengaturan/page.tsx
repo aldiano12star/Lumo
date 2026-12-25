@@ -14,16 +14,14 @@ export const metadata = {
 };
 
 export default async function PengaturanPage() {
-  const [session, profile, schedules, topics, subjects] = await Promise.all([
+  const [session, profile, schedules, subjects] = await Promise.all([
     auth(),
     prisma.userProfile.findUnique({
       where: { id: "fauzan-primary" },
     }),
     prisma.notificationSchedule.findMany({
+      where: { slotType: { not: "MORNING_BRIEFING" } },
       orderBy: { slotType: "asc" },
-    }),
-    prisma.newsTopic.findMany({
-      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
     }),
     prisma.subject.findMany({
       orderBy: { name: "asc" },
@@ -68,7 +66,7 @@ export default async function PengaturanPage() {
               Pengaturan Lumo
             </h1>
             <p className="text-xs text-ink-muted truncate">
-              Jadwal pengingat, kanal notifikasi, topik kabar &amp; target nilai
+              Jadwal pengingat, kanal notifikasi &amp; target nilai
             </p>
           </div>
         </div>
@@ -77,7 +75,6 @@ export default async function PengaturanPage() {
       <SettingsClientView
         profile={safeProfile}
         schedules={schedules}
-        topics={topics}
         subjects={subjects}
         vapidPublicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""}
       />

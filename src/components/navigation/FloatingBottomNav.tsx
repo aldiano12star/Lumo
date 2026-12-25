@@ -1,62 +1,132 @@
 "use client";
 
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Sun, CheckSquare, Mic, Sparkles, Wallet } from "lucide-react";
+import type { ScheduleForSuggestion } from "@/lib/academic-helpers";
 import {
-  Sun,
-  CheckSquare,
-  Newspaper,
-  Sparkles,
-  Wallet,
-} from "lucide-react";
+  QuickCaptureDrawer,
+  type QuickCaptureSubject,
+} from "@/components/quick-capture/QuickCaptureDrawer";
 
-const NAV_ITEMS = [
+interface FloatingBottomNavProps {
+  subjects?: QuickCaptureSubject[];
+  schedules?: ScheduleForSuggestion[];
+}
+
+const LEFT_ITEMS = [
   { href: "/", label: "Hari Ini", icon: Sun },
   { href: "/tugas", label: "Tugas", icon: CheckSquare },
-  { href: "/kabar", label: "Kabar", icon: Newspaper },
+] as const;
+
+const RIGHT_ITEMS = [
   { href: "/habit", label: "Habit", icon: Sparkles },
   { href: "/keuangan", label: "Keuangan", icon: Wallet },
 ] as const;
 
-export function FloatingBottomNav() {
+function FloatingBottomNavInner({
+  subjects = [],
+  schedules = [],
+}: FloatingBottomNavProps) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const initialCapture = searchParams.get("capture");
+
+  const [isOpen, setIsOpen] = useState(
+    initialCapture === "ai" || initialCapture === "manual"
+  );
+  const [drawerKey, setDrawerKey] = useState(0);
+
+  function openDrawer() {
+    setDrawerKey((k) => k + 1);
+    setIsOpen(true);
+  }
+
+  useEffect(() => {
+    const handleOpen = () => openDrawer();
+    window.addEventListener("lumo:open-quick-capture", handleOpen);
+    return () =>
+      window.removeEventListener("lumo:open-quick-capture", handleOpen);
+  }, []);
+
+  function renderNavLink(
+    href: string,
+    label: string,
+    Icon: typeof Sun
+  ) {
+    const isActive = href === "/" ? pathname === "/" : pathname.startsWith(href);
+
+    return (
+      <li key={href}>
+        <Link
+          href={href}
+          aria-current={isActive ? "page" : undefined}
+          className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 px-1 transition-colors ${
+            isActive
+              ? "text-primary font-semibold"
+              : "text-ink-muted hover:text-ink-secondary"
+          }`}
+        >
+          <Icon className="h-5 w-5 shrink-0" />
+          <span className="text-[11px] leading-none whitespace-nowrap">
+            {label}
+          </span>
+          <span
+            className={`h-0.5 w-4 rounded-full mt-0.5 transition-colors ${
+              isActive ? "bg-primary" : "bg-transparent"
+            }`}
+            aria-hidden="true"
+          />
+        </Link>
+      </li>
+    );
+  }
 
   return (
-    <nav
-      aria-label="Navigasi utama"
-      className="fixed bottom-4 inset-x-4 max-w-md mx-auto z-40 rounded-full border border-edge bg-card/80 backdrop-blur-xl shadow-lg px-2 py-1.5"
-    >
-      <ul className="grid grid-cols-5 items-center gap-1">
-        {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-          const isActive =
-            href === "/" ? pathname === "/" : pathname.startsWith(href);
+    <>
+      <nav
+        aria-label="Navigasi utama"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-edge bg-card/95 backdrop-blur-md pb-[env(safe-area-inset-bottom,0px)]"
+      >
+        <ul className="mx-auto max-w-md grid grid-cols-5 items-center px-2 py-1.5">
+          {LEFT_ITEMS.map(({ href, label, icon }) =>
+            renderNavLink(href, label, icon)
+          )}
 
-          return (
-            <li key={href}>
-              <Link
-                href={href}
-                aria-current={isActive ? "page" : undefined}
-                className={`min-h-[44px] rounded-full flex flex-col items-center justify-center gap-0.5 px-1 transition-colors ${
-                  isActive
-                    ? "text-primary font-semibold"
-                    : "text-ink-muted hover:text-ink-secondary"
-                }`}
-              >
-                <Icon className="h-5 w-5 shrink-0" />
-                <span className="text-[11px] leading-none whitespace-nowrap">
-                  {label}
-                </span>
-                {isActive && (
-                  <span
-                    className="h-0.5 w-4 rounded-full bg-primary mt-0.5"
-                    aria-hidden="true"
-                  />
-                )}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+          <li className="flex justify-center">
+            <button
+              type="button"
+              onClick={openDrawer}
+              aria-label="Buka Quick Capture"
+              className="-mt-4 h-12 w-12 min-h-[48px] min-w-[48px] rounded-full bg-primary text-primary-foreground hover:bg-primary-hover shadow-md flex items-center justify-center active:scale-95 transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+            >
+              <Mic className="h-5 w-5 shrink-0" />
+            </button>
+          </li>
+
+          {RIGHT_ITEMS.map(({ href, label, icon }) =>
+            renderNavLink(href, label, icon)
+          )}
+        </ul>
+      </nav>
+
+      <QuickCaptureDrawer
+        key={drawerKey}
+        isOpen={isOpen}
+        initialTab="ai"
+        subjects={subjects}
+        schedules={schedules}
+        onClose={() => setIsOpen(false)}
+      />
+    </>
+  );
+}
+
+export function FloatingBottomNav(props: FloatingBottomNavProps) {
+  return (
+    <Suspense fallback={null}>
+      <FloatingBottomNavInner {...props} />
+    </Suspense>
   );
 }

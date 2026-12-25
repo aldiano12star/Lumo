@@ -142,7 +142,7 @@ export function ManualNumpadSheet({
       aria-modal="true"
       aria-label={editingTransaction ? "Edit Transaksi" : "Catat Transaksi"}
     >
-      <div className="w-full sm:max-w-md max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-edge bg-card p-5 shadow-xl space-y-4">
+      <div className="w-full sm:max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-edge bg-card px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] shadow-xl space-y-4">
         {/* Header */}
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-base font-bold text-ink">
