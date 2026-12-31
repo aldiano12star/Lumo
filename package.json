@@ -18,6 +18,7 @@
     "@neon/env": "^2.1.27",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "@rive-app/react-canvas-lite": "^4.45.0",
     "canvas-confetti": "^1.9.4",
     "clsx": "^2.1.1",
     "framer-motion": "^12.4.7",

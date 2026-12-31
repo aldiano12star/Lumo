@@ -1,0 +1,1080 @@
+<Rive version="1" kind="fragment">
+    <Artboard defaultStateMachineId="0:7" styleId="0:5" width="400" height="240" name="GardenArtboard" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+
+        <!-- ======================================================= -->
+        <!-- STATE MACHINE (declared before animations per Rive docs) -->
+        <!-- ======================================================= -->
+        <StateMachine name="GardenSM" id="0:7">
+            <StateMachineNumber name="progress" value="0" id="0:11"/>
+            <StateMachineTrigger name="water" id="0:12"/>
+
+            <!-- Layer 1: Smooth 1D Blend across 5 Growth Stages (0..100) -->
+            <StateMachineLayer name="GrowthLayer" id="0:8">
+                <AnyState x="440" y="-120"/>
+                <ExitState x="600" y="-120"/>
+                <EntryState x="0" y="0">
+                    <StateTransition stateToId="0:14"/>
+                </EntryState>
+                <BlendState1DInput inputId="0:11" x="200" y="0" id="0:14">
+                    <BlendAnimation1D animationId="0:20" value="0"/>
+                    <BlendAnimation1D animationId="0:21" value="18"/>
+                    <BlendAnimation1D animationId="0:22" value="42"/>
+                    <BlendAnimation1D animationId="0:23" value="68"/>
+                    <BlendAnimation1D animationId="0:24" value="95"/>
+                </BlendState1DInput>
+            </StateMachineLayer>
+
+            <!-- Layer 2: Continuous Organic Ambient Motion (4s loop) -->
+            <StateMachineLayer name="AmbientLayer" id="0:9">
+                <AnyState x="440" y="-120"/>
+                <ExitState x="600" y="-120"/>
+                <EntryState x="0" y="0">
+                    <StateTransition stateToId="0:15"/>
+                </EntryState>
+                <AnimationState animationId="0:25" x="200" y="0" id="0:15"/>
+            </StateMachineLayer>
+
+            <!-- Layer 3: Water Droplet & Spring Bounce Trigger -->
+            <StateMachineLayer name="WaterLayer" id="0:10">
+                <AnyState x="440" y="-120"/>
+                <ExitState x="600" y="-120"/>
+                <EntryState x="0" y="0">
+                    <StateTransition stateToId="0:16"/>
+                </EntryState>
+                <AnimationState animationId="0:26" x="180" y="0" id="0:16">
+                    <StateTransition stateToId="0:17" enableEarlyExit="true">
+                        <TransitionTriggerCondition inputId="0:12"/>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState animationId="0:27" reset="true" x="380" y="80" id="0:17">
+                    <StateTransition stateToId="0:16" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"/>
+                </AnimationState>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <!-- ======================================================= -->
+        <!-- SCENE VISUALS (FRONT-TO-BACK: first child paints on top) -->
+        <!-- ======================================================= -->
+
+        <!-- 1. Floating Warm Fireflies / Light Spores -->
+        <Node x="122" y="128" opacity="0.9" name="Firefly1" id="1:10">
+            <Shape name="Glow">
+                <Ellipse width="22" height="22" originX="0.5" originY="0.5"/>
+                <Fill>
+                    <RadialGradient startX="0" startY="0" endX="11" endY="0">
+                        <GradientStop colorValue="AAFFE4A3" position="0"/>
+                        <GradientStop colorValue="00F0A848" position="1"/>
+                    </RadialGradient>
+                </Fill>
+            </Shape>
+            <Shape name="Core">
+                <Ellipse width="5" height="5" originX="0.5" originY="0.5"/>
+                <Fill><SolidColor colorValue="FFFFF3CF"/></Fill>
+            </Shape>
+        </Node>
+
+        <Node x="276" y="138" opacity="0.85" name="Firefly2" id="1:11">
+            <Shape name="Glow">
+                <Ellipse width="20" height="20" originX="0.5" originY="0.5"/>
+                <Fill>
+                    <RadialGradient startX="0" startY="0" endX="10" endY="0">
+                        <GradientStop colorValue="99F6B26B" position="0"/>
+                        <GradientStop colorValue="00E58267" position="1"/>
+                    </RadialGradient>
+                </Fill>
+            </Shape>
+            <Shape name="Core">
+                <Ellipse width="4.5" height="4.5" originX="0.5" originY="0.5"/>
+                <Fill><SolidColor colorValue="FFFFEED1"/></Fill>
+            </Shape>
+        </Node>
+
+        <Node x="218" y="88" opacity="0.7" name="Firefly3" id="1:12">
+            <Shape name="Glow">
+                <Ellipse width="16" height="16" originX="0.5" originY="0.5"/>
+                <Fill>
+                    <RadialGradient startX="0" startY="0" endX="8" endY="0">
+                        <GradientStop colorValue="99FFE4A3" position="0"/>
+                        <GradientStop colorValue="00F0A848" position="1"/>
+                    </RadialGradient>
+                </Fill>
+            </Shape>
+            <Shape name="Core">
+                <Ellipse width="3.5" height="3.5" originX="0.5" originY="0.5"/>
+                <Fill><SolidColor colorValue="FFFFF7DF"/></Fill>
+            </Shape>
+        </Node>
+
+        <Node x="108" y="76" opacity="0" name="Firefly4" id="1:13">
+            <Shape name="Glow">
+                <Ellipse width="20" height="20" originX="0.5" originY="0.5"/>
+                <Fill>
+                    <RadialGradient startX="0" startY="0" endX="10" endY="0">
+                        <GradientStop colorValue="AAFFE19C" position="0"/>
+                        <GradientStop colorValue="00D98A2B" position="1"/>
+                    </RadialGradient>
+                </Fill>
+            </Shape>
+            <Shape name="Core">
+                <Ellipse width="4.5" height="4.5" originX="0.5" originY="0.5"/>
+                <Fill><SolidColor colorValue="FFFFF6DB"/></Fill>
+            </Shape>
+        </Node>
+
+        <Node x="292" y="70" opacity="0" name="Firefly5" id="1:14">
+            <Shape name="Glow">
+                <Ellipse width="18" height="18" originX="0.5" originY="0.5"/>
+                <Fill>
+                    <RadialGradient startX="0" startY="0" endX="9" endY="0">
+                        <GradientStop colorValue="AAFFBF8C" position="0"/>
+                        <GradientStop colorValue="00D86A4C" position="1"/>
+                    </RadialGradient>
+                </Fill>
+            </Shape>
+            <Shape name="Core">
+                <Ellipse width="4" height="4" originX="0.5" originY="0.5"/>
+                <Fill><SolidColor colorValue="FFFFF2D6"/></Fill>
+            </Shape>
+        </Node>
+
+        <!-- 2. Water Splash Overlay (triggered by `water` input) -->
+        <Shape x="200" y="182" scaleX="0.2" scaleY="0.2" opacity="0" name="WaterRipple" id="1:23">
+            <Ellipse width="110" height="26" originX="0.5" originY="0.5"/>
+            <Stroke thickness="2.5" cap="round">
+                <SolidColor colorValue="FFFFD99B"/>
+            </Stroke>
+        </Shape>
+
+        <Shape x="180" y="88" opacity="0" rotation="-0.2" name="WaterDrop1" id="1:20">
+            <Ellipse width="8" height="12" originX="0.5" originY="0.5"/>
+            <Fill>
+                <LinearGradient startX="0" startY="-6" endX="0" endY="6">
+                    <GradientStop colorValue="FFEBFBFF" position="0"/>
+                    <GradientStop colorValue="FF6CC4D6" position="1"/>
+                </LinearGradient>
+            </Fill>
+        </Shape>
+
+        <Shape x="202" y="70" opacity="0" name="WaterDrop2" id="1:21">
+            <Ellipse width="9" height="14" originX="0.5" originY="0.5"/>
+            <Fill>
+                <LinearGradient startX="0" startY="-7" endX="0" endY="7">
+                    <GradientStop colorValue="FFF4FDFF" position="0"/>
+                    <GradientStop colorValue="FF5EB8CC" position="1"/>
+                </LinearGradient>
+            </Fill>
+        </Shape>
+
+        <Shape x="222" y="92" opacity="0" rotation="0.2" name="WaterDrop3" id="1:22">
+            <Ellipse width="7.5" height="11" originX="0.5" originY="0.5"/>
+            <Fill>
+                <LinearGradient startX="0" startY="-5" endX="0" endY="5">
+                    <GradientStop colorValue="FFEBFBFF" position="0"/>
+                    <GradientStop colorValue="FF73C8DA" position="1"/>
+                </LinearGradient>
+            </Fill>
+        </Shape>
+
+        <!-- 3. Foreground Soil Moss Cushions, Soft Grass Blades & Pebbles -->
+        <Shape x="136" y="182" rotation="-0.28" name="GrassBladeL1">
+            <Ellipse width="6" height="16" originX="0.5" originY="0.8"/>
+            <Fill>
+                <LinearGradient startX="0" startY="-12" endX="0" endY="4">
+                    <GradientStop colorValue="FF8DC77F" position="0"/>
+                    <GradientStop colorValue="FF47885D" position="1"/>
+                </LinearGradient>
+            </Fill>
+        </Shape>
+        <Shape x="145" y="185" rotation="0.22" name="GrassBladeL2">
+            <Ellipse width="5" height="12" originX="0.5" originY="0.8"/>
+            <Fill>
+                <LinearGradient startX="0" startY="-9" endX="0" endY="3">
+                    <GradientStop colorValue="FFA0D68C" position="0"/>
+                    <GradientStop colorValue="FF539666" position="1"/>
+                </LinearGradient>
+            </Fill>
+        </Shape>
+        <Shape x="141" y="188" name="MossPatchL">
+            <Ellipse width="28" height="10" originX="0.5" originY="0.5"/>
+            <Fill><SolidColor colorValue="BB5C9462"/></Fill>
+        </Shape>
+
+        <Shape x="256" y="183" rotation="0.26" name="GrassBladeR1">
+            <Ellipse width="6" height="15" originX="0.5" originY="0.8"/>
+            <Fill>
+                <LinearGradient startX="0" startY="-12" endX="0" endY="4">
+                    <GradientStop colorValue="FF8DC77F" position="0"/>
+                    <GradientStop colorValue="FF47885D" position="1"/>
+                </LinearGradient>
+            </Fill>
+        </Shape>
+        <Shape x="247" y="186" rotation="-0.2" name="GrassBladeR2">
+            <Ellipse width="4.5" height="11" originX="0.5" originY="0.8"/>
+            <Fill>
+                <LinearGradient startX="0" startY="-9" endX="0" endY="3">
+                    <GradientStop colorValue="FFA0D68C" position="0"/>
+                    <GradientStop colorValue="FF539666" position="1"/>
+                </LinearGradient>
+            </Fill>
+        </Shape>
+        <Shape x="252" y="189" name="MossPatchR">
+            <Ellipse width="24" height="9" originX="0.5" originY="0.5"/>
+            <Fill><SolidColor colorValue="BB5C9462"/></Fill>
+        </Shape>
+
+        <Shape x="163" y="191" name="PebbleL">
+            <Ellipse width="16" height="9" originX="0.5" originY="0.5"/>
+            <Fill>
+                <LinearGradient startX="-4" startY="-4" endX="4" endY="4">
+                    <GradientStop colorValue="FFC9B8A6" position="0"/>
+                    <GradientStop colorValue="FF8C7A6B" position="1"/>
+                </LinearGradient>
+            </Fill>
+        </Shape>
+        <Shape x="242" y="193" name="PebbleR">
+            <Ellipse width="13" height="7.5" originX="0.5" originY="0.5"/>
+            <Fill>
+                <LinearGradient startX="-3" startY="-3" endX="3" endY="3">
+                    <GradientStop colorValue="FFBDA995" position="0"/>
+                    <GradientStop colorValue="FF7D6B5D" position="1"/>
+                </LinearGradient>
+            </Fill>
+        </Shape>
+        <Shape x="228" y="188" name="PebbleTiny">
+            <Ellipse width="7" height="4.5" originX="0.5" originY="0.5"/>
+            <Fill><SolidColor colorValue="FFB8A390"/></Fill>
+        </Shape>
+
+        <!-- 4. Plant Root Pivot (origin at top of soil mound: 200, 184) -->
+        <Node x="200" y="184" name="PlantRoot" id="1:30">
+
+            <!-- Stage 4: Glowing Terracotta-Gold Lantern Blossoms (soft cap + halo) -->
+            <Node opacity="0" scaleX="0.1" scaleY="0.1" name="BloomGroup" id="1:80">
+                <Node x="-42" y="-84" name="Lantern1" id="1:81">
+                    <Shape name="Cap" y="-7">
+                        <Ellipse width="8" height="4" originX="0.5" originY="0.5"/>
+                        <Fill><SolidColor colorValue="FF9C543A"/></Fill>
+                    </Shape>
+                    <Shape name="Petal">
+                        <Ellipse width="12" height="14" originX="0.5" originY="0.5"/>
+                        <Fill>
+                            <RadialGradient startX="-2" startY="-2" endX="6" endY="6">
+                                <GradientStop colorValue="FFFFF0BE" position="0"/>
+                                <GradientStop colorValue="FFF0A848" position="0.5"/>
+                                <GradientStop colorValue="FFD86A4C" position="1"/>
+                            </RadialGradient>
+                        </Fill>
+                    </Shape>
+                    <Shape name="Halo">
+                        <Ellipse width="32" height="32" originX="0.5" originY="0.5"/>
+                        <Fill>
+                            <RadialGradient startX="0" startY="0" endX="16" endY="0">
+                                <GradientStop colorValue="AAFFD28A" position="0"/>
+                                <GradientStop colorValue="00E58267" position="0.9"/>
+                            </RadialGradient>
+                        </Fill>
+                    </Shape>
+                </Node>
+
+                <Node x="40" y="-88" name="Lantern2" id="1:82">
+                    <Shape name="Cap" y="-7.5">
+                        <Ellipse width="9" height="4" originX="0.5" originY="0.5"/>
+                        <Fill><SolidColor colorValue="FF9C543A"/></Fill>
+                    </Shape>
+                    <Shape name="Petal">
+                        <Ellipse width="13" height="15" originX="0.5" originY="0.5"/>
+                        <Fill>
+                            <RadialGradient startX="-2" startY="-2" endX="7" endY="7">
+                                <GradientStop colorValue="FFFFF4CC" position="0"/>
+                                <GradientStop colorValue="FFF2AF52" position="0.48"/>
+                                <GradientStop colorValue="FFD86A4C" position="1"/>
+                            </RadialGradient>
+                        </Fill>
+                    </Shape>
+                    <Shape name="Halo">
+                        <Ellipse width="34" height="34" originX="0.5" originY="0.5"/>
+                        <Fill>
+                            <RadialGradient startX="0" startY="0" endX="17" endY="0">
+                                <GradientStop colorValue="AAFFD694" position="0"/>
+                                <GradientStop colorValue="00D86A4C" position="0.9"/>
+                            </RadialGradient>
+                        </Fill>
+                    </Shape>
+                </Node>
+
+                <Node x="-10" y="-124" name="Lantern3" id="1:83">
+                    <Shape name="Petal">
+                        <Ellipse width="12" height="12" originX="0.5" originY="0.5"/>
+                        <Fill>
+                            <RadialGradient startX="-2" startY="-2" endX="6" endY="6">
+                                <GradientStop colorValue="FFFFF6D6" position="0"/>
+                                <GradientStop colorValue="FFF0A848" position="0.55"/>
+                                <GradientStop colorValue="FFD86A4C" position="1"/>
+                            </RadialGradient>
+                        </Fill>
+                    </Shape>
+                    <Shape name="Halo">
+                        <Ellipse width="30" height="30" originX="0.5" originY="0.5"/>
+                        <Fill>
+                            <RadialGradient startX="0" startY="0" endX="15" endY="0">
+                                <GradientStop colorValue="AAFFE1A6" position="0"/>
+                                <GradientStop colorValue="00E58267" position="0.9"/>
+                            </RadialGradient>
+                        </Fill>
+                    </Shape>
+                </Node>
+
+                <Node x="16" y="-108" name="Lantern4" id="1:84">
+                    <Shape name="Petal">
+                        <Ellipse width="10.5" height="11.5" originX="0.5" originY="0.5"/>
+                        <Fill>
+                            <RadialGradient startX="-2" startY="-2" endX="5" endY="5">
+                                <GradientStop colorValue="FFFFF0C2" position="0"/>
+                                <GradientStop colorValue="FFEE9E52" position="0.55"/>
+                                <GradientStop colorValue="FFD86A4C" position="1"/>
+                            </RadialGradient>
+                        </Fill>
+                    </Shape>
+                    <Shape name="Halo">
+                        <Ellipse width="26" height="26" originX="0.5" originY="0.5"/>
+                        <Fill>
+                            <RadialGradient startX="0" startY="0" endX="13" endY="0">
+                                <GradientStop colorValue="99FFD799" position="0"/>
+                                <GradientStop colorValue="00E58267" position="0.9"/>
+                            </RadialGradient>
+                        </Fill>
+                    </Shape>
+                </Node>
+
+                <Node x="-28" y="-108" name="Lantern5" id="1:85">
+                    <Shape name="Petal">
+                        <Ellipse width="9.5" height="10.5" originX="0.5" originY="0.5"/>
+                        <Fill>
+                            <RadialGradient startX="-1" startY="-1" endX="5" endY="5">
+                                <GradientStop colorValue="FFFFEFC0" position="0"/>
+                                <GradientStop colorValue="FFE58267" position="0.65"/>
+                                <GradientStop colorValue="FFC95A3E" position="1"/>
+                            </RadialGradient>
+                        </Fill>
+                    </Shape>
+                    <Shape name="Halo">
+                        <Ellipse width="24" height="24" originX="0.5" originY="0.5"/>
+                        <Fill>
+                            <RadialGradient startX="0" startY="0" endX="12" endY="0">
+                                <GradientStop colorValue="99FFCF8C" position="0"/>
+                                <GradientStop colorValue="00D86A4C" position="0.9"/>
+                            </RadialGradient>
+                        </Fill>
+                    </Shape>
+                </Node>
+            </Node>
+
+            <!-- Stage 3 & 4: Lush Volumetric Tree Canopy -->
+            <Node opacity="0" scaleX="0.2" scaleY="0.2" name="LushGroup" id="1:70">
+                <!-- Sunlit rim highlight puffs (front-top) -->
+                <Node x="-6" y="-116" name="LushPuffC" id="1:72">
+                    <Shape name="Highlight">
+                        <Ellipse width="64" height="48" originX="0.5" originY="0.5" y="-4"/>
+                        <Fill>
+                            <LinearGradient startX="0" startY="-26" endX="0" endY="24">
+                                <GradientStop colorValue="FF8DC784" position="0"/>
+                                <GradientStop colorValue="FF4D986D" position="0.65"/>
+                                <GradientStop colorValue="FF337352" position="1"/>
+                            </LinearGradient>
+                        </Fill>
+                    </Shape>
+                    <Shape name="RimDot">
+                        <Ellipse width="30" height="14" originX="0.5" originY="0.5" x="-10" y="-18"/>
+                        <Fill><SolidColor colorValue="55DFF2C4"/></Fill>
+                    </Shape>
+                </Node>
+
+                <Node x="-38" y="-96" name="LushPuffL" id="1:71">
+                    <Shape name="Cloud">
+                        <Ellipse width="54" height="44" originX="0.5" originY="0.5"/>
+                        <Fill>
+                            <LinearGradient startX="-10" startY="-22" endX="10" endY="22">
+                                <GradientStop colorValue="FF7BB878" position="0"/>
+                                <GradientStop colorValue="FF428962" position="0.6"/>
+                                <GradientStop colorValue="FF2C6648" position="1"/>
+                            </LinearGradient>
+                        </Fill>
+                    </Shape>
+                </Node>
+
+                <Node x="36" y="-98" name="LushPuffR" id="1:73">
+                    <Shape name="Cloud">
+                        <Ellipse width="56" height="46" originX="0.5" originY="0.5"/>
+                        <Fill>
+                            <LinearGradient startX="-8" startY="-23" endX="12" endY="23">
+                                <GradientStop colorValue="FF86C27F" position="0"/>
+                                <GradientStop colorValue="FF488F67" position="0.58"/>
+                                <GradientStop colorValue="FF2E694B" position="1"/>
+                            </LinearGradient>
+                        </Fill>
+                    </Shape>
+                </Node>
+
+                <!-- Deep canopy core behind front puffs (covers trunk junction seamlessly) -->
+                <Shape x="0" y="-86" name="CanopyBack">
+                    <Ellipse width="112" height="72" originX="0.5" originY="0.5"/>
+                    <Fill>
+                        <LinearGradient startX="0" startY="-36" endX="0" endY="36">
+                            <GradientStop colorValue="FF3F845D" position="0"/>
+                            <GradientStop colorValue="FF25593F" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+
+                <!-- Sturdy Sculpted Trunk & Forked Branches -->
+                <Shape x="0" y="-44" name="LushTrunk">
+                    <PointsPath isClockwise="true">
+                        <StraightVertex x="-12" y="48"/>
+                        <CubicDetachedVertex x="-7" y="4" inRotation="1.65" inDistance="16" outRotation="-1.45" outDistance="16"/>
+                        <StraightVertex x="-24" y="-34"/>
+                        <StraightVertex x="-16" y="-38"/>
+                        <StraightVertex x="-2" y="-22"/>
+                        <StraightVertex x="2" y="-22"/>
+                        <StraightVertex x="18" y="-38"/>
+                        <StraightVertex x="26" y="-34"/>
+                        <CubicDetachedVertex x="7" y="4" inRotation="-1.7" inDistance="16" outRotation="1.5" outDistance="16"/>
+                        <StraightVertex x="12" y="48"/>
+                    </PointsPath>
+                    <Fill>
+                        <LinearGradient startX="-10" startY="0" endX="12" endY="0">
+                            <GradientStop colorValue="FF9C7254" position="0"/>
+                            <GradientStop colorValue="FF6E4B35" position="0.55"/>
+                            <GradientStop colorValue="FF4F3424" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+            </Node>
+
+            <!-- Stage 2: Young Sapling Tree -->
+            <Node opacity="0" scaleX="0.2" scaleY="0.2" name="YoungGroup" id="1:60">
+                <Node x="0" y="-62" name="YoungCrown" id="1:61">
+                    <Shape x="-18" y="4" rotation="-0.2" name="YoungLeafL">
+                        <Ellipse width="32" height="24" originX="0.5" originY="0.5"/>
+                        <Fill>
+                            <LinearGradient startX="-6" startY="-12" endX="6" endY="12">
+                                <GradientStop colorValue="FF82BE7B" position="0"/>
+                                <GradientStop colorValue="FF3E835C" position="1"/>
+                            </LinearGradient>
+                        </Fill>
+                    </Shape>
+                    <Shape x="18" y="2" rotation="0.18" name="YoungLeafR">
+                        <Ellipse width="34" height="26" originX="0.5" originY="0.5"/>
+                        <Fill>
+                            <LinearGradient startX="-6" startY="-12" endX="6" endY="12">
+                                <GradientStop colorValue="FF8DC782" position="0"/>
+                                <GradientStop colorValue="FF478E65" position="1"/>
+                            </LinearGradient>
+                        </Fill>
+                    </Shape>
+                    <Shape x="0" y="-8" name="YoungTop">
+                        <Ellipse width="42" height="32" originX="0.5" originY="0.5"/>
+                        <Fill>
+                            <LinearGradient startX="0" startY="-16" endX="0" endY="16">
+                                <GradientStop colorValue="FF97D188" position="0"/>
+                                <GradientStop colorValue="FF4C966A" position="1"/>
+                            </LinearGradient>
+                        </Fill>
+                    </Shape>
+                </Node>
+
+                <Shape x="0" y="-28" name="YoungTrunk">
+                    <PointsPath isClockwise="true">
+                        <StraightVertex x="-6" y="32"/>
+                        <StraightVertex x="-3.5" y="-28"/>
+                        <StraightVertex x="3.5" y="-28"/>
+                        <StraightVertex x="6" y="32"/>
+                    </PointsPath>
+                    <Fill>
+                        <LinearGradient startX="-5" startY="0" endX="6" endY="0">
+                            <GradientStop colorValue="FF9B7456" position="0"/>
+                            <GradientStop colorValue="FF664631" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+            </Node>
+
+            <!-- Stage 1: Tender Sprout -->
+            <Node opacity="0" scaleX="0.2" scaleY="0.2" name="SproutGroup" id="1:50">
+                <Node x="-2" y="-38" rotation="-0.55" name="SproutLeafL" id="1:51">
+                    <Shape x="-12" y="-4" name="LeafShape">
+                        <Ellipse width="28" height="15" originX="0.5" originY="0.5"/>
+                        <Fill>
+                            <LinearGradient startX="0" startY="-7" endX="0" endY="8">
+                                <GradientStop colorValue="FF9BD487" position="0"/>
+                                <GradientStop colorValue="FF4A9367" position="1"/>
+                            </LinearGradient>
+                        </Fill>
+                    </Shape>
+                    <Shape x="-10" y="-4" name="Vein">
+                        <Rectangle width="16" height="1.6" originX="0.5" originY="0.5"/>
+                        <Fill><SolidColor colorValue="66E8F7CF"/></Fill>
+                    </Shape>
+                </Node>
+
+                <Node x="2" y="-40" rotation="0.52" name="SproutLeafR" id="1:52">
+                    <Shape x="13" y="-4" name="LeafShape">
+                        <Ellipse width="30" height="16" originX="0.5" originY="0.5"/>
+                        <Fill>
+                            <LinearGradient startX="0" startY="-8" endX="0" endY="8">
+                                <GradientStop colorValue="FFA2DA8B" position="0"/>
+                                <GradientStop colorValue="FF529E6E" position="1"/>
+                            </LinearGradient>
+                        </Fill>
+                    </Shape>
+                    <Shape x="11" y="-4" name="Vein">
+                        <Rectangle width="17" height="1.6" originX="0.5" originY="0.5"/>
+                        <Fill><SolidColor colorValue="66ECFAD2"/></Fill>
+                    </Shape>
+                </Node>
+
+                <Shape x="0" y="-20" name="SproutStem">
+                    <Rectangle width="5" height="44" cornerRadiusTL="2.5" cornerRadiusTR="2.5" cornerRadiusBL="2" cornerRadiusBR="2" originX="0.5" originY="0.5"/>
+                    <Fill>
+                        <LinearGradient startX="-2.5" startY="0" endX="2.5" endY="0">
+                            <GradientStop colorValue="FF82BF76" position="0"/>
+                            <GradientStop colorValue="FF3E7D57" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                </Shape>
+            </Node>
+
+            <!-- Stage 0: Luminous Seed of Light (alive & breathing even at 0%!) -->
+            <Node opacity="1" name="SeedGroup" id="1:40">
+                <!-- Soft warm root aura ring resting on the soil crest -->
+                <Shape x="0" y="3" name="RootGlowRing">
+                    <Ellipse width="54" height="14" originX="0.5" originY="0.5"/>
+                    <Fill>
+                        <RadialGradient startX="0" startY="0" endX="27" endY="0">
+                            <GradientStop colorValue="66FFE2A3" position="0"/>
+                            <GradientStop colorValue="22E58267" position="0.55"/>
+                            <GradientStop colorValue="00E58267" position="1"/>
+                        </RadialGradient>
+                    </Fill>
+                </Shape>
+
+                <!-- Glowing Seed Body -->
+                <Node y="-10" name="SeedBody" id="1:42">
+                    <Shape x="-4" y="-5" name="SeedSpec">
+                        <Ellipse width="6" height="9" originX="0.5" originY="0.5" rotation="-0.25"/>
+                        <Fill><SolidColor colorValue="CCFFF8E1"/></Fill>
+                    </Shape>
+                    <Shape name="SeedShell">
+                        <Ellipse width="22" height="28" originX="0.5" originY="0.5"/>
+                        <Fill>
+                            <RadialGradient startX="-4" startY="-6" endX="12" endY="12">
+                                <GradientStop colorValue="FFFFF2C4" position="0"/>
+                                <GradientStop colorValue="FFF0A848" position="0.48"/>
+                                <GradientStop colorValue="FFD86A4C" position="1"/>
+                            </RadialGradient>
+                        </Fill>
+                    </Shape>
+                </Node>
+
+                <!-- Soft Breathing Aura Halo -->
+                <Shape y="-10" name="SeedGlow" id="1:41">
+                    <Ellipse width="78" height="78" originX="0.5" originY="0.5"/>
+                    <Fill>
+                        <RadialGradient startX="0" startY="0" endX="39" endY="0">
+                            <GradientStop colorValue="88FFE29E" position="0"/>
+                            <GradientStop colorValue="33E58267" position="0.5"/>
+                            <GradientStop colorValue="00E58267" position="1"/>
+                        </RadialGradient>
+                    </Fill>
+                </Shape>
+            </Node>
+
+            <!-- Soft Warm Sunlight Halo behind Lush Canopy (unclipped feathering) -->
+            <Shape y="-98" opacity="0" scaleX="0.5" scaleY="0.5" name="LushAura" id="1:90">
+                <Ellipse width="166" height="128" originX="0.5" originY="0.5"/>
+                <Fill>
+                    <RadialGradient startX="0" startY="0" endX="83" endY="0">
+                        <GradientStop colorValue="48FFE2A3" position="0"/>
+                        <GradientStop colorValue="1CE58267" position="0.52"/>
+                        <GradientStop colorValue="00E58267" position="0.88"/>
+                    </RadialGradient>
+                </Fill>
+            </Shape>
+        </Node>
+
+        <!-- 5. Layered Organic Soil Mound (grounded at bottom) -->
+        <Shape x="200" y="198" name="SoilRidgeTop">
+            <Ellipse width="186" height="44" originX="0.5" originY="0.5"/>
+            <Fill>
+                <LinearGradient startX="0" startY="-22" endX="0" endY="22">
+                    <GradientStop colorValue="FFAA7E5D" position="0"/>
+                    <GradientStop colorValue="FF7D5840" position="1"/>
+                </LinearGradient>
+            </Fill>
+        </Shape>
+
+        <Shape x="200" y="206" name="SoilMoundBase">
+            <Ellipse width="256" height="46" originX="0.5" originY="0.5"/>
+            <Fill>
+                <LinearGradient startX="0" startY="-23" endX="0" endY="23">
+                    <GradientStop colorValue="FF6E4B38" position="0"/>
+                    <GradientStop colorValue="FF4A3124" position="1"/>
+                </LinearGradient>
+            </Fill>
+        </Shape>
+
+        <Shape x="200" y="218" name="GroundShadow">
+            <Ellipse width="276" height="24" originX="0.5" originY="0.5"/>
+            <Fill>
+                <RadialGradient startX="0" startY="0" endX="138" endY="0">
+                    <GradientStop colorValue="38241E1A" position="0"/>
+                    <GradientStop colorValue="00241E1A" position="1"/>
+                </RadialGradient>
+            </Fill>
+        </Shape>
+
+        <!-- ======================================================= -->
+        <!-- LINEAR ANIMATIONS                                        -->
+        <!-- ======================================================= -->
+
+        <!-- STAGE 0 (progress = 0): Benih Cahaya -->
+        <LinearAnimation duration="60" name="Stage0_Seed" id="0:20">
+            <KeyedObject objectId="1:40">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="1"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="1"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="1"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:50">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="0.2"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="0.2"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:60">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="0.2"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="0.2"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:70">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="0.2"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="0.2"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:80">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="0.1"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="0.1"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:90">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="0.4"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="0.4"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:13">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:14">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- STAGE 1 (progress = 18): Tunas Pertama -->
+        <LinearAnimation duration="60" name="Stage1_Sprout" id="0:21">
+            <KeyedObject objectId="1:40">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="0.4"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="0.4"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:50">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="1"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="1"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="1"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:60">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="0.3"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="0.3"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:70">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="0.2"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="0.2"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:80">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="0.1"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="0.1"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:90">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0.25"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="0.5"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="0.5"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:13">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:14">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- STAGE 2 (progress = 42): Pohon Muda -->
+        <LinearAnimation duration="60" name="Stage2_Young" id="0:22">
+            <KeyedObject objectId="1:40">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="0.3"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="0.3"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:50">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="0.6"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="0.6"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:60">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="1"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="1"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="1"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:70">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="0.45"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="0.45"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:80">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="0.1"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="0.1"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:90">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0.45"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="0.7"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="0.7"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:13">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0.4"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:14">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- STAGE 3 (progress = 68): Pohon Rindang -->
+        <LinearAnimation duration="60" name="Stage3_Lush" id="0:23">
+            <KeyedObject objectId="1:40">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="0.3"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="0.3"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:50">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="0.5"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="0.5"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:60">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="0.7"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="0.7"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:70">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="1"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="0.96"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="0.96"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:80">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="0.2"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="0.2"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:90">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0.75"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="0.95"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="0.95"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:13">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0.8"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:14">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0.5"/></KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- STAGE 4 (progress = 95): Pohon Lentera Mekar -->
+        <LinearAnimation duration="60" name="Stage4_Bloom" id="0:24">
+            <KeyedObject objectId="1:40">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="0.3"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="0.3"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:50">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="0.5"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="0.5"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:60">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="0.7"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="0.7"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:70">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="1"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="1.06"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="1.06"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:80">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="1"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="1.04"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="1.04"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:90">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="0.95"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="1.0"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="1.0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:13">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="1"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:14">
+                <KeyedProperty property="opacity"><KeyFrameDouble value="1"/></KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- Continuous Organic Breeze & Glow (4s = 240 frames @ 60fps) -->
+        <LinearAnimation duration="240" loopValue="loop" name="AmbientBreeze" id="0:25">
+            <!-- Seed breathing aura & gentle bob -->
+            <KeyedObject objectId="1:41">
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="0.92" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.18" interpolationType="cubic" frame="120"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.92" interpolationType="cubic" frame="240"><CubicEaseInterpolator/></KeyFrameDouble>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="0.92" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.18" interpolationType="cubic" frame="120"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.92" interpolationType="cubic" frame="240"><CubicEaseInterpolator/></KeyFrameDouble>
+                </KeyedProperty>
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0.72" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="1" interpolationType="cubic" frame="120"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.72" interpolationType="cubic" frame="240"><CubicEaseInterpolator/></KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:42">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="-10" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="-13.5" interpolationType="cubic" frame="120"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="-10" interpolationType="cubic" frame="240"><CubicEaseInterpolator/></KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+
+            <!-- Sprout leaves asynchronous sway -->
+            <KeyedObject objectId="1:51">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="-0.55" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.43" interpolationType="cubic" frame="120"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.55" interpolationType="cubic" frame="240"><CubicEaseInterpolator/></KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:52">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="0.52" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.64" interpolationType="cubic" frame="140"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.52" interpolationType="cubic" frame="240"><CubicEaseInterpolator/></KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+
+            <!-- Young crown sway -->
+            <KeyedObject objectId="1:61">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="-0.03" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.035" interpolationType="cubic" frame="120"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.03" interpolationType="cubic" frame="240"><CubicEaseInterpolator/></KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+
+            <!-- Lush canopy puffs breathing asynchronously -->
+            <KeyedObject objectId="1:71">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="-96" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="-99" interpolationType="cubic" frame="100"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="-96" interpolationType="cubic" frame="240"><CubicEaseInterpolator/></KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:72">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="-116" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="-120" interpolationType="cubic" frame="130"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="-116" interpolationType="cubic" frame="240"><CubicEaseInterpolator/></KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:73">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="-98" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="-101" interpolationType="cubic" frame="160"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="-98" interpolationType="cubic" frame="240"><CubicEaseInterpolator/></KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+
+            <!-- Lantern blossoms gently swaying & glowing out-of-phase -->
+            <KeyedObject objectId="1:81">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="-0.08" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.08" interpolationType="cubic" frame="120"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.08" interpolationType="cubic" frame="240"><CubicEaseInterpolator/></KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:82">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="0.07" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.08" interpolationType="cubic" frame="110"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.07" interpolationType="cubic" frame="240"><CubicEaseInterpolator/></KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:83">
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="0.94" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.12" interpolationType="cubic" frame="120"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.94" interpolationType="cubic" frame="240"><CubicEaseInterpolator/></KeyFrameDouble>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="0.94" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.12" interpolationType="cubic" frame="120"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.94" interpolationType="cubic" frame="240"><CubicEaseInterpolator/></KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+
+            <!-- Floating Fireflies drifting asynchronously -->
+            <KeyedObject objectId="1:10">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="128" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="110" interpolationType="cubic" frame="120"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="128" interpolationType="cubic" frame="240"><CubicEaseInterpolator/></KeyFrameDouble>
+                </KeyedProperty>
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="122" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="132" interpolationType="cubic" frame="120"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="122" interpolationType="cubic" frame="240"><CubicEaseInterpolator/></KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:11">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="138" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="118" interpolationType="cubic" frame="130"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="138" interpolationType="cubic" frame="240"><CubicEaseInterpolator/></KeyFrameDouble>
+                </KeyedProperty>
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="276" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="266" interpolationType="cubic" frame="130"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="276" interpolationType="cubic" frame="240"><CubicEaseInterpolator/></KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:12">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="88" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="74" interpolationType="cubic" frame="110"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="88" interpolationType="cubic" frame="240"><CubicEaseInterpolator/></KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:13">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="76" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="60" interpolationType="cubic" frame="140"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="76" interpolationType="cubic" frame="240"><CubicEaseInterpolator/></KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:14">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="70" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="54" interpolationType="cubic" frame="115"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="70" interpolationType="cubic" frame="240"><CubicEaseInterpolator/></KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- Water Idle (hidden droplets, normal plant scale) -->
+        <LinearAnimation duration="10" name="WaterIdle" id="0:26">
+            <KeyedObject objectId="1:20"><KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="1:21"><KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="1:22"><KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="1:23"><KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="1:30">
+                <KeyedProperty property="scaleX"><KeyFrameDouble value="1"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble value="1"/></KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- Water Splash (1.1s = 66 frames: 3 droplets fall + ripple expands + spring bounce!) -->
+        <LinearAnimation duration="66" name="WaterSplash" id="0:27">
+            <!-- Droplet 1 -->
+            <KeyedObject objectId="1:20">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="66" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="182" interpolationType="cubic" frame="30"><CubicEaseInterpolator/></KeyFrameDouble>
+                </KeyedProperty>
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0"/>
+                    <KeyFrameDouble value="1" frame="6"/>
+                    <KeyFrameDouble value="1" frame="24"/>
+                    <KeyFrameDouble value="0" frame="32"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <!-- Droplet 2 (slightly ahead/center) -->
+            <KeyedObject objectId="1:21">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="48" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="180" interpolationType="cubic" frame="26"><CubicEaseInterpolator/></KeyFrameDouble>
+                </KeyedProperty>
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0"/>
+                    <KeyFrameDouble value="1" frame="5"/>
+                    <KeyFrameDouble value="1" frame="22"/>
+                    <KeyFrameDouble value="0" frame="28"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <!-- Droplet 3 (trailing) -->
+            <KeyedObject objectId="1:22">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="74" interpolationType="cubic" frame="0"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="182" interpolationType="cubic" frame="34"><CubicEaseInterpolator/></KeyFrameDouble>
+                </KeyedProperty>
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0"/>
+                    <KeyFrameDouble value="1" frame="8"/>
+                    <KeyFrameDouble value="1" frame="27"/>
+                    <KeyFrameDouble value="0" frame="36"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <!-- Golden Ripple Ring on Soil Crest -->
+            <KeyedObject objectId="1:23">
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="0.2" frame="22"/>
+                    <KeyFrameDouble value="1.55" interpolationType="cubic" frame="60"><CubicEaseInterpolator/></KeyFrameDouble>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="0.2" frame="22"/>
+                    <KeyFrameDouble value="1.45" interpolationType="cubic" frame="60"><CubicEaseInterpolator/></KeyFrameDouble>
+                </KeyedProperty>
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0"/>
+                    <KeyFrameDouble value="0.95" frame="24"/>
+                    <KeyFrameDouble value="0" interpolationType="cubic" frame="62"><CubicEaseInterpolator/></KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+            <!-- Lively Plant Squash & Stretch Spring Bounce -->
+            <KeyedObject objectId="1:30">
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="1" frame="0"/>
+                    <KeyFrameDouble value="1.09" interpolationType="cubic" frame="24"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.94" interpolationType="cubic" frame="38"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.04" interpolationType="cubic" frame="50"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="1" interpolationType="cubic" frame="66"><CubicEaseInterpolator/></KeyFrameDouble>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1" frame="0"/>
+                    <KeyFrameDouble value="0.9" interpolationType="cubic" frame="24"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.1" interpolationType="cubic" frame="38"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.97" interpolationType="cubic" frame="50"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="1" interpolationType="cubic" frame="66"><CubicEaseInterpolator/></KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+</Rive>

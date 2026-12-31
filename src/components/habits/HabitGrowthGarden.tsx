@@ -1,8 +1,22 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { m } from "motion/react";
 import { Shield, Sprout } from "lucide-react";
+
+const GardenRiveCanvas = dynamic(
+  () => import("@/components/habits/GardenRiveCanvas"),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        className="w-full max-w-[300px] aspect-[5/3] mx-auto rounded-2xl bg-surface-container/40 motion-safe:animate-pulse"
+        aria-hidden="true"
+      />
+    ),
+  }
+);
 
 export interface HeatmapDayItem {
   dateKey: string; // "YYYY-MM-DD"
@@ -297,6 +311,21 @@ export function HabitGrowthGarden({
 }: HabitGrowthGardenProps) {
   const stage = getGardenStage(monthlyConsistencyPct);
   const stageInfo = STAGE_LABELS[stage];
+  const [riveFailed, setRiveFailed] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setPrefersReducedMotion(mq.matches);
+    const handler = (event: MediaQueryListEvent) => {
+      setPrefersReducedMotion(event.matches);
+    };
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
+  }, []);
+
+  const useRiveGarden = !riveFailed && !prefersReducedMotion;
 
   const todayItem = useMemo(
     () => heatmapDays.find((d) => d.isToday) ?? null,
@@ -330,9 +359,18 @@ export function HabitGrowthGarden({
         </span>
       </div>
 
-      {/* Tree Growth Stage */}
-      <div className="rounded-2xl bg-surface-container-low/70 border border-edge/60 px-3 pt-3 pb-2.5 text-center space-y-1.5">
-        <LightTreeSvg stage={stage} pulseKey={waterPulseKey} />
+      {/* Tree Growth Stage (Rive lite WASM canvas with reduced-motion & error SVG fallback) */}
+      <div className="rounded-2xl bg-surface-container-low/70 border border-edge/60 px-3 pt-2 pb-2.5 text-center space-y-1">
+        {useRiveGarden ? (
+          <GardenRiveCanvas
+            progress={monthlyConsistencyPct}
+            waterPulseKey={waterPulseKey}
+            ariaLabel={`Pohon cahaya tahap ${stageInfo.title} (${monthlyConsistencyPct}%)`}
+            onError={() => setRiveFailed(true)}
+          />
+        ) : (
+          <LightTreeSvg stage={stage} pulseKey={waterPulseKey} />
+        )}
         <p className="text-xs text-ink-secondary leading-snug">
           {stageInfo.hint}
         </p>
