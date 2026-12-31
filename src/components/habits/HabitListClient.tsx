@@ -19,6 +19,11 @@ import {
   Trash2,
 } from "lucide-react";
 import type { HabitSevenDayPoint } from "@/lib/habit-metrics";
+import type { GeneratedDailyQuest } from "@/lib/daily-quest";
+import {
+  DailyQuestCard,
+  type DailyQuestStatusValue,
+} from "@/components/habits/DailyQuestCard";
 import {
   HabitGrowthGarden,
   type HeatmapDayItem,
@@ -49,6 +54,7 @@ export interface HabitCardItem {
   targetCount: number;
   unitLabel: string | null;
   timeOfDay: HabitTimeOfDayValue;
+  allowQuestModifier: boolean;
   currentCount: number;
   isCompleted: boolean;
   weekPoints: HabitSevenDayPoint[];
@@ -64,6 +70,9 @@ interface HabitListClientProps {
   heatmapDays: HeatmapDayItem[];
   tasksForFocus: FocusOptionItem[];
   todayDateKey: string;
+  dailyQuest: GeneratedDailyQuest;
+  dailyQuestStatus: DailyQuestStatusValue;
+  dailyQuestBonusXp?: number;
 }
 
 type OptimisticStep = {
@@ -81,6 +90,9 @@ function HabitListInner({
   heatmapDays,
   tasksForFocus,
   todayDateKey,
+  dailyQuest,
+  dailyQuestStatus,
+  dailyQuestBonusXp,
 }: HabitListClientProps) {
   const searchParams = useSearchParams();
   const [timeFilter, setTimeFilter] = useState<"ALL" | "MORNING" | "EVENING">(
@@ -95,6 +107,7 @@ function HabitListInner({
 
   const [focusOpen, setFocusOpen] = useState(searchParams.get("focus") === "1");
   const [focusHabitId, setFocusHabitId] = useState<string | null>(null);
+  const [focusTaskId, setFocusTaskId] = useState<string | null>(null);
   const [focusKey, setFocusKey] = useState(0);
 
   const [isPending, startTransition] = useTransition();
@@ -108,7 +121,7 @@ function HabitListInner({
         if (update.action === "TOGGLE") {
           nextCount = item.isCompleted ? 0 : item.targetCount;
         } else if (update.action === "INCREMENT") {
-          nextCount = item.currentCount + 1;
+          nextCount = Math.min(item.targetCount, item.currentCount + 1);
         } else {
           nextCount = Math.max(0, item.currentCount - 1);
         }
@@ -149,9 +162,12 @@ function HabitListInner({
         const allNowCompleted =
           habits.length > 0 &&
           habits.every((h) => h.id === habitId || h.isCompleted);
-        if (allNowCompleted) {
+        if (res.data.leveledUp) {
+          void fireCelebration("level_up");
+          toast.success("Naik level! Habit selesai (+10 XP)!");
+        } else if (allNowCompleted) {
           void fireCelebration("habit_all");
-          toast.success("Semua habit hari ini beres! +10 XP ✨");
+          toast.success("Semua habit hari ini beres! +10 XP");
         } else {
           toast.success("+10 XP · Habit selesai!");
         }
@@ -184,19 +200,30 @@ function HabitListInner({
       targetCount: habit.targetCount,
       unitLabel: habit.unitLabel,
       timeOfDay: habit.timeOfDay,
+      allowQuestModifier: habit.allowQuestModifier,
     });
     setDrawerKey((k) => k + 1);
     setDrawerOpen(true);
   }
 
-  function openFocus(habitId: string | null) {
+  function openFocus(habitId: string | null, taskId: string | null = null) {
     setFocusHabitId(habitId);
+    setFocusTaskId(taskId);
     setFocusKey((k) => k + 1);
     setFocusOpen(true);
   }
 
   return (
     <div className="space-y-3">
+      {/* Daily Quest / Event Harian (0-token deterministic) */}
+      <DailyQuestCard
+        quest={dailyQuest}
+        status={dailyQuestStatus}
+        claimedBonusXp={dailyQuestBonusXp}
+        todayDateKey={todayDateKey}
+        onStartTaskFocus={(taskId) => openFocus(null, taskId)}
+      />
+
       {/* Full-Width Filter Tabs (sliding pill) */}
       <div className="grid grid-cols-3 w-full rounded-2xl bg-surface-container p-1 gap-1">
         {(
@@ -313,43 +340,79 @@ function HabitListInner({
                     </div>
                   </button>
                 ) : (
-                  <>
-                    <div className="min-w-0 flex-1">
-                      <p
-                        className={`text-sm font-semibold truncate ${
-                          habit.isCompleted
-                            ? "line-through text-ink-muted"
-                            : "text-ink"
+                  <div className="w-full space-y-2">
+                    <div className="flex items-center justify-between gap-2.5">
+                      <div className="min-w-0 flex-1">
+                        <p
+                          className={`text-sm font-semibold truncate ${
+                            habit.isCompleted
+                              ? "line-through text-ink-muted"
+                              : "text-ink"
+                          }`}
+                        >
+                          {habit.title}
+                        </p>
+                        <p className="text-xs font-medium text-ink-secondary tabular-nums truncate">
+                          {habit.currentCount} / {habit.targetCount}
+                          {habit.unitLabel ? ` ${habit.unitLabel}` : ""}
+                          {!habit.allowQuestModifier && (
+                            <span className="text-ink-muted"> · Tetap</span>
+                          )}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <m.button
+                          type="button"
+                          whileTap={{ scale: 0.92 }}
+                          onClick={() => handleStep(habit.id, "DECREMENT")}
+                          disabled={isPending || habit.currentCount <= 0}
+                          aria-label={`Kurangi ${habit.title}`}
+                          className="min-h-[44px] min-w-[44px] rounded-xl border border-edge bg-surface-container-low hover:bg-surface-container flex items-center justify-center text-ink-secondary disabled:opacity-40 cursor-pointer"
+                        >
+                          <Minus className="h-4 w-4" />
+                        </m.button>
+                        <m.button
+                          type="button"
+                          whileTap={{ scale: 0.92 }}
+                          onClick={() => handleStep(habit.id, "INCREMENT")}
+                          disabled={
+                            isPending || habit.currentCount >= habit.targetCount
+                          }
+                          aria-label={`Tambah ${habit.title}`}
+                          className={`min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center cursor-pointer disabled:opacity-45 ${
+                            habit.isCompleted
+                              ? "bg-success text-primary-foreground"
+                              : "bg-primary text-primary-foreground hover:bg-primary-hover"
+                          }`}
+                        >
+                          {habit.isCompleted ? (
+                            <Check className="h-4 w-4" />
+                          ) : (
+                            <Plus className="h-4 w-4" />
+                          )}
+                        </m.button>
+                      </div>
+                    </div>
+
+                    {/* Thin Counter Progress Bar */}
+                    <div className="h-1.5 w-full rounded-full bg-surface-container overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          habit.isCompleted ? "bg-success" : "bg-primary"
                         }`}
-                      >
-                        {habit.title}
-                      </p>
-                      <p className="text-xs text-ink-secondary tabular-nums truncate">
-                        {habit.currentCount}/{habit.targetCount}
-                        {habit.unitLabel ? ` ${habit.unitLabel}` : ""}
-                      </p>
+                        style={{
+                          width: `${Math.min(
+                            100,
+                            Math.round(
+                              (habit.currentCount /
+                                Math.max(1, habit.targetCount)) *
+                                100
+                            )
+                          )}%`,
+                        }}
+                      />
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => handleStep(habit.id, "DECREMENT")}
-                        disabled={isPending || habit.currentCount <= 0}
-                        aria-label={`Kurangi ${habit.title}`}
-                        className="min-h-[44px] min-w-[44px] rounded-xl border border-edge bg-surface-container-low hover:bg-surface-container flex items-center justify-center text-ink-secondary disabled:opacity-40 cursor-pointer"
-                      >
-                        <Minus className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleStep(habit.id, "INCREMENT")}
-                        disabled={isPending}
-                        aria-label={`Tambah ${habit.title}`}
-                        className="min-h-[44px] min-w-[44px] rounded-xl border border-edge bg-surface-container-low hover:bg-surface-container flex items-center justify-center text-primary cursor-pointer"
-                      >
-                        <Plus className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </>
+                  </div>
                 )}
               </div>
 
@@ -442,6 +505,7 @@ function HabitListInner({
         habits={habits.map((h) => ({ id: h.id, title: h.title }))}
         tasks={tasksForFocus}
         initialHabitId={focusHabitId}
+        initialTaskId={focusTaskId}
         onClose={() => setFocusOpen(false)}
       />
     </div>

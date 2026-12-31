@@ -363,7 +363,7 @@ export async function commitQuickCaptureAction(
 
         const nextCount = item.markComplete
           ? Math.max(prevCount, habit.targetCount)
-          : prevCount + (item.incrementBy ?? 1);
+          : Math.min(habit.targetCount, prevCount + (item.incrementBy ?? 1));
         const nextCompleted = nextCount >= habit.targetCount;
 
         let nextXpAwarded = prevXpAwarded;

@@ -17,6 +17,7 @@ interface FocusTimerModalProps {
   habits: FocusOptionItem[];
   tasks: FocusOptionItem[];
   initialHabitId?: string | null;
+  initialTaskId?: string | null;
   onClose: () => void;
 }
 
@@ -33,13 +34,16 @@ export function FocusTimerModal({
   habits,
   tasks,
   initialHabitId = null,
+  initialTaskId = null,
   onClose,
 }: FocusTimerModalProps) {
   const [durationMinutes, setDurationMinutes] = useState<number>(25);
   const [selectedHabitId, setSelectedHabitId] = useState<string>(
     initialHabitId ?? ""
   );
-  const [selectedTaskId, setSelectedTaskId] = useState<string>("");
+  const [selectedTaskId, setSelectedTaskId] = useState<string>(
+    initialTaskId ?? ""
+  );
   const [status, setStatus] = useState<"IDLE" | "RUNNING" | "COMPLETED">(
     "IDLE"
   );

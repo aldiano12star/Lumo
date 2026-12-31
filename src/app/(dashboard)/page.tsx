@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { pickCountdownTask } from "@/lib/companion-helpers";
+import { generateDailyQuest } from "@/lib/daily-quest";
 import {
   formatIndonesianShortDate,
   formatRupiah,
@@ -65,6 +66,7 @@ export default async function TodayHomePage() {
     totalTaskCount,
     gradeCount,
     countdownCandidates,
+    dailyQuestLog,
   ] = await Promise.all([
     prisma.userProfile.findUnique({
       where: { id: "fauzan-primary" },
@@ -124,6 +126,15 @@ export default async function TodayHomePage() {
       },
       orderBy: { dueDate: "asc" },
       take: 10,
+    }),
+    prisma.dailyQuestLog.findUnique({
+      where: {
+        userId_dateKey: {
+          userId: "fauzan-primary",
+          dateKey,
+        },
+      },
+      select: { status: true },
     }),
   ]);
 
@@ -200,6 +211,26 @@ export default async function TodayHomePage() {
 
   const countdownTask = pickCountdownTask(countdownCandidates, now);
 
+  const dailyQuest = generateDailyQuest({
+    dateKey,
+    habits: activeHabits.map((h) => ({
+      id: h.id,
+      title: h.title,
+      allowQuestModifier: h.allowQuestModifier,
+      isActive: h.isActive,
+    })),
+    activeTasks: nearestTasks.map((t) => ({
+      id: t.id,
+      title: t.title,
+      dueDate: t.dueDate,
+      isPinned: t.isPinned,
+      isCompleted: t.isCompleted,
+    })),
+  });
+  const showDailyQuestBanner =
+    (!dailyQuestLog || dailyQuestLog.status === "ACTIVE") &&
+    dailyQuest.questType !== "NORMAL";
+
   const isBudgetTight =
     hasFinanceBasis &&
     expenseLimitPct > 0 &&
@@ -254,6 +285,28 @@ export default async function TodayHomePage() {
       />
 
       {/* 2a. Widget Countdown Tipis (hanya muncul bila ada Ulangan/Tugas Disematkan mendatang) */}
+      {showDailyQuestBanner && (
+        <Link
+          href="/habit"
+          className="min-h-[44px] rounded-2xl border border-primary/20 bg-card hover:bg-surface-container-low px-4 py-2.5 flex items-center justify-between gap-2.5 transition-colors shadow-xs"
+        >
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <Sparkles className="h-4 w-4 text-primary shrink-0" />
+            <span className="text-xs font-semibold text-ink truncate">
+              {dailyQuest.title}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {dailyQuest.bonusXp > 0 && (
+              <span className="text-[11px] font-bold text-primary tabular-nums whitespace-nowrap">
+                +{dailyQuest.bonusXp} XP
+              </span>
+            )}
+            <ChevronRight className="h-4 w-4 text-ink-muted shrink-0" />
+          </div>
+        </Link>
+      )}
+
       {countdownTask && (
         <Link
           href="/tugas"

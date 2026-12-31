@@ -82,9 +82,10 @@ model UserProfile {
   telegramChatId   String?
   telegramEnabled  Boolean  @default(false)
   pushEnabled      Boolean  @default(true)
-  themePreference  String   @default("system") // "light" | "dark" | "system"
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  themePreference  String          @default("system") // "light" | "dark" | "system"
+  dailyQuestLogs   DailyQuestLog[]
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
 }
 
 model PushSubscription {
@@ -187,8 +188,9 @@ model Habit {
   habitType   HabitType      @default(BOOLEAN)
   targetCount Int            @default(1)
   unitLabel   String?        // Contoh: "gelas", "menit"
-  timeOfDay   HabitTimeOfDay @default(ANYTIME)
-  isActive    Boolean        @default(true)
+  timeOfDay          HabitTimeOfDay @default(ANYTIME)
+  allowQuestModifier Boolean        @default(true)
+  isActive           Boolean        @default(true)
   sortOrder   Int            @default(0)
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
@@ -314,4 +316,22 @@ model NotificationHistory {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+model DailyQuestLog {
+  id            String      @id @default(cuid())
+  userId        String      @default("fauzan-primary")
+  user          UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dateKey       String      // Format WIB "YYYY-MM-DD"
+  questType     String      // "HABIT_BOOST" | "TASK_FOCUS" | "NORMAL" | "BONUS_DOUBLE_XP" | "RELAX_PASS"
+  questKey      String
+  targetHabitId String?
+  targetTaskId  String?
+  bonusXp       Int         @default(0)
+  status        String      @default("ACTIVE") // "ACTIVE" | "COMPLETED" | "DISMISSED"
+  completedAt   DateTime?
+  createdAt     DateTime    @default(now())
+
+  @@unique([userId, dateKey])
+  @@index([dateKey])
 }

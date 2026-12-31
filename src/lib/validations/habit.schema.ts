@@ -8,6 +8,7 @@ export const upsertHabitSchema = z.object({
   targetCount: z.number().int().min(1).max(100).default(1),
   unitLabel: z.string().trim().max(20).optional().nullable(),
   timeOfDay: z.enum(["ANYTIME", "MORNING", "EVENING"]).default("ANYTIME"),
+  allowQuestModifier: z.boolean().default(true),
 });
 
 export const stepHabitSchema = z.object({
@@ -26,6 +27,15 @@ export const completeFocusSchema = z.object({
   startedAt: z.string().datetime(),
 });
 
+export const dailyQuestActionSchema = z.object({
+  dateKey: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal harus YYYY-MM-DD")
+    .optional(),
+  selectedHabitId: z.string().cuid().optional().nullable(),
+});
+
 export type UpsertHabitInput = z.infer<typeof upsertHabitSchema>;
 export type StepHabitInput = z.infer<typeof stepHabitSchema>;
 export type CompleteFocusInput = z.infer<typeof completeFocusSchema>;
+export type DailyQuestActionInput = z.infer<typeof dailyQuestActionSchema>;

@@ -108,4 +108,28 @@ describe("calculateHabitMetrics", () => {
     );
     expect(day30.monthlyTreeProgressPct).toBe(100);
   });
+
+  it("handles counter habits (0/5, 3/5, 5/5) and legacy completed logs with count 0", () => {
+    const nowDate = new Date("2026-12-03T05:00:00Z");
+    const habits = [
+      { id: "counter-h", createdAt: new Date("2026-12-01T01:00:00Z"), targetCount: 5 },
+      { id: "legacy-h", createdAt: new Date("2026-12-01T01:00:00Z"), targetCount: 1 },
+    ];
+    const logs = [
+      // 0/5 on Dec 1 -> incomplete
+      { habitId: "counter-h", dateKey: "2026-12-01", isCompleted: false, currentCount: 0, xpAwarded: 0 },
+      // 3/5 on Dec 2 -> partial, incomplete
+      { habitId: "counter-h", dateKey: "2026-12-02", isCompleted: false, currentCount: 3, xpAwarded: 0 },
+      // 5/5 on Dec 3 -> completed even if flag was false
+      { habitId: "counter-h", dateKey: "2026-12-03", isCompleted: false, currentCount: 5, xpAwarded: 10 },
+      // Legacy boolean log: isCompleted true with currentCount 0 -> still counted complete
+      { habitId: "legacy-h", dateKey: "2026-12-01", isCompleted: true, currentCount: 0, xpAwarded: 10 },
+    ];
+
+    const summary = calculateHabitMetrics(habits, logs, "2026-12-03", nowDate);
+    // 2 completed out of 6 active habit-days (3 days x 2 habits) = 33%
+    expect(summary.monthlyConsistencyPct).toBe(33);
+    expect(summary.completedTodayCount).toBe(1);
+    expect(Number.isNaN(summary.monthlyTreeProgressPct)).toBe(false);
+  });
 });

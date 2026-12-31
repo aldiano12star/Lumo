@@ -2,6 +2,8 @@ import { prisma } from "@/lib/prisma";
 import { formatIndonesianMonthLabel, getWibDateKey } from "@/lib/date-wib";
 import { getWibCurrentWeekDates } from "@/lib/academic-helpers";
 import { calculateHabitMetrics } from "@/lib/habit-metrics";
+import { generateDailyQuest } from "@/lib/daily-quest";
+import type { DailyQuestStatusValue } from "@/components/habits/DailyQuestCard";
 import { HabitConsistencyHeader } from "@/components/habits/HabitConsistencyHeader";
 import {
   HabitListClient,
@@ -86,7 +88,7 @@ export default async function HabitPage() {
   const queryStartKey =
     weekStartKey < monthStartKey ? weekStartKey : monthStartKey;
 
-  const [habits, logs, incompleteTasks] = await Promise.all([
+  const [habits, logs, incompleteTasks, questLog] = await Promise.all([
     prisma.habit.findMany({
       where: { isActive: true },
       orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
@@ -107,11 +109,39 @@ export default async function HabitPage() {
     }),
     prisma.task.findMany({
       where: { isCompleted: false },
-      orderBy: { dueDate: "asc" },
+      orderBy: [{ isPinned: "desc" }, { dueDate: "asc" }],
       take: 20,
-      select: { id: true, title: true },
+      select: { id: true, title: true, dueDate: true, isPinned: true },
+    }),
+    prisma.dailyQuestLog.findUnique({
+      where: {
+        userId_dateKey: {
+          userId: "fauzan-primary",
+          dateKey: todayWibKey,
+        },
+      },
+      select: {
+        status: true,
+        bonusXp: true,
+      },
     }),
   ]);
+
+  const dailyQuest = generateDailyQuest({
+    dateKey: todayWibKey,
+    habits: habits.map((h) => ({
+      id: h.id,
+      title: h.title,
+      allowQuestModifier: h.allowQuestModifier,
+      isActive: h.isActive,
+    })),
+    activeTasks: incompleteTasks,
+  });
+
+  const dailyQuestStatus: DailyQuestStatusValue =
+    questLog?.status === "COMPLETED" || questLog?.status === "DISMISSED"
+      ? questLog.status
+      : "ACTIVE";
 
   const metrics = calculateHabitMetrics(habits, logs, todayWibKey, now);
 
@@ -143,6 +173,7 @@ export default async function HabitPage() {
       targetCount: h.targetCount,
       unitLabel: h.unitLabel,
       timeOfDay: h.timeOfDay,
+      allowQuestModifier: h.allowQuestModifier,
       currentCount: todayLog?.currentCount ?? 0,
       isCompleted: todayLog?.isCompleted ?? false,
       weekPoints: metrics.habitWeekMap[h.id] ?? [],
@@ -177,8 +208,11 @@ export default async function HabitPage() {
         treeTargetGoalCount={metrics.treeTargetGoalCount}
         monthLabel={monthLabel}
         heatmapDays={heatmapDays}
-        tasksForFocus={incompleteTasks}
+        tasksForFocus={incompleteTasks.map(({ id, title }) => ({ id, title }))}
         todayDateKey={todayWibKey}
+        dailyQuest={dailyQuest}
+        dailyQuestStatus={dailyQuestStatus}
+        dailyQuestBonusXp={questLog?.bonusXp}
       />
     </div>
   );

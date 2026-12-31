@@ -4,11 +4,14 @@ import { revalidatePath } from "next/cache";
 import { requireOwnerSession } from "@/lib/auth";
 import { getWibDateKey } from "@/lib/date-wib";
 import { prisma } from "@/lib/prisma";
+import { generateDailyQuest } from "@/lib/daily-quest";
 import {
   completeFocusSchema,
+  dailyQuestActionSchema,
   stepHabitSchema,
   upsertHabitSchema,
   type CompleteFocusInput,
+  type DailyQuestActionInput,
   type StepHabitInput,
   type UpsertHabitInput,
 } from "@/lib/validations/habit.schema";
@@ -33,8 +36,15 @@ export async function createHabitAction(
       };
     }
 
-    const { title, description, habitType, targetCount, unitLabel, timeOfDay } =
-      parsed.data;
+    const {
+      title,
+      description,
+      habitType,
+      targetCount,
+      unitLabel,
+      timeOfDay,
+      allowQuestModifier,
+    } = parsed.data;
 
     const created = await prisma.habit.create({
       data: {
@@ -44,6 +54,7 @@ export async function createHabitAction(
         targetCount: habitType === "BOOLEAN" ? 1 : targetCount,
         unitLabel: habitType === "BOOLEAN" ? null : unitLabel?.trim() || null,
         timeOfDay,
+        allowQuestModifier,
       },
       select: { id: true },
     });
@@ -86,6 +97,7 @@ export async function updateHabitAction(
       targetCount,
       unitLabel,
       timeOfDay,
+      allowQuestModifier,
     } = parsed.data;
 
     await prisma.habit.update({
@@ -97,6 +109,7 @@ export async function updateHabitAction(
         targetCount: habitType === "BOOLEAN" ? 1 : targetCount,
         unitLabel: habitType === "BOOLEAN" ? null : unitLabel?.trim() || null,
         timeOfDay,
+        allowQuestModifier,
       },
     });
 
@@ -140,7 +153,14 @@ export async function deleteHabitAction(id: string): Promise<ActionResponse> {
 
 export async function stepHabitLogAction(
   input: StepHabitInput
-): Promise<ActionResponse<{ isCompleted: boolean; currentCount: number }>> {
+): Promise<
+  ActionResponse<{
+    isCompleted: boolean;
+    currentCount: number;
+    xpDelta: number;
+    leveledUp: boolean;
+  }>
+> {
   try {
     await requireOwnerSession();
 
@@ -179,7 +199,7 @@ export async function stepHabitLogAction(
       if (action === "TOGGLE") {
         nextCount = prevCompleted ? 0 : habit.targetCount;
       } else if (action === "INCREMENT") {
-        nextCount = prevCount + 1;
+        nextCount = Math.min(habit.targetCount, prevCount + 1);
       } else if (action === "DECREMENT") {
         nextCount = Math.max(0, prevCount - 1);
       }
@@ -215,13 +235,19 @@ export async function stepHabitLogAction(
         },
       });
 
-      await adjustUserXpInTx(tx, xpDelta);
+      const xpRes = await adjustUserXpInTx(tx, xpDelta);
 
-      return { isCompleted: nextCompleted, currentCount: nextCount };
+      return {
+        isCompleted: nextCompleted,
+        currentCount: nextCount,
+        xpDelta,
+        leveledUp: xpRes?.leveledUp ?? false,
+      };
     });
 
     revalidatePath("/");
     revalidatePath("/habit");
+    revalidatePath("/rapor");
 
     return {
       success: true,
@@ -329,6 +355,237 @@ export async function completeFocusSessionAction(
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Gagal menyimpan sesi fokus.";
+    return { success: false, message };
+  }
+}
+
+export async function completeDailyQuestAction(
+  input: DailyQuestActionInput = {}
+): Promise<ActionResponse<{ bonusXp: number; leveledUp: boolean }>> {
+  try {
+    await requireOwnerSession();
+
+    const parsed = dailyQuestActionSchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        success: false,
+        message: "Permintaan event harian tidak valid.",
+      };
+    }
+
+    const dateKey = parsed.data.dateKey ?? getWibDateKey();
+    const userId = "fauzan-primary";
+
+    const result = await prisma.$transaction(async (tx) => {
+      const existing = await tx.dailyQuestLog.findUnique({
+        where: { userId_dateKey: { userId, dateKey } },
+      });
+
+      if (existing?.status === "COMPLETED") {
+        throw new Error("Event hari ini sudah diklaim sebelumnya.");
+      }
+
+      const [habits, activeTasks] = await Promise.all([
+        tx.habit.findMany({
+          where: { isActive: true },
+          orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+          select: {
+            id: true,
+            title: true,
+            allowQuestModifier: true,
+            isActive: true,
+          },
+        }),
+        tx.task.findMany({
+          where: { isCompleted: false },
+          orderBy: [{ isPinned: "desc" }, { dueDate: "asc" }],
+          take: 20,
+          select: {
+            id: true,
+            title: true,
+            dueDate: true,
+            isPinned: true,
+            isCompleted: true,
+          },
+        }),
+      ]);
+
+      // Zero-trust: always compute quest definition & bonusXp on the server
+      const quest = generateDailyQuest({ dateKey, habits, activeTasks });
+
+      if (quest.questType === "NORMAL") {
+        throw new Error("Hari ini adalah Hari Normal tanpa bonus klaim.");
+      }
+
+      let chosenHabitId = quest.targetHabitId;
+      if (quest.questType === "RELAX_PASS") {
+        const requestedId = parsed.data.selectedHabitId;
+        if (requestedId) {
+          const matched = habits.find((h) => h.id === requestedId);
+          if (!matched || !matched.allowQuestModifier) {
+            throw new Error(
+              "Habit ini dilindungi dari Hari Santai. Pilih habit fleksibel lain."
+            );
+          }
+          chosenHabitId = matched.id;
+
+          // Mark flexible habit as shielded today without deducting consistency
+          await tx.habitLog.upsert({
+            where: {
+              habitId_dateKey: { habitId: matched.id, dateKey },
+            },
+            update: {
+              shieldUsed: true,
+            },
+            create: {
+              habitId: matched.id,
+              dateKey,
+              currentCount: 0,
+              isCompleted: false,
+              xpAwarded: 0,
+              shieldUsed: true,
+            },
+          });
+        }
+      }
+
+      if (quest.questType === "BONUS_DOUBLE_XP") {
+        const completedToday = await tx.habitLog.count({
+          where: { dateKey, isCompleted: true },
+        });
+        if (completedToday === 0) {
+          throw new Error(
+            "Selesaikan minimal 1 habit inti hari ini dulu untuk mengklaim Bonus Cahaya."
+          );
+        }
+      }
+
+      await tx.dailyQuestLog.upsert({
+        where: { userId_dateKey: { userId, dateKey } },
+        update: {
+          questType: quest.questType,
+          questKey: quest.questKey,
+          targetHabitId: chosenHabitId,
+          targetTaskId: quest.targetTaskId,
+          bonusXp: quest.bonusXp,
+          status: "COMPLETED",
+          completedAt: new Date(),
+        },
+        create: {
+          userId,
+          dateKey,
+          questType: quest.questType,
+          questKey: quest.questKey,
+          targetHabitId: chosenHabitId,
+          targetTaskId: quest.targetTaskId,
+          bonusXp: quest.bonusXp,
+          status: "COMPLETED",
+          completedAt: new Date(),
+        },
+      });
+
+      const xpRes = await adjustUserXpInTx(tx, quest.bonusXp);
+
+      return {
+        bonusXp: quest.bonusXp,
+        leveledUp: xpRes?.leveledUp ?? false,
+      };
+    });
+
+    revalidatePath("/");
+    revalidatePath("/habit");
+
+    return {
+      success: true,
+      message: `Event hari ini tuntas! +${result.bonusXp} XP untuk Lumo.`,
+      data: result,
+    };
+  } catch (error) {
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Gagal menyelesaikan event hari ini.";
+    return { success: false, message };
+  }
+}
+
+export async function dismissDailyQuestAction(
+  input: DailyQuestActionInput = {}
+): Promise<ActionResponse> {
+  try {
+    await requireOwnerSession();
+
+    const parsed = dailyQuestActionSchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        success: false,
+        message: "Permintaan event harian tidak valid.",
+      };
+    }
+
+    const dateKey = parsed.data.dateKey ?? getWibDateKey();
+    const userId = "fauzan-primary";
+
+    await prisma.$transaction(async (tx) => {
+      const existing = await tx.dailyQuestLog.findUnique({
+        where: { userId_dateKey: { userId, dateKey } },
+        select: { status: true },
+      });
+      if (existing?.status === "COMPLETED") return;
+
+      const [habits, activeTasks] = await Promise.all([
+        tx.habit.findMany({
+          where: { isActive: true },
+          select: {
+            id: true,
+            title: true,
+            allowQuestModifier: true,
+            isActive: true,
+          },
+        }),
+        tx.task.findMany({
+          where: { isCompleted: false },
+          take: 20,
+          select: {
+            id: true,
+            title: true,
+            dueDate: true,
+            isPinned: true,
+            isCompleted: true,
+          },
+        }),
+      ]);
+
+      const quest = generateDailyQuest({ dateKey, habits, activeTasks });
+
+      await tx.dailyQuestLog.upsert({
+        where: { userId_dateKey: { userId, dateKey } },
+        update: {
+          status: "DISMISSED",
+        },
+        create: {
+          userId,
+          dateKey,
+          questType: quest.questType,
+          questKey: quest.questKey,
+          targetHabitId: quest.targetHabitId,
+          targetTaskId: quest.targetTaskId,
+          bonusXp: 0,
+          status: "DISMISSED",
+        },
+      });
+    });
+
+    revalidatePath("/");
+    revalidatePath("/habit");
+
+    return {
+      success: true,
+      message: "Event dilewati hari ini — fokus di ritme utamamu saja.",
+    };
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Gagal melewati event hari ini.";
     return { success: false, message };
   }
 }

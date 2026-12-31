@@ -6,12 +6,14 @@ export type HabitDayStatus = "COMPLETED" | "SHIELDED" | "MISSED" | "UPCOMING";
 export interface HabitForMetrics {
   id: string;
   createdAt: Date;
+  targetCount?: number;
 }
 
 export interface HabitLogForMetrics {
   habitId: string;
   dateKey: string;
   isCompleted: boolean;
+  currentCount?: number;
   xpAwarded: number;
 }
 
@@ -66,11 +68,21 @@ export function calculateHabitMetrics(
   todayWibKey: string,
   nowDate: Date = new Date()
 ): HabitMetricsSummary {
+  const habitTargetMap = new Map<string, number>();
+  for (const habit of habits) {
+    habitTargetMap.set(habit.id, Math.max(1, habit.targetCount ?? 1));
+  }
+
   const completedSet = new Set<string>();
   let xpEarnedToday = 0;
 
   for (const log of logs) {
-    if (log.isCompleted) {
+    const target = habitTargetMap.get(log.habitId) ?? 1;
+    const countReached =
+      typeof log.currentCount === "number" &&
+      target > 1 &&
+      log.currentCount >= target;
+    if (log.isCompleted || countReached) {
       completedSet.add(`${log.habitId}::${log.dateKey}`);
     }
     if (log.dateKey === todayWibKey) {

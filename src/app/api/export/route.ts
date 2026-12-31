@@ -59,6 +59,7 @@ export async function GET(req: Request) {
         wallets,
         transactions,
         weeklyReports,
+        dailyQuestLogs,
       ] = await Promise.all([
         prisma.userProfile.findUnique({
           where: { id: "fauzan-primary" },
@@ -83,6 +84,7 @@ export async function GET(req: Request) {
         prisma.wallet.findMany({ orderBy: { type: "asc" } }),
         prisma.financeTransaction.findMany({ orderBy: { occurredAt: "desc" } }),
         prisma.weeklyReport.findMany({ orderBy: { weekKey: "desc" } }),
+        prisma.dailyQuestLog.findMany({ orderBy: { dateKey: "desc" } }),
       ]);
 
       const payload = {
@@ -101,6 +103,7 @@ export async function GET(req: Request) {
           wallets,
           transactions,
           weeklyReports,
+          dailyQuestLogs,
         },
       };
 

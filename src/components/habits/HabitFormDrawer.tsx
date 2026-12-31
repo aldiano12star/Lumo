@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Minus, Plus } from "lucide-react";
 import { CenterModal } from "@/components/ui/CenterModal";
 import {
   createHabitAction,
@@ -19,6 +20,7 @@ export interface EditableHabitItem {
   targetCount: number;
   unitLabel: string | null;
   timeOfDay: HabitTimeOfDayValue;
+  allowQuestModifier: boolean;
 }
 
 interface HabitFormDrawerProps {
@@ -42,13 +44,16 @@ export function HabitFormDrawer({
     editingHabit?.habitType ?? "BOOLEAN"
   );
   const [targetCount, setTargetCount] = useState(
-    String(editingHabit?.targetCount ?? 6)
+    Math.max(2, editingHabit?.targetCount && editingHabit.targetCount > 1 ? editingHabit.targetCount : 5)
   );
   const [unitLabel, setUnitLabel] = useState(
-    editingHabit?.unitLabel ?? "gelas"
+    editingHabit?.unitLabel ?? "kali"
   );
   const [timeOfDay, setTimeOfDay] = useState<HabitTimeOfDayValue>(
     editingHabit?.timeOfDay ?? "ANYTIME"
+  );
+  const [allowQuestModifier, setAllowQuestModifier] = useState(
+    editingHabit?.allowQuestModifier ?? true
   );
 
   if (!isOpen) return null;
@@ -61,7 +66,7 @@ export function HabitFormDrawer({
     }
 
     const parsedTarget =
-      habitType === "BOOLEAN" ? 1 : Math.max(1, Number(targetCount) || 1);
+      habitType === "BOOLEAN" ? 1 : Math.min(20, Math.max(2, targetCount));
 
     startTransition(async () => {
       const payload = {
@@ -72,6 +77,7 @@ export function HabitFormDrawer({
         targetCount: parsedTarget,
         unitLabel: habitType === "COUNTER" ? unitLabel.trim() || null : null,
         timeOfDay,
+        allowQuestModifier,
       };
 
       const res = editingHabit
@@ -105,7 +111,6 @@ export function HabitFormDrawer({
       }
     >
       <form id="habit-form-modal" onSubmit={handleSubmit} className="space-y-3.5">
-
         <div className="space-y-1">
           <label className="text-xs font-medium text-ink-secondary">
             Nama Kebiasaan
@@ -116,14 +121,14 @@ export function HabitFormDrawer({
             maxLength={80}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Contoh: Minum Air / Belajar 30 Menit"
+            placeholder="Contoh: Salat 5 Waktu / Minum Air"
             className="w-full min-h-[44px] rounded-2xl border border-edge bg-surface-container-low px-3.5 text-sm text-ink"
           />
         </div>
 
-        {/* Habit Type */}
+        {/* Format: Centang vs Hitung (+1) */}
         <div className="space-y-1.5">
-          <p className="text-xs font-medium text-ink-secondary">Tipe Pelacakan</p>
+          <p className="text-xs font-medium text-ink-secondary">Format</p>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -134,7 +139,7 @@ export function HabitFormDrawer({
                   : "border-edge bg-surface-container-low text-ink-secondary"
               }`}
             >
-              Checklist Ya/Tidak
+              Centang
             </button>
             <button
               type="button"
@@ -145,7 +150,7 @@ export function HabitFormDrawer({
                   : "border-edge bg-surface-container-low text-ink-secondary"
               }`}
             >
-              Target Angka
+              Hitung (+1)
             </button>
           </div>
         </div>
@@ -153,20 +158,35 @@ export function HabitFormDrawer({
         {habitType === "COUNTER" && (
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">
-              <label className="text-xs font-medium text-ink-secondary">
-                Target Harian
+              <label className="text-xs font-medium text-ink-secondary block">
+                Target Harian (2–20)
               </label>
-              <input
-                type="number"
-                min={1}
-                max={100}
-                value={targetCount}
-                onChange={(e) => setTargetCount(e.target.value)}
-                className="w-full min-h-[44px] rounded-2xl border border-edge bg-surface-container-low px-3.5 text-sm text-ink tabular-nums"
-              />
+              <div className="flex items-center rounded-2xl border border-edge bg-surface-container-low overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setTargetCount((c) => Math.max(2, c - 1))}
+                  disabled={targetCount <= 2}
+                  aria-label="Kurangi target harian"
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center text-ink-secondary hover:text-ink disabled:opacity-40 cursor-pointer"
+                >
+                  <Minus className="h-4 w-4" />
+                </button>
+                <span className="flex-1 text-center text-sm font-bold text-ink tabular-nums">
+                  {targetCount}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setTargetCount((c) => Math.min(20, c + 1))}
+                  disabled={targetCount >= 20}
+                  aria-label="Tambah target harian"
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center text-primary disabled:opacity-40 cursor-pointer"
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
+              </div>
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-ink-secondary">
+              <label className="text-xs font-medium text-ink-secondary block">
                 Satuan (opsional)
               </label>
               <input
@@ -174,7 +194,7 @@ export function HabitFormDrawer({
                 maxLength={20}
                 value={unitLabel}
                 onChange={(e) => setUnitLabel(e.target.value)}
-                placeholder="gelas / menit"
+                placeholder="kali / halaman / soal"
                 className="w-full min-h-[44px] rounded-2xl border border-edge bg-surface-container-low px-3.5 text-sm text-ink"
               />
             </div>
@@ -183,7 +203,9 @@ export function HabitFormDrawer({
 
         {/* Time of Day */}
         <div className="space-y-1.5">
-          <p className="text-xs font-medium text-ink-secondary">Waktu Rutinitas</p>
+          <p className="text-xs font-medium text-ink-secondary">
+            Waktu Rutinitas
+          </p>
           <div className="grid grid-cols-3 gap-1.5">
             {(
               [
@@ -208,6 +230,38 @@ export function HabitFormDrawer({
           </div>
         </div>
 
+        {/* Allow Quest Modifier Switch */}
+        <div className="rounded-2xl border border-edge bg-surface-container-low px-3.5 py-3 flex items-center justify-between gap-3">
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <p className="text-xs font-semibold text-ink">
+              Ikut Event Harian
+            </p>
+            <p className="text-[11px] text-ink-muted leading-snug">
+              Matikan untuk habit wajib/pribadi agar tidak diubah tantangannya.
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={allowQuestModifier}
+            aria-label="Ikut Event Harian"
+            onClick={() => setAllowQuestModifier((v) => !v)}
+            className={`relative min-h-[44px] min-w-[44px] flex items-center justify-center shrink-0 cursor-pointer`}
+          >
+            <span
+              className={`block w-11 h-6 rounded-full transition-colors ${
+                allowQuestModifier ? "bg-primary" : "bg-edge"
+              }`}
+            >
+              <span
+                className={`block w-5 h-5 rounded-full bg-card shadow-xs transform transition-transform mt-0.5 ${
+                  allowQuestModifier ? "translate-x-5.5" : "translate-x-0.5"
+                }`}
+              />
+            </span>
+          </button>
+        </div>
+
         <input
           type="text"
           maxLength={200}
@@ -216,7 +270,6 @@ export function HabitFormDrawer({
           placeholder="Catatan singkat (opsional)"
           className="w-full min-h-[44px] rounded-2xl border border-edge bg-surface-container-low px-3.5 text-sm text-ink"
         />
-
       </form>
     </CenterModal>
   );
