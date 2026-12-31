@@ -214,20 +214,23 @@ export function LumoCompanionCard({
         </button>
       </div>
 
-      {/* Redesigned Clean Level / XP Bar + Mode Fokus */}
-      <div className="flex items-center justify-between gap-3 pt-0.5">
+      {/* Redesigned Clean Full-Width Level / XP Bar + Mode Fokus below */}
+      <div className="space-y-2.5 pt-0.5">
         <button
           type="button"
           onClick={() => setXpModalOpen(true)}
           aria-label="Lihat info level dan XP"
-          className="min-w-0 flex-1 min-h-[44px] flex flex-col justify-center gap-1.5 text-left rounded-xl hover:bg-surface-container-low/70 px-1.5 -mx-1.5 transition-colors cursor-pointer"
+          className="w-full min-h-[44px] flex flex-col justify-center gap-1.5 text-left rounded-xl hover:bg-surface-container-low/70 px-1.5 -mx-1.5 transition-colors cursor-pointer"
         >
-          <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
+          <div className="w-full flex items-center justify-between gap-2 text-xs tabular-nums">
             <span className="flex items-center gap-1.5 min-w-0">
               <span className="px-2 py-0.5 rounded-full bg-surface-container text-[11px] font-bold text-ink whitespace-nowrap shrink-0">
                 Lv. {details.level}
               </span>
-              <span className="font-medium text-ink-secondary truncate">
+              <span className="text-ink-muted" aria-hidden="true">
+                ·
+              </span>
+              <span className="font-medium text-ink-secondary whitespace-nowrap">
                 {details.rank}
               </span>
             </span>
@@ -247,7 +250,7 @@ export function LumoCompanionCard({
         <button
           type="button"
           onClick={() => setFocusOpen(true)}
-          className="min-h-[44px] px-3.5 rounded-full border border-edge bg-surface-container-low hover:bg-surface-container text-ink text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer whitespace-nowrap"
+          className="w-full min-h-[44px] px-4 rounded-full border border-edge bg-surface-container-low hover:bg-surface-container text-ink text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
         >
           <Timer className="h-4 w-4 text-primary shrink-0" />
           <span>Mode Fokus</span>

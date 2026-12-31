@@ -261,6 +261,14 @@
   animation: lumoBubbleIn 160ms ease-out;
 }
 
+/* Remove harsh browser SVG focus ring on Recharts tap/click */
+.recharts-wrapper,
+.recharts-wrapper *,
+.recharts-surface,
+.recharts-surface:focus {
+  outline: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-page-enter,
   .animate-route-enter,

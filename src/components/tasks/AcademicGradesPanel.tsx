@@ -79,6 +79,31 @@ const SUBJECT_COLORS = [
   "#8C6D53",
 ] as const;
 
+const SHORT_MONTHS_ID = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "Mei",
+  "Jun",
+  "Jul",
+  "Agu",
+  "Sep",
+  "Okt",
+  "Nov",
+  "Des",
+];
+
+function formatShortMonthYear(dateKey: string, fallback: string): string {
+  const parts = dateKey.split("-");
+  if (parts.length !== 3) return fallback;
+  const yearShort = parts[0].slice(-2);
+  const monthIdx = Number(parts[1]) - 1;
+  const monthName = SHORT_MONTHS_ID[monthIdx];
+  if (!monthName || !yearShort) return fallback;
+  return `${monthName} '${yearShort}`;
+}
+
 export function AcademicGradesPanel({
   subjects,
   grades,
@@ -147,7 +172,7 @@ export function AcademicGradesPanel({
         existing.count += 1;
       } else {
         grouped.set(key, {
-          label: g.recordedAtLabel,
+          label: formatShortMonthYear(key, g.recordedAtLabel),
           sum: g.score,
           count: 1,
         });

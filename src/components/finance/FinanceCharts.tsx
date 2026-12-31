@@ -53,6 +53,9 @@ export function FinanceCharts({
     0
   );
   const topCategories = categoryBreakdown.slice(0, 6);
+  const activeCategoryItem = selectedCategory
+    ? topCategories.find((item) => item.category === selectedCategory) ?? null
+    : null;
 
   return (
     <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -72,7 +75,7 @@ export function FinanceCharts({
           />
         </div>
 
-        <div className="h-44 w-full">
+        <div className="h-44 w-full outline-none focus:outline-none [&_.recharts-surface]:outline-none [&_.recharts-wrapper]:outline-none">
           {weeklyTotal === 0 ? (
             <div className="h-full flex items-center justify-center rounded-2xl border border-dashed border-edge/80 bg-surface-container-low/40 px-4">
               <p className="text-xs text-ink-muted text-center">
@@ -93,7 +96,7 @@ export function FinanceCharts({
                 />
                 <YAxis hide domain={[0, "auto"]} />
                 <Tooltip
-                  cursor={{ fill: "var(--surface-container-low)", opacity: 0.6 }}
+                  cursor={{ fill: "rgba(224, 122, 95, 0.08)" }}
                   contentStyle={{
                     backgroundColor: "var(--card)",
                     borderColor: "var(--edge)",
@@ -101,6 +104,12 @@ export function FinanceCharts({
                     fontSize: "12px",
                     color: "var(--ink)",
                   }}
+                  labelStyle={{
+                    color: "var(--ink)",
+                    fontWeight: 600,
+                    marginBottom: "2px",
+                  }}
+                  itemStyle={{ color: "var(--ink)" }}
                   formatter={(value) => [
                     formatTooltipRupiah(value),
                     "Pengeluaran",
@@ -133,7 +142,7 @@ export function FinanceCharts({
         </div>
       </div>
 
-      {/* Category Donut Breakdown (tap legend to filter transaction list) */}
+      {/* Category Donut Breakdown (tap slice or legend to inspect & filter) */}
       <div className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-3.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -160,32 +169,19 @@ export function FinanceCharts({
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-[152px_1fr] gap-3 items-center">
-            {/* Donut Chart with centered total */}
-            <div className="relative h-40 w-full max-w-[168px] mx-auto">
+          <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-3 items-center">
+            {/* Donut Chart with dynamic center readout (no overlapping tooltip) */}
+            <div className="relative h-44 w-full max-w-[176px] mx-auto outline-none focus:outline-none [&_.recharts-surface]:outline-none [&_.recharts-wrapper]:outline-none">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "var(--card)",
-                      borderColor: "var(--edge)",
-                      borderRadius: "16px",
-                      fontSize: "12px",
-                      color: "var(--ink)",
-                    }}
-                    formatter={(value, name) => [
-                      formatTooltipRupiah(value),
-                      String(name ?? ""),
-                    ]}
-                  />
                   <Pie
                     data={topCategories}
                     dataKey="amount"
                     nameKey="category"
                     cx="50%"
                     cy="50%"
-                    innerRadius={44}
-                    outerRadius={66}
+                    innerRadius={48}
+                    outerRadius={70}
                     paddingAngle={2}
                     stroke="var(--card)"
                     strokeWidth={2}
@@ -217,13 +213,29 @@ export function FinanceCharts({
                 </PieChart>
               </ResponsiveContainer>
 
-              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-3">
-                <span className="text-[10px] font-medium text-ink-muted leading-none">
-                  Total
-                </span>
-                <span className="text-[11px] font-bold text-ink tabular-nums mt-1 leading-tight truncate max-w-full">
-                  {formatRupiah(monthlyCategoryTotal)}
-                </span>
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-5">
+                {activeCategoryItem ? (
+                  <>
+                    <span className="text-[10px] font-semibold text-primary leading-tight truncate max-w-full">
+                      {activeCategoryItem.category}
+                    </span>
+                    <span className="text-[11px] font-bold text-ink tabular-nums mt-0.5 leading-tight truncate max-w-full">
+                      {formatRupiah(activeCategoryItem.amount)}
+                    </span>
+                    <span className="text-[10px] font-medium text-ink-muted tabular-nums mt-0.5 leading-none">
+                      {activeCategoryItem.pct}%
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-[10px] font-medium text-ink-muted leading-none">
+                      Total
+                    </span>
+                    <span className="text-[11px] font-bold text-ink tabular-nums mt-1 leading-tight truncate max-w-full">
+                      {formatRupiah(monthlyCategoryTotal)}
+                    </span>
+                  </>
+                )}
               </div>
             </div>
 
