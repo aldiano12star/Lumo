@@ -100,12 +100,6 @@ function mapSpeechError(errorCode: string): string {
   }
 }
 
-const EXAMPLE_PROMPTS = [
-  "beli es teh 5rb tunai",
-  "PR kimia hal 52 sudah selesai",
-  "centang habit minum air",
-] as const;
-
 const WALLET_LABELS: Record<"CASH" | "EWALLET" | "SAVINGS", string> = {
   CASH: "Tunai",
   EWALLET: "E-Wallet",
@@ -449,7 +443,7 @@ export function QuickCaptureDrawer({
                 maxLength={1000}
                 value={rawText}
                 onChange={(e) => setRawText(e.target.value)}
-                placeholder='Contoh: "beli es teh 5rb tunai, PR kimia hal 52 sudah selesai, dan centang habit minum air"'
+                placeholder="Ucapkan atau ketik catatanmu di sini..."
                 className="w-full rounded-2xl border border-edge bg-surface-container-low px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary resize-none"
               />
               {interimText && (
@@ -457,24 +451,6 @@ export function QuickCaptureDrawer({
                   Mendengar: {interimText}…
                 </p>
               )}
-            </div>
-
-            {/* Compact Example Chips */}
-            <div className="flex flex-wrap gap-1.5">
-              {EXAMPLE_PROMPTS.map((chip) => (
-                <button
-                  key={chip}
-                  type="button"
-                  onClick={() =>
-                    setRawText((prev) =>
-                      prev.trim() ? `${prev.trim()}, ${chip}` : chip
-                    )
-                  }
-                  className="min-h-[44px] px-3 rounded-full border border-edge bg-surface-container-low hover:bg-surface-container text-[11px] font-medium text-ink-secondary cursor-pointer"
-                >
-                  + {chip}
-                </button>
-              ))}
             </div>
 
             <button

@@ -22,6 +22,7 @@ import type {
 interface FinanceChartsProps {
   dailyWeekExpenses: DailyExpenseBar[];
   categoryBreakdown: CategoryBreakdownItem[];
+  weekRangeLabel?: string;
   selectedCategory?: string | null;
   onSelectCategory?: (category: string | null) => void;
 }
@@ -43,6 +44,7 @@ function formatTooltipRupiah(value: unknown): string {
 export function FinanceCharts({
   dailyWeekExpenses,
   categoryBreakdown,
+  weekRangeLabel,
   selectedCategory = null,
   onSelectCategory,
 }: FinanceChartsProps) {
@@ -64,9 +66,16 @@ export function FinanceCharts({
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <BarChart3 className="h-5 w-5 text-primary shrink-0" />
-            <h2 className="text-sm font-bold text-ink truncate">
-              Pengeluaran Minggu Ini
-            </h2>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-sm font-bold text-ink truncate">
+                Pengeluaran Minggu Ini
+              </h2>
+              {weekRangeLabel && (
+                <p className="text-[11px] text-ink-muted tabular-nums truncate">
+                  {weekRangeLabel}
+                </p>
+              )}
+            </div>
           </div>
           <AnimatedNumber
             value={weeklyTotal}

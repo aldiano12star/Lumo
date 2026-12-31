@@ -61,7 +61,7 @@ export function Budget8020Card({ metrics }: Budget8020CardProps) {
         <div className="flex items-center gap-2 min-w-0 flex-1">
           <Scale className="h-5 w-5 text-primary shrink-0" />
           <h2 className="text-base font-bold text-ink truncate">
-            Aturan {expenseLimitPct}/{savingsTargetPct} Bulan Ini
+            Aturan {expenseLimitPct}/{savingsTargetPct}
           </h2>
         </div>
         <span className="text-xs font-medium text-ink-muted tabular-nums shrink-0">

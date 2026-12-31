@@ -51,4 +51,61 @@ describe("calculateHabitMetrics", () => {
     );
     expect(wedPoint?.status).toBe("MISSED");
   });
+
+  it("computes monthlyTreeProgressPct with 0 habits returning 0", () => {
+    const nowDate = new Date("2026-12-16T05:00:00Z");
+    const summary = calculateHabitMetrics([], [], "2026-12-16", nowDate);
+    expect(summary.monthlyConsistencyPct).toBe(0);
+    expect(summary.monthlyTreeProgressPct).toBe(0);
+    expect(summary.treeCompletedCount).toBe(0);
+    expect(summary.treeTargetGoalCount).toBe(0);
+  });
+
+  it("computes gradual full-month tree growth on day 1 vs 80% goal clamp", () => {
+    const habits = [
+      { id: "h1", createdAt: new Date("2026-12-01T01:00:00Z") },
+    ];
+
+    // Day 1 of 31-day month: 1 completed -> consistency 100%, tree 1 / (31*0.8=24.8) = 4%
+    const day1 = calculateHabitMetrics(
+      habits,
+      [{ habitId: "h1", dateKey: "2026-12-01", isCompleted: true, xpAwarded: 10 }],
+      "2026-12-01",
+      new Date("2026-12-01T05:00:00Z")
+    );
+    expect(day1.monthlyConsistencyPct).toBe(100);
+    expect(day1.monthlyTreeProgressPct).toBe(4);
+    expect(day1.treeCompletedCount).toBe(1);
+    expect(day1.treeTargetGoalCount).toBe(25);
+
+    // 25 completed out of 31 (>= 80% threshold 24.8) -> 100%
+    const logs25 = Array.from({ length: 25 }, (_, i) => ({
+      habitId: "h1",
+      dateKey: `2026-12-${String(i + 1).padStart(2, "0")}`,
+      isCompleted: true,
+      xpAwarded: 10,
+    }));
+    const day25 = calculateHabitMetrics(
+      habits,
+      logs25,
+      "2026-12-25",
+      new Date("2026-12-25T05:00:00Z")
+    );
+    expect(day25.monthlyTreeProgressPct).toBe(100);
+
+    // 30 completed out of 31 (> 80%) -> still clamped at 100%
+    const logs30 = Array.from({ length: 30 }, (_, i) => ({
+      habitId: "h1",
+      dateKey: `2026-12-${String(i + 1).padStart(2, "0")}`,
+      isCompleted: true,
+      xpAwarded: 10,
+    }));
+    const day30 = calculateHabitMetrics(
+      habits,
+      logs30,
+      "2026-12-30",
+      new Date("2026-12-30T05:00:00Z")
+    );
+    expect(day30.monthlyTreeProgressPct).toBe(100);
+  });
 });

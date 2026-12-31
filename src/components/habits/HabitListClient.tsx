@@ -57,6 +57,9 @@ export interface HabitCardItem {
 interface HabitListClientProps {
   habits: HabitCardItem[];
   monthlyConsistencyPct: number;
+  treeProgressPct: number;
+  treeCompletedCount: number;
+  treeTargetGoalCount: number;
   monthLabel: string;
   heatmapDays: HeatmapDayItem[];
   tasksForFocus: FocusOptionItem[];
@@ -71,6 +74,9 @@ type OptimisticStep = {
 function HabitListInner({
   habits,
   monthlyConsistencyPct,
+  treeProgressPct,
+  treeCompletedCount,
+  treeTargetGoalCount,
   monthLabel,
   heatmapDays,
   tasksForFocus,
@@ -415,6 +421,9 @@ function HabitListInner({
       {/* Taman Cahaya & Peta Bulan Ini (replaces flat weekly bars) */}
       <HabitGrowthGarden
         monthlyConsistencyPct={monthlyConsistencyPct}
+        treeProgressPct={treeProgressPct}
+        treeCompletedCount={treeCompletedCount}
+        treeTargetGoalCount={treeTargetGoalCount}
         monthLabel={monthLabel}
         heatmapDays={heatmapDays}
         waterPulseKey={waterPulseKey}

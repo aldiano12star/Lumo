@@ -114,7 +114,6 @@ export function SettingsClientView({
   const [themePref, setThemePref] = useState<"light" | "dark" | "system">(
     profile.themePreference
   );
-  const [kkmDefault, setKkmDefault] = useState(String(profile.kkmDefault));
   const [expenseLimitPct, setExpenseLimitPct] = useState(
     profile.expenseLimitPct
   );
@@ -141,7 +140,7 @@ export function SettingsClientView({
       setTheme(themePref);
       const res = await updateProfileSettingsAction({
         name: name.trim() || "Fauzan",
-        kkmDefault: Number(kkmDefault) || 75,
+        kkmDefault: profile.kkmDefault,
         expenseLimitPct,
         savingsTargetPct,
         telegramChatId: telegramChatId.trim() || null,
@@ -290,35 +289,18 @@ export function SettingsClientView({
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="space-y-1">
-            <label className="text-xs font-medium text-ink-secondary">
-              Nama Panggilan
-            </label>
-            <input
-              type="text"
-              required
-              maxLength={40}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full min-h-[44px] rounded-2xl border border-edge bg-surface-container-low px-3.5 text-sm text-ink"
-            />
-          </div>
-
-          <div className="space-y-1">
-            <label className="text-xs font-medium text-ink-secondary">
-              KKM Umum Sekolah
-            </label>
-            <input
-              type="number"
-              min={0}
-              max={100}
-              step="0.5"
-              value={kkmDefault}
-              onChange={(e) => setKkmDefault(e.target.value)}
-              className="w-full min-h-[44px] rounded-2xl border border-edge bg-surface-container-low px-3.5 text-sm text-ink tabular-nums"
-            />
-          </div>
+        <div className="space-y-1">
+          <label className="text-xs font-medium text-ink-secondary">
+            Nama Panggilan
+          </label>
+          <input
+            type="text"
+            required
+            maxLength={40}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="w-full min-h-[44px] rounded-2xl border border-edge bg-surface-container-low px-3.5 text-sm text-ink"
+          />
         </div>
 
         {/* Theme Preference */}
@@ -567,7 +549,7 @@ export function SettingsClientView({
                       className="h-2.5 w-2.5 rounded-full shrink-0"
                       style={{ backgroundColor: sub.colorTag }}
                     />
-                    <span className="text-xs font-semibold text-ink truncate">
+                    <span className="text-xs font-semibold text-ink leading-snug">
                       {sub.name}
                     </span>
                   </div>

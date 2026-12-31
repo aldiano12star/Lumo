@@ -128,6 +128,17 @@ export function getWibWeekRange(date: Date = new Date()): {
   return { start, end };
 }
 
+export function formatWibWeekRangeLabel(weekStart: Date, weekEnd: Date): string {
+  const fmt = new Intl.DateTimeFormat("id-ID", {
+    timeZone: WIB_TIMEZONE,
+    day: "numeric",
+    month: "short",
+  });
+  // weekEnd is exclusive (next Monday 00:00 WIB), so subtract 1ms to show Sunday
+  const sunday = new Date(weekEnd.getTime() - 1);
+  return `${fmt.format(weekStart)} – ${fmt.format(sunday)}`;
+}
+
 export function formatIndonesianDateTimeShort(date: Date): string {
   return new Intl.DateTimeFormat("id-ID", {
     timeZone: WIB_TIMEZONE,

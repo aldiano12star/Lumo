@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Alignment,
   Fit,
@@ -44,6 +44,7 @@ export default function GardenRiveCanvas({
 
   const clampedProgress = Math.max(0, Math.min(100, progress));
   const prevWaterKeyRef = useRef<number>(waterPulseKey);
+  const [isReady, setIsReady] = useState(false);
 
   const { rive, RiveComponent } = useRive({
     src: "/animations/lumo-garden.riv",
@@ -51,6 +52,10 @@ export default function GardenRiveCanvas({
     autoplay: true,
     shouldDisableRiveListeners: true,
     layout: GARDEN_LAYOUT,
+    onLoad: () => {
+      // Wait one paint frame after load so the transparent canvas never flashes black
+      requestAnimationFrame(() => setIsReady(true));
+    },
     onLoadError: () => {
       onError?.();
     },
@@ -68,7 +73,7 @@ export default function GardenRiveCanvas({
     WATER_TRIGGER_NAME
   );
 
-  // Sync monthly consistency % (0..100) into the 1D BlendState input
+  // Sync full-month 80%-scaled tree progress (0..100) into the 1D BlendState input
   useEffect(() => {
     if (!progressInput) return;
     progressInput.value = clampedProgress;
@@ -97,9 +102,13 @@ export default function GardenRiveCanvas({
     <div
       role="img"
       aria-label={ariaLabel}
-      className="w-full max-w-[300px] aspect-[5/3] mx-auto select-none pointer-events-none"
+      className="w-full max-w-[300px] aspect-[5/3] mx-auto bg-transparent select-none pointer-events-none"
     >
-      <RiveComponent className="w-full h-full" />
+      <RiveComponent
+        className={`w-full h-full bg-transparent transition-opacity duration-300 ${
+          isReady ? "opacity-100" : "opacity-0"
+        }`}
+      />
     </div>
   );
 }

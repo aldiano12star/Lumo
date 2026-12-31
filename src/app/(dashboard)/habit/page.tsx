@@ -172,6 +172,9 @@ export default async function HabitPage() {
       <HabitListClient
         habits={habitItems}
         monthlyConsistencyPct={metrics.monthlyConsistencyPct}
+        treeProgressPct={metrics.monthlyTreeProgressPct}
+        treeCompletedCount={metrics.treeCompletedCount}
+        treeTargetGoalCount={metrics.treeTargetGoalCount}
         monthLabel={monthLabel}
         heatmapDays={heatmapDays}
         tasksForFocus={incompleteTasks}

@@ -639,8 +639,8 @@ export function AcademicGradesPanel({
                     {g.title ||
                       `${g.subjectName} — ${CATEGORY_LABELS[g.category]}`}
                   </p>
-                  <div className="min-w-0 flex-1 flex flex-row items-center gap-1.5 whitespace-nowrap truncate text-xs text-ink-secondary">
-                    <span className="truncate">{g.subjectName}</span>
+                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-ink-secondary leading-snug">
+                    <span>{g.subjectName}</span>
                     <span aria-hidden="true">•</span>
                     <span className="shrink-0">
                       {CATEGORY_LABELS[g.category]}

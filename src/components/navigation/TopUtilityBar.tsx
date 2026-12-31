@@ -2,8 +2,9 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Bell, Settings, Sun, Moon, CheckCheck, X } from "lucide-react";
+import { Bell, Settings, Sun, Moon, CheckCheck } from "lucide-react";
 import { useTheme } from "@/components/theme/ThemeProvider";
+import { CenterModal } from "@/components/ui/CenterModal";
 import { markAllNotificationsReadAction } from "@/server/actions/notification.actions";
 
 export interface NotificationItem {
@@ -59,7 +60,7 @@ export function TopUtilityBar({
         {/* Bell Notification Button (Naked Icon) */}
         <button
           type="button"
-          onClick={() => setIsNotifOpen((prev) => !prev)}
+          onClick={() => setIsNotifOpen(true)}
           aria-label="Riwayat notifikasi"
           className="relative min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-ink-secondary hover:text-ink hover:bg-surface-container/60 transition-colors cursor-pointer"
         >
@@ -92,64 +93,59 @@ export function TopUtilityBar({
         </Link>
       </div>
 
-      {/* Notification Popover */}
-      {isNotifOpen && (
-        <div className="absolute right-0 top-14 z-50 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-edge bg-card p-4 shadow-lg space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-ink">Notifikasi Terbaru</h2>
-            <div className="flex items-center gap-1">
-              {unreadCount > 0 && (
-                <button
-                  type="button"
-                  onClick={handleMarkAllRead}
-                  disabled={isPending}
-                  className="min-h-[44px] px-2.5 rounded-xl text-xs font-medium text-primary hover:bg-surface-container-low flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                >
-                  <CheckCheck className="h-4 w-4" />
-                  <span>Tandai dibaca</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setIsNotifOpen(false)}
-                aria-label="Tutup notifikasi"
-                className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-ink-muted hover:text-ink cursor-pointer"
+      {/* Centered Notification Modal */}
+      <CenterModal
+        isOpen={isNotifOpen}
+        title="Notifikasi Terbaru"
+        onClose={() => setIsNotifOpen(false)}
+        closeLabel="Tutup notifikasi"
+        maxWidthClass="max-w-sm"
+        headerIcon={<Bell className="h-4.5 w-4.5 text-primary shrink-0" />}
+        footer={
+          unreadCount > 0 ? (
+            <button
+              type="button"
+              onClick={handleMarkAllRead}
+              disabled={isPending}
+              className="w-full min-h-[44px] px-4 rounded-full bg-surface-container hover:bg-surface-container-low text-xs font-semibold text-primary flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              <CheckCheck className="h-4 w-4 shrink-0" />
+              <span>Tandai semua dibaca</span>
+            </button>
+          ) : undefined
+        }
+      >
+        {notifications.length === 0 ? (
+          <p className="text-xs text-ink-muted py-6 text-center">
+            Belum ada riwayat notifikasi.
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {notifications.map((item) => (
+              <li
+                key={item.id}
+                className={`rounded-2xl border border-edge p-3 space-y-1 ${
+                  item.isRead
+                    ? "bg-surface-container-low/50"
+                    : "bg-surface-container-low"
+                }`}
               >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-
-          {notifications.length === 0 ? (
-            <p className="text-xs text-ink-muted py-4 text-center">
-              Belum ada riwayat notifikasi.
-            </p>
-          ) : (
-            <ul className="space-y-2 max-h-64 overflow-y-auto">
-              {notifications.map((item) => (
-                <li
-                  key={item.id}
-                  className={`rounded-xl border border-edge p-3 space-y-1 ${
-                    item.isRead ? "bg-surface-container-low/50" : "bg-surface-container-low"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-semibold text-ink truncate">
-                      {item.title}
-                    </p>
-                    {!item.isRead && (
-                      <span className="h-2 w-2 rounded-full bg-primary shrink-0" />
-                    )}
-                  </div>
-                  <p className="text-xs text-ink-secondary line-clamp-2">
-                    {item.body}
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-ink leading-snug min-w-0 flex-1">
+                    {item.title}
                   </p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+                  {!item.isRead && (
+                    <span className="h-2 w-2 rounded-full bg-primary shrink-0" />
+                  )}
+                </div>
+                <p className="text-xs text-ink-secondary leading-relaxed">
+                  {item.body}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CenterModal>
     </header>
   );
 }

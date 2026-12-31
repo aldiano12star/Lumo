@@ -36,6 +36,9 @@ export interface HeatmapDayItem {
  */
 export interface HabitGrowthGardenProps {
   monthlyConsistencyPct: number;
+  treeProgressPct?: number;
+  treeCompletedCount?: number;
+  treeTargetGoalCount?: number;
   monthLabel: string;
   heatmapDays: HeatmapDayItem[];
   waterPulseKey?: number;
@@ -53,7 +56,7 @@ function getGardenStage(pct: number): GardenStage {
 
 const STAGE_LABELS: Record<GardenStage, { title: string; hint: string }> = {
   0: {
-    title: "Benih Cahaya",
+    title: "Bibit Awal",
     hint: "Centang 1 habit untuk menumbuhkan tunas pertama.",
   },
   1: {
@@ -305,11 +308,15 @@ const WEEKDAY_HEADERS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"] as con
 
 export function HabitGrowthGarden({
   monthlyConsistencyPct,
+  treeProgressPct,
+  treeCompletedCount,
+  treeTargetGoalCount,
   monthLabel,
   heatmapDays,
   waterPulseKey = 0,
 }: HabitGrowthGardenProps) {
-  const stage = getGardenStage(monthlyConsistencyPct);
+  const effectiveTreeProgress = treeProgressPct ?? monthlyConsistencyPct;
+  const stage = getGardenStage(effectiveTreeProgress);
   const stageInfo = STAGE_LABELS[stage];
   const [riveFailed, setRiveFailed] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
@@ -355,7 +362,7 @@ export function HabitGrowthGarden({
           </div>
         </div>
         <span className="text-sm font-bold text-primary tabular-nums shrink-0">
-          {monthlyConsistencyPct}%
+          {effectiveTreeProgress}%
         </span>
       </div>
 
@@ -363,9 +370,9 @@ export function HabitGrowthGarden({
       <div className="rounded-2xl bg-surface-container-low/70 border border-edge/60 px-3 pt-2 pb-2.5 text-center space-y-1">
         {useRiveGarden ? (
           <GardenRiveCanvas
-            progress={monthlyConsistencyPct}
+            progress={effectiveTreeProgress}
             waterPulseKey={waterPulseKey}
-            ariaLabel={`Pohon cahaya tahap ${stageInfo.title} (${monthlyConsistencyPct}%)`}
+            ariaLabel={`Pohon cahaya tahap ${stageInfo.title} (${effectiveTreeProgress}%)`}
             onError={() => setRiveFailed(true)}
           />
         ) : (
@@ -374,6 +381,12 @@ export function HabitGrowthGarden({
         <p className="text-xs text-ink-secondary leading-snug">
           {stageInfo.hint}
         </p>
+        {treeTargetGoalCount !== undefined && treeTargetGoalCount > 0 && (
+          <p className="text-[11px] text-ink-muted tabular-nums">
+            Target pohon penuh: 80% bulan ini ({treeCompletedCount ?? 0}/
+            {treeTargetGoalCount} centang)
+          </p>
+        )}
       </div>
 
       {/* Mini Calendar Heatmap (Sen–Min WIB) */}

@@ -62,18 +62,11 @@ export function WalletCarousel({
                   : "border-edge bg-card"
               }`}
             >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0 flex-1">
-                  <WalletIcon type={wallet.type} />
-                  <span className="text-xs font-semibold text-ink-secondary truncate">
-                    {wallet.name}
-                  </span>
-                </div>
-                {isSavings && (
-                  <span className="rounded-full bg-success/15 text-success px-2 py-0.5 text-[10px] font-semibold shrink-0">
-                    Tabungan
-                  </span>
-                )}
+              <div className="flex items-center gap-2 min-w-0">
+                <WalletIcon type={wallet.type} />
+                <span className="text-xs font-semibold text-ink-secondary truncate">
+                  {isSavings ? "Tabungan" : wallet.name}
+                </span>
               </div>
 
               <p className="text-lg font-bold text-ink tabular-nums truncate">

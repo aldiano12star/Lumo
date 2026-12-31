@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { Sparkles, Timer } from "lucide-react";
+import { Timer } from "lucide-react";
 import { LumoAvatar } from "@/components/lumo/LumoAvatar";
 import type { FocusOptionItem } from "@/components/lumo/FocusTimerModal";
 import { CenterModal } from "@/components/ui/CenterModal";
@@ -159,21 +159,17 @@ export function LumoCompanionCard({
       <div className="flex items-center gap-3 sm:gap-4">
         <div className="relative flex flex-col items-center shrink-0">
           {sparkleKey > 0 && (
-            <div
+            <span
               key={sparkleKey}
               aria-hidden="true"
-              className="pointer-events-none absolute -top-1 inset-x-0 flex justify-center gap-2 z-10"
-            >
-              <Sparkles className="h-3.5 w-3.5 text-accent-amber motion-safe:animate-lumo-sparkle" />
-              <Sparkles
-                className="h-3 w-3 text-primary motion-safe:animate-lumo-sparkle"
-                style={{ animationDelay: "70ms" }}
-              />
-              <Sparkles
-                className="h-3 w-3 text-accent-amber motion-safe:animate-lumo-sparkle"
-                style={{ animationDelay: "140ms" }}
-              />
-            </div>
+              className="pointer-events-none absolute inset-0 rounded-full motion-safe:animate-ping opacity-20"
+              style={{
+                background:
+                  "radial-gradient(circle, rgba(240, 168, 72, 0.55) 0%, rgba(229, 130, 103, 0) 70%)",
+                animationIterationCount: 1,
+                animationDuration: "520ms",
+              }}
+            />
           )}
 
           <button

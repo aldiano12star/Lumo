@@ -42,6 +42,7 @@ interface FinanceClientShellProps {
   transactions: TransactionRowItem[];
   dailyWeekExpenses?: DailyExpenseBar[];
   categoryBreakdown?: CategoryBreakdownItem[];
+  weekRangeLabel?: string;
   children?: React.ReactNode;
 }
 
@@ -57,6 +58,7 @@ function FinanceClientInner({
   transactions,
   dailyWeekExpenses = [],
   categoryBreakdown = [],
+  weekRangeLabel,
   children,
 }: FinanceClientShellProps) {
   const searchParams = useSearchParams();
@@ -93,6 +95,7 @@ function FinanceClientInner({
       <FinanceCharts
         dailyWeekExpenses={dailyWeekExpenses}
         categoryBreakdown={categoryBreakdown}
+        weekRangeLabel={weekRangeLabel}
         selectedCategory={selectedCategory}
         onSelectCategory={setSelectedCategory}
       />

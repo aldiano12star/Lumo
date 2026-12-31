@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import {
   formatIndonesianDateTimeShort,
   formatIndonesianMonthLabel,
+  formatWibWeekRangeLabel,
   getWibMonthKey,
   getWibMonthRangeFromKey,
   getWibWeekRange,
@@ -45,6 +46,7 @@ export default async function KeuanganPage({
   const { start: monthStart, end: monthEnd } =
     getWibMonthRangeFromKey(selectedMonthKey);
   const { start: weekStart, end: weekEnd } = getWibWeekRange(now);
+  const weekRangeLabel = formatWibWeekRangeLabel(weekStart, weekEnd);
 
   const [profile, wallets, monthlyTxns, weeklyExpenseTxns] = await Promise.all([
     prisma.userProfile.findUnique({
@@ -103,7 +105,7 @@ export default async function KeuanganPage({
       <header className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink truncate">
-            Keuangan Multi-Kantong
+            Keuangan
           </h1>
           <p className="text-xs text-ink-muted truncate">
             Pantau Tunai, E-Wallet, Tabungan &amp; Aturan 80/20
@@ -150,6 +152,7 @@ export default async function KeuanganPage({
         transactions={serializedTxns}
         dailyWeekExpenses={metrics.dailyWeekExpenses}
         categoryBreakdown={metrics.categoryBreakdown}
+        weekRangeLabel={weekRangeLabel}
       >
         <Budget8020Card metrics={metrics} />
       </FinanceClientShell>

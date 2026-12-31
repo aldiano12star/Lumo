@@ -30,6 +30,9 @@ export interface WeeklyTrendBar {
 
 export interface HabitMetricsSummary {
   monthlyConsistencyPct: number;
+  monthlyTreeProgressPct: number;
+  treeCompletedCount: number;
+  treeTargetGoalCount: number;
   completedTodayCount: number;
   totalActiveHabits: number;
   xpEarnedToday: number;
@@ -76,9 +79,16 @@ export function calculateHabitMetrics(
   }
 
   const monthStartKey = `${todayWibKey.slice(0, 7)}-01`;
+  const [monthYear, monthNum] = todayWibKey.slice(0, 7).split("-").map(Number);
+  const daysInMonth = new Date(Date.UTC(monthYear, monthNum, 0)).getUTCDate();
+  const monthEndKey = `${todayWibKey.slice(0, 7)}-${String(daysInMonth).padStart(
+    2,
+    "0"
+  )}`;
   const monthDaysUpToToday = enumerateDateKeys(monthStartKey, todayWibKey);
 
   let totalTargetDays = 0;
+  let treeTargetFullMonth = 0;
   let totalCompletedMonth = 0;
   let completedTodayCount = 0;
 
@@ -96,6 +106,9 @@ export function calculateHabitMetrics(
     const activeDays = enumerateDateKeys(activeStartKey, todayWibKey);
     totalTargetDays += activeDays.length;
 
+    const fullMonthActiveDays = enumerateDateKeys(activeStartKey, monthEndKey);
+    treeTargetFullMonth += fullMonthActiveDays.length;
+
     for (const dayKey of activeDays) {
       if (completedSet.has(`${habit.id}::${dayKey}`)) {
         totalCompletedMonth += 1;
@@ -107,6 +120,14 @@ export function calculateHabitMetrics(
     totalTargetDays > 0
       ? Math.min(100, Math.round((totalCompletedMonth / totalTargetDays) * 100))
       : 0;
+
+  const treeThreshold = treeTargetFullMonth * 0.8;
+  const monthlyTreeProgressPct =
+    treeTargetFullMonth > 0
+      ? Math.min(100, Math.round((totalCompletedMonth / treeThreshold) * 100))
+      : 0;
+  const treeTargetGoalCount =
+    treeTargetFullMonth > 0 ? Math.ceil(treeThreshold) : 0;
 
   // Weekly Streak Shield (max 2 per week across missed days before today)
   const weekDays = getWibCurrentWeekDates(nowDate);
@@ -209,6 +230,9 @@ export function calculateHabitMetrics(
 
   return {
     monthlyConsistencyPct,
+    monthlyTreeProgressPct,
+    treeCompletedCount: totalCompletedMonth,
+    treeTargetGoalCount,
     completedTodayCount,
     totalActiveHabits: habits.length,
     xpEarnedToday,

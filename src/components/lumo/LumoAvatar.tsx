@@ -145,37 +145,21 @@ export function LumoAvatar({
           opacity="0.24"
         />
 
-        {/* Cheerful spinning sparkles */}
-        {(expression === "CHEER" || expression === "HAPPY") && (
-          <>
-            <m.path
-              d="M22 33 L24 26 L26 33 L33 35 L26 37 L24 44 L22 37 L15 35 Z"
-              fill="#F0A848"
-              animate={{ rotate: [0, 22, 0], scale: [0.9, 1.15, 0.9] }}
-              transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
-              style={{ transformOrigin: "24px 35px" }}
-            />
-            <m.path
-              d="M95 27 L96.8 22 L98.5 27 L103 28.8 L98.5 30.5 L96.8 35.5 L95 30.5 L90.5 28.8 Z"
-              fill="#F0A848"
-              animate={{ rotate: [0, -24, 0], scale: [1.1, 0.85, 1.1] }}
-              transition={{ duration: 2.1, repeat: Infinity, ease: "easeInOut" }}
-              style={{ transformOrigin: "96.8px 28.8px" }}
-            />
-          </>
-        )}
-
-        {/* Dizzy stars */}
-        {isDizzy && (
-          <m.g
-            animate={{ rotate: [0, 360] }}
-            transition={{ duration: 1.8, repeat: Infinity, ease: "linear" }}
-            style={{ transformOrigin: "60px 26px" }}
-          >
-            <circle cx="32" cy="24" r="3" fill="#F0A848" />
-            <circle cx="88" cy="24" r="3.5" fill="#E58267" />
-            <circle cx="60" cy="12" r="2.4" fill="#F0A848" />
-          </m.g>
+        {/* Soft radial burst glow on tap (CSS-free of rigid SVG stars) */}
+        {tapAnimationKey > 0 && (
+          <m.circle
+            key={`glow-burst-${tapAnimationKey}`}
+            cx="60"
+            cy="58"
+            r="46"
+            fill="none"
+            stroke="#F0A848"
+            strokeWidth="3"
+            initial={{ scale: 0.72, opacity: 0.55 }}
+            animate={{ scale: 1.18, opacity: 0 }}
+            transition={{ duration: 0.55, ease: "easeOut" }}
+            style={{ transformOrigin: "60px 58px" }}
+          />
         )}
 
         {/* Left & Right arms pivoted at shoulders */}
