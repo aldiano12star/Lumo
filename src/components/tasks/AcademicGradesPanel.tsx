@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import dynamic from "next/dynamic";
 import {
   GraduationCap,
   Minus,
@@ -21,6 +22,20 @@ import {
   upsertSubjectAction,
 } from "@/server/actions/academic.actions";
 import { toast } from "@/components/ui/Toast";
+import type { GradeTrendPoint } from "@/components/tasks/GradesTrendChart";
+
+const GradesTrendChart = dynamic(
+  () => import("@/components/tasks/GradesTrendChart"),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        className="h-52 rounded-3xl border border-edge bg-card motion-safe:animate-pulse"
+        aria-hidden="true"
+      />
+    ),
+  }
+);
 
 export type GradeCategoryValue = "LATIHAN" | "UH" | "UTS" | "UAS";
 
@@ -112,6 +127,39 @@ export function AcademicGradesPanel({
     [subjects, grades, kkmDefault]
   );
   const summaries = gradeSummary.subjects;
+
+  const trendPoints = useMemo<GradeTrendPoint[]>(() => {
+    if (grades.length === 0) return [];
+    const grouped = new Map<
+      string,
+      { label: string; sum: number; count: number }
+    >();
+
+    const sorted = [...grades].sort((a, b) =>
+      a.recordedAtIso.localeCompare(b.recordedAtIso)
+    );
+
+    for (const g of sorted) {
+      const key = g.recordedAtIso.slice(0, 10);
+      const existing = grouped.get(key);
+      if (existing) {
+        existing.sum += g.score;
+        existing.count += 1;
+      } else {
+        grouped.set(key, {
+          label: g.recordedAtLabel,
+          sum: g.score,
+          count: 1,
+        });
+      }
+    }
+
+    return Array.from(grouped.values()).map((entry) => ({
+      label: entry.label,
+      average: Math.round((entry.sum / entry.count) * 10) / 10,
+      count: entry.count,
+    }));
+  }, [grades]);
 
   function openNewGrade(preselectSubjectId?: string) {
     setEditingGrade(null);
@@ -350,6 +398,9 @@ export function AcademicGradesPanel({
           </div>
         </div>
       )}
+
+      {/* Chronological Grade Trend Chart (Recharts, lazy-loaded) */}
+      {trendPoints.length >= 2 && <GradesTrendChart points={trendPoints} />}
 
       {/* Per-Subject Summary Cards */}
       {summaries.length === 0 ? (

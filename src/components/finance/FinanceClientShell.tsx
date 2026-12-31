@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import {
   WalletCarousel,
@@ -15,11 +16,26 @@ import {
   TransactionList,
   type TransactionRowItem,
 } from "@/components/finance/TransactionList";
-import { FinanceCharts } from "@/components/finance/FinanceCharts";
 import type {
   CategoryBreakdownItem,
   DailyExpenseBar,
 } from "@/lib/finance-metrics";
+
+const FinanceCharts = dynamic(
+  () =>
+    import("@/components/finance/FinanceCharts").then(
+      (mod) => mod.FinanceCharts
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-4" aria-hidden="true">
+        <div className="h-56 rounded-3xl border border-edge bg-card motion-safe:animate-pulse" />
+        <div className="h-56 rounded-3xl border border-edge bg-card motion-safe:animate-pulse" />
+      </section>
+    ),
+  }
+);
 
 interface FinanceClientShellProps {
   wallets: WalletCardItem[];

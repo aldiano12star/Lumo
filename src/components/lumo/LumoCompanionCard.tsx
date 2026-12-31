@@ -6,6 +6,8 @@ import { Sparkles, Timer } from "lucide-react";
 import { LumoAvatar } from "@/components/lumo/LumoAvatar";
 import type { FocusOptionItem } from "@/components/lumo/FocusTimerModal";
 import { CenterModal } from "@/components/ui/CenterModal";
+import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
+import { fireCelebration } from "@/lib/celebrate";
 import { triggerHaptic } from "@/lib/haptics";
 import {
   getDialoguePool,
@@ -65,6 +67,15 @@ export function LumoCompanionCard({
   const lastEntryIdRef = useRef<string | null>(initialEntryId || null);
   const tapTimestampsRef = useRef<number[]>([]);
   const dizzyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const prevLevelRef = useRef<number>(details.level);
+
+  // Fire warm confetti once if user's level genuinely increased
+  useEffect(() => {
+    if (details.level > prevLevelRef.current) {
+      void fireCelebration("level_up");
+    }
+    prevLevelRef.current = details.level;
+  }, [details.level]);
 
   // Rotate greeting after mount (avoids SSR hydration mismatch)
   useEffect(() => {
@@ -171,11 +182,12 @@ export function LumoCompanionCard({
             aria-label="Sapa Lumo"
             className="min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            <span
-              key={squishKey}
-              className={squishKey > 0 ? "block motion-safe:animate-lumo-squish" : "block"}
-            >
-              <LumoAvatar expression={mood} size={74} />
+            <span className="block">
+              <LumoAvatar
+                expression={mood}
+                size={74}
+                tapAnimationKey={squishKey}
+              />
             </span>
           </button>
 
@@ -220,7 +232,8 @@ export function LumoCompanionCard({
               </span>
             </span>
             <span className="text-ink-muted font-medium whitespace-nowrap shrink-0">
-              {details.xpInCurrentLevel} / {details.xpRequiredForNextLevel} XP
+              <AnimatedNumber value={details.xpInCurrentLevel} /> /{" "}
+              {details.xpRequiredForNextLevel} XP
             </span>
           </div>
           <div className="h-2 w-full rounded-full bg-surface-container overflow-hidden">

@@ -8,8 +8,8 @@ import {
   useTransition,
 } from "react";
 import { useSearchParams } from "next/navigation";
+import { m } from "motion/react";
 import {
-  BarChart3,
   Check,
   Minus,
   Pencil,
@@ -18,10 +18,12 @@ import {
   Timer,
   Trash2,
 } from "lucide-react";
-import type {
-  HabitSevenDayPoint,
-  WeeklyTrendBar,
-} from "@/lib/habit-metrics";
+import type { HabitSevenDayPoint } from "@/lib/habit-metrics";
+import {
+  HabitGrowthGarden,
+  type HeatmapDayItem,
+} from "@/components/habits/HabitGrowthGarden";
+import { fireCelebration } from "@/lib/celebrate";
 import {
   deleteHabitAction,
   stepHabitLogAction,
@@ -54,7 +56,9 @@ export interface HabitCardItem {
 
 interface HabitListClientProps {
   habits: HabitCardItem[];
-  weeklyTrends: WeeklyTrendBar[];
+  monthlyConsistencyPct: number;
+  monthLabel: string;
+  heatmapDays: HeatmapDayItem[];
   tasksForFocus: FocusOptionItem[];
   todayDateKey: string;
 }
@@ -66,7 +70,9 @@ type OptimisticStep = {
 
 function HabitListInner({
   habits,
-  weeklyTrends,
+  monthlyConsistencyPct,
+  monthLabel,
+  heatmapDays,
   tasksForFocus,
   todayDateKey,
 }: HabitListClientProps) {
@@ -74,6 +80,7 @@ function HabitListInner({
   const [timeFilter, setTimeFilter] = useState<"ALL" | "MORNING" | "EVENING">(
     "ALL"
   );
+  const [waterPulseKey, setWaterPulseKey] = useState(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingHabit, setEditingHabit] = useState<EditableHabitItem | null>(
     null
@@ -132,7 +139,16 @@ function HabitListInner({
         toast.error(res.message);
       } else if (res.data?.isCompleted && !wasCompleted) {
         triggerHaptic("success");
-        toast.success("+10 XP · Habit selesai!");
+        setWaterPulseKey((k) => k + 1);
+        const allNowCompleted =
+          habits.length > 0 &&
+          habits.every((h) => h.id === habitId || h.isCompleted);
+        if (allNowCompleted) {
+          void fireCelebration("habit_all");
+          toast.success("Semua habit hari ini beres! +10 XP ✨");
+        } else {
+          toast.success("+10 XP · Habit selesai!");
+        }
       } else {
         triggerHaptic("light");
       }
@@ -175,7 +191,7 @@ function HabitListInner({
 
   return (
     <div className="space-y-3">
-      {/* Full-Width Filter Tabs */}
+      {/* Full-Width Filter Tabs (sliding pill) */}
       <div className="grid grid-cols-3 w-full rounded-2xl bg-surface-container p-1 gap-1">
         {(
           [
@@ -183,20 +199,29 @@ function HabitListInner({
             { id: "MORNING", label: "Pagi" },
             { id: "EVENING", label: "Malam" },
           ] as const
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setTimeFilter(tab.id)}
-            className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-              timeFilter === tab.id
-                ? "bg-card text-primary shadow-xs"
-                : "text-ink-secondary hover:text-ink"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+        ).map((tab) => {
+          const active = timeFilter === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setTimeFilter(tab.id)}
+              className={`relative min-h-[44px] px-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                active ? "text-primary" : "text-ink-secondary hover:text-ink"
+              }`}
+            >
+              {active && (
+                <m.span
+                  layoutId="habit-time-pill"
+                  transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                  className="absolute inset-0 rounded-xl bg-card shadow-xs"
+                  aria-hidden="true"
+                />
+              )}
+              <span className="relative z-10">{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Full-Width Action Buttons (avoid duplicate + button when list empty) */}
@@ -387,43 +412,13 @@ function HabitListInner({
         </ul>
       )}
 
-      {/* Weekly Consistency Trends Card */}
-      {weeklyTrends.length > 0 && (
-        <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-3">
-          <div className="flex items-center gap-2">
-            <BarChart3 className="h-5 w-5 text-primary shrink-0" />
-            <h2 className="text-sm font-bold text-ink">
-              Tren Konsistensi Mingguan Bulan Ini
-            </h2>
-          </div>
-
-          <ul className="space-y-2.5">
-            {weeklyTrends.map((week) => (
-              <li key={week.label} className="space-y-1">
-                <div className="min-w-0 flex-1 flex flex-row items-center justify-between gap-2 text-xs tabular-nums">
-                  <span className="font-medium text-ink truncate">
-                    {week.label}
-                  </span>
-                  <span className="text-ink-secondary shrink-0">
-                    {week.pct}% ({week.completedCount}/{week.targetCount})
-                  </span>
-                </div>
-                <div className="h-2 w-full rounded-full bg-surface-container overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-primary transition-all duration-300"
-                    style={{
-                      width:
-                        week.pct <= 0
-                          ? "0%"
-                          : `${Math.min(100, Math.max(4, week.pct))}%`,
-                    }}
-                  />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {/* Taman Cahaya & Peta Bulan Ini (replaces flat weekly bars) */}
+      <HabitGrowthGarden
+        monthlyConsistencyPct={monthlyConsistencyPct}
+        monthLabel={monthLabel}
+        heatmapDays={heatmapDays}
+        waterPulseKey={waterPulseKey}
+      />
 
       <HabitFormDrawer
         key={drawerKey}

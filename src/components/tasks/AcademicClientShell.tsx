@@ -2,6 +2,7 @@
 
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { m } from "motion/react";
 import {
   TaskMemoGrid,
   type TaskCardItem,
@@ -71,7 +72,7 @@ function AcademicClientInner({
 
   return (
     <div className="space-y-4">
-      {/* 3 Sub-Tabs: Tugas | Jadwal | Nilai */}
+      {/* 3 Sub-Tabs: Tugas | Jadwal | Nilai (sliding pill) */}
       <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-surface-container p-1">
         {(
           [
@@ -79,20 +80,29 @@ function AcademicClientInner({
             { id: "jadwal", label: "Jadwal" },
             { id: "nilai", label: "Nilai" },
           ] as const
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveSubTab(tab.id)}
-            className={`min-h-[44px] rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
-              activeSubTab === tab.id
-                ? "bg-card text-primary shadow-xs"
-                : "text-ink-secondary hover:text-ink"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+        ).map((tab) => {
+          const active = activeSubTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveSubTab(tab.id)}
+              className={`relative min-h-[44px] rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
+                active ? "text-primary" : "text-ink-secondary hover:text-ink"
+              }`}
+            >
+              {active && (
+                <m.span
+                  layoutId="academic-subtab-pill"
+                  transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                  className="absolute inset-0 rounded-xl bg-card shadow-xs"
+                  aria-hidden="true"
+                />
+              )}
+              <span className="relative z-10">{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {activeSubTab === "tugas" && (

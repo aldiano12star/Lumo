@@ -21,6 +21,7 @@ import {
   type ParsedQuickCaptureResult,
 } from "@/server/actions/quick-capture.actions";
 import { LumoAvatar } from "@/components/lumo/LumoAvatar";
+import { VoiceWaveform } from "@/components/quick-capture/VoiceWaveform";
 import { triggerHaptic } from "@/lib/haptics";
 import { toast } from "@/components/ui/Toast";
 
@@ -410,6 +411,8 @@ export function QuickCaptureDrawer({
                   )}
                 </button>
               </div>
+
+              <VoiceWaveform isActive={isListening} />
 
               <p
                 aria-live="polite"

@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { m } from "motion/react";
 import { Sun, CheckSquare, Mic, Sparkles, Wallet } from "lucide-react";
 import type { QuickCaptureSubject } from "@/components/quick-capture/QuickCaptureDrawer";
 
@@ -70,12 +71,16 @@ function FloatingBottomNavInner({ subjects = [] }: FloatingBottomNavProps) {
           <span className="text-[11px] leading-none whitespace-nowrap">
             {label}
           </span>
-          <span
-            className={`h-0.5 w-4 rounded-full mt-0.5 transition-colors ${
-              isActive ? "bg-primary" : "bg-transparent"
-            }`}
-            aria-hidden="true"
-          />
+          <span className="relative h-0.5 w-5 mt-0.5 flex items-center justify-center">
+            {isActive && (
+              <m.span
+                layoutId="bottom-nav-indicator"
+                transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                className="h-0.5 w-5 rounded-full bg-primary block"
+                aria-hidden="true"
+              />
+            )}
+          </span>
         </Link>
       </li>
     );
@@ -93,14 +98,16 @@ function FloatingBottomNavInner({ subjects = [] }: FloatingBottomNavProps) {
           )}
 
           <li className="flex justify-center">
-            <button
+            <m.button
               type="button"
+              whileTap={{ scale: 0.9 }}
+              transition={{ type: "spring", stiffness: 500, damping: 24 }}
               onClick={openDrawer}
               aria-label="Buka Quick Capture"
-              className="-mt-4 h-12 w-12 min-h-[48px] min-w-[48px] rounded-full bg-primary text-primary-foreground hover:bg-primary-hover shadow-md flex items-center justify-center active:scale-95 transition-transform duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+              className="-mt-4 h-12 w-12 min-h-[48px] min-w-[48px] rounded-full bg-primary text-primary-foreground hover:bg-primary-hover shadow-md flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card"
             >
               <Mic className="h-5 w-5 shrink-0" />
-            </button>
+            </m.button>
           </li>
 
           {RIGHT_ITEMS.map(({ href, label, icon }) =>

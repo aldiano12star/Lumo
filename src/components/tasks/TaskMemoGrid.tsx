@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import { m } from "motion/react";
 import {
   CalendarArrowUp,
   Check,
@@ -168,29 +169,45 @@ export function TaskMemoGrid({
 
   return (
     <section className="space-y-3">
-      {/* Full-Width Status Tabs */}
+      {/* Full-Width Status Tabs (sliding pill) */}
       <div className="grid grid-cols-2 w-full rounded-2xl bg-surface-container p-1 gap-1">
         <button
           type="button"
           onClick={() => setStatusFilter("ACTIVE")}
-          className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
+          className={`relative min-h-[44px] px-3 rounded-xl text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
             statusFilter === "ACTIVE"
-              ? "bg-card text-primary shadow-xs"
+              ? "text-primary"
               : "text-ink-secondary hover:text-ink"
           }`}
         >
-          Belum Selesai ({activeCount})
+          {statusFilter === "ACTIVE" && (
+            <m.span
+              layoutId="task-status-pill"
+              transition={{ type: "spring", stiffness: 420, damping: 32 }}
+              className="absolute inset-0 rounded-xl bg-card shadow-xs"
+              aria-hidden="true"
+            />
+          )}
+          <span className="relative z-10">Belum Selesai ({activeCount})</span>
         </button>
         <button
           type="button"
           onClick={() => setStatusFilter("COMPLETED")}
-          className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
+          className={`relative min-h-[44px] px-3 rounded-xl text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
             statusFilter === "COMPLETED"
-              ? "bg-card text-primary shadow-xs"
+              ? "text-primary"
               : "text-ink-secondary hover:text-ink"
           }`}
         >
-          Selesai ({completedCount})
+          {statusFilter === "COMPLETED" && (
+            <m.span
+              layoutId="task-status-pill"
+              transition={{ type: "spring", stiffness: 420, damping: 32 }}
+              className="absolute inset-0 rounded-xl bg-card shadow-xs"
+              aria-hidden="true"
+            />
+          )}
+          <span className="relative z-10">Selesai ({completedCount})</span>
         </button>
       </div>
 
@@ -349,12 +366,38 @@ export function TaskMemoGrid({
               task.taskType === "TUGAS_KELOMPOK";
 
             return (
-              <article
+              <div
                 key={task.id}
-                className={`relative rounded-2xl border bg-card p-3.5 shadow-xs flex flex-col justify-between gap-3 transition-all ${
-                  task.isPinned ? "border-primary/45" : "border-edge"
-                }`}
+                className="relative rounded-2xl overflow-hidden bg-surface-container-low"
               >
+                {/* Swipe Action Hints behind card */}
+                {!task.isCompleted && (
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 flex items-center justify-between px-3.5 pointer-events-none"
+                  >
+                    <Check className="h-5 w-5 text-success" />
+                    <CalendarArrowUp className="h-5 w-5 text-primary" />
+                  </div>
+                )}
+
+                <m.article
+                  drag={task.isCompleted ? false : "x"}
+                  dragConstraints={{ left: 0, right: 0 }}
+                  dragElastic={0.35}
+                  onDragEnd={(_, info) => {
+                    if (task.isCompleted || isPending) return;
+                    if (info.offset.x > 80) {
+                      handleComplete(task);
+                    } else if (info.offset.x < -80) {
+                      handleReschedule(task.id);
+                    }
+                  }}
+                  style={{ touchAction: "pan-y" }}
+                  className={`relative rounded-2xl border bg-card p-3.5 shadow-xs flex flex-col justify-between gap-3 h-full transition-colors ${
+                    task.isPinned ? "border-primary/45" : "border-edge"
+                  }`}
+                >
                 {/* BERES Stamp Animation Overlay */}
                 {isStamping && (
                   <div className="absolute inset-0 z-10 rounded-2xl bg-card/85 backdrop-blur-xs flex items-center justify-center">
@@ -460,7 +503,8 @@ export function TaskMemoGrid({
                     </button>
                   )}
                 </div>
-              </article>
+                </m.article>
+              </div>
             );
           })}
         </div>

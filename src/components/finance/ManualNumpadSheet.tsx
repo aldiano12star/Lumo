@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { m } from "motion/react";
 import { Delete } from "lucide-react";
 import { formatRupiah } from "@/lib/date-wib";
 import { TRANSACTION_CATEGORIES } from "@/lib/validations/finance.schema";
@@ -182,7 +183,7 @@ export function ManualNumpadSheet({
         </button>
       }
     >
-      {/* Mode Switcher (single source of truth: mode) */}
+      {/* Mode Switcher (single source of truth: mode, sliding pill) */}
       <div className="grid grid-cols-3 gap-1 rounded-2xl bg-surface-container p-1">
         {(
           [
@@ -190,20 +191,29 @@ export function ManualNumpadSheet({
             { value: "INCOME", label: "Masuk" },
             { value: "TRANSFER", label: "Transfer" },
           ] as const
-        ).map((item) => (
-          <button
-            key={item.value}
-            type="button"
-            onClick={() => handleModeChange(item.value)}
-            className={`min-h-[44px] rounded-xl text-xs font-semibold cursor-pointer ${
-              mode === item.value
-                ? "bg-card text-primary shadow-xs"
-                : "text-ink-secondary hover:text-ink"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
+        ).map((item) => {
+          const active = mode === item.value;
+          return (
+            <button
+              key={item.value}
+              type="button"
+              onClick={() => handleModeChange(item.value)}
+              className={`relative min-h-[44px] rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
+                active ? "text-primary" : "text-ink-secondary hover:text-ink"
+              }`}
+            >
+              {active && (
+                <m.span
+                  layoutId="numpad-mode-pill"
+                  transition={{ type: "spring", stiffness: 450, damping: 34 }}
+                  className="absolute inset-0 rounded-xl bg-card shadow-xs"
+                  aria-hidden="true"
+                />
+              )}
+              <span className="relative z-10">{item.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Nominal Display */}

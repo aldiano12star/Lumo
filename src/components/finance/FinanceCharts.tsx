@@ -1,6 +1,18 @@
 "use client";
 
-import { BarChart3, PieChart } from "lucide-react";
+import {
+  Bar,
+  BarChart,
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { BarChart3, PieChart as PieChartIcon } from "lucide-react";
+import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
 import { formatRupiah } from "@/lib/date-wib";
 import type {
   CategoryBreakdownItem,
@@ -14,14 +26,33 @@ interface FinanceChartsProps {
   onSelectCategory?: (category: string | null) => void;
 }
 
+const DONUT_COLORS = [
+  "#D86A4C", // Warm terracotta
+  "#D98A2B", // Amber honey
+  "#2E7D5B", // Sage green
+  "#5C768D", // Slate blue
+  "#B56576", // Dusty rose
+  "#8C6D53", // Toasted mocha
+];
+
+function formatTooltipRupiah(value: unknown): string {
+  const num = typeof value === "number" ? value : Number(value ?? 0);
+  return formatRupiah(Number.isFinite(num) ? num : 0);
+}
+
 export function FinanceCharts({
   dailyWeekExpenses,
   categoryBreakdown,
   selectedCategory = null,
   onSelectCategory,
 }: FinanceChartsProps) {
-  const maxDaily = Math.max(...dailyWeekExpenses.map((d) => d.amount), 1);
+  const maxDaily = Math.max(...dailyWeekExpenses.map((d) => d.amount), 0);
   const weeklyTotal = dailyWeekExpenses.reduce((acc, d) => acc + d.amount, 0);
+  const monthlyCategoryTotal = categoryBreakdown.reduce(
+    (acc, c) => acc + c.amount,
+    0
+  );
+  const topCategories = categoryBreakdown.slice(0, 6);
 
   return (
     <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -34,49 +65,79 @@ export function FinanceCharts({
               Pengeluaran Minggu Ini
             </h2>
           </div>
-          <span className="text-xs font-semibold text-ink-secondary tabular-nums shrink-0">
-            {formatRupiah(weeklyTotal)}
-          </span>
+          <AnimatedNumber
+            value={weeklyTotal}
+            format={formatRupiah}
+            className="text-xs font-semibold text-ink-secondary shrink-0"
+          />
         </div>
 
-        <div className="grid grid-cols-7 gap-2 items-end h-32 pt-4">
-          {dailyWeekExpenses.map((day) => {
-            const heightPct =
-              day.amount > 0
-                ? Math.max(10, Math.round((day.amount / maxDaily) * 100))
-                : 0;
-            const isMax = day.amount > 0 && day.amount === maxDaily;
-
-            return (
-              <div
-                key={day.label}
-                className="flex flex-col items-center justify-end gap-1.5 h-full"
-                title={`${day.label}: ${formatRupiah(day.amount)}`}
+        <div className="h-44 w-full">
+          {weeklyTotal === 0 ? (
+            <div className="h-full flex items-center justify-center rounded-2xl border border-dashed border-edge/80 bg-surface-container-low/40 px-4">
+              <p className="text-xs text-ink-muted text-center">
+                Belum ada pengeluaran minggu ini.
+              </p>
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={dailyWeekExpenses}
+                margin={{ top: 8, right: 4, left: 4, bottom: 0 }}
               >
-                <div className="w-full flex-1 flex items-end justify-center border-b border-edge/50">
-                  {day.amount > 0 && (
-                    <div
-                      className={`w-full max-w-[26px] rounded-t-lg transition-all duration-300 ${
-                        isMax ? "bg-primary" : "bg-accent-amber/85"
-                      }`}
-                      style={{ height: `${heightPct}%` }}
-                    />
-                  )}
-                </div>
-                <span className="text-[11px] font-medium text-ink-muted">
-                  {day.label}
-                </span>
-              </div>
-            );
-          })}
+                <XAxis
+                  dataKey="label"
+                  tick={{ fill: "var(--ink-muted)", fontSize: 11 }}
+                  tickLine={false}
+                  axisLine={{ stroke: "var(--edge)" }}
+                />
+                <YAxis hide domain={[0, "auto"]} />
+                <Tooltip
+                  cursor={{ fill: "var(--surface-container-low)", opacity: 0.6 }}
+                  contentStyle={{
+                    backgroundColor: "var(--card)",
+                    borderColor: "var(--edge)",
+                    borderRadius: "16px",
+                    fontSize: "12px",
+                    color: "var(--ink)",
+                  }}
+                  formatter={(value) => [
+                    formatTooltipRupiah(value),
+                    "Pengeluaran",
+                  ]}
+                />
+                <Bar
+                  dataKey="amount"
+                  radius={[8, 8, 0, 0]}
+                  maxBarSize={32}
+                  animationDuration={500}
+                >
+                  {dailyWeekExpenses.map((entry) => {
+                    const isMax = entry.amount > 0 && entry.amount === maxDaily;
+                    return (
+                      <Cell
+                        key={entry.label}
+                        fill={
+                          isMax
+                            ? "var(--primary)"
+                            : "var(--accent-amber, #D98A2B)"
+                        }
+                        fillOpacity={isMax ? 1 : 0.85}
+                      />
+                    );
+                  })}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          )}
         </div>
       </div>
 
-      {/* Category Breakdown (tap to filter transaction list) */}
+      {/* Category Donut Breakdown (tap legend to filter transaction list) */}
       <div className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-3.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0 flex-1">
-            <PieChart className="h-5 w-5 text-accent-amber shrink-0" />
+            <PieChartIcon className="h-5 w-5 text-accent-amber shrink-0" />
             <h2 className="text-sm font-bold text-ink truncate">
               Rincian Kategori Bulan Ini
             </h2>
@@ -92,62 +153,123 @@ export function FinanceCharts({
           )}
         </div>
 
-        {categoryBreakdown.length === 0 ? (
-          <p className="text-xs text-ink-muted py-8 text-center">
-            Belum ada pengeluaran tercatat bulan ini.
-          </p>
+        {topCategories.length === 0 ? (
+          <div className="h-44 flex items-center justify-center rounded-2xl border border-dashed border-edge/80 bg-surface-container-low/40 px-4">
+            <p className="text-xs text-ink-muted text-center">
+              Belum ada pengeluaran tercatat bulan ini.
+            </p>
+          </div>
         ) : (
-          <ul className="space-y-1.5">
-            {categoryBreakdown.slice(0, 5).map((item, idx) => {
-              const isSelected = selectedCategory === item.category;
-              return (
-                <li key={item.category}>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onSelectCategory?.(isSelected ? null : item.category)
-                    }
-                    className={`w-full min-h-[44px] text-left rounded-xl px-2 py-1.5 space-y-1 transition-colors cursor-pointer ${
-                      isSelected
-                        ? "bg-primary/10"
-                        : "hover:bg-surface-container-low"
-                    }`}
+          <div className="grid grid-cols-1 sm:grid-cols-[152px_1fr] gap-3 items-center">
+            {/* Donut Chart with centered total */}
+            <div className="relative h-40 w-full max-w-[168px] mx-auto">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "var(--card)",
+                      borderColor: "var(--edge)",
+                      borderRadius: "16px",
+                      fontSize: "12px",
+                      color: "var(--ink)",
+                    }}
+                    formatter={(value, name) => [
+                      formatTooltipRupiah(value),
+                      String(name ?? ""),
+                    ]}
+                  />
+                  <Pie
+                    data={topCategories}
+                    dataKey="amount"
+                    nameKey="category"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={44}
+                    outerRadius={66}
+                    paddingAngle={2}
+                    stroke="var(--card)"
+                    strokeWidth={2}
+                    animationDuration={500}
+                    onClick={(_data, index) => {
+                      const picked = topCategories[index];
+                      if (!onSelectCategory || !picked) return;
+                      onSelectCategory(
+                        selectedCategory === picked.category
+                          ? null
+                          : picked.category
+                      );
+                    }}
+                    className="cursor-pointer outline-none"
                   >
-                    <div className="min-w-0 flex-1 flex flex-row items-center justify-between gap-2 text-xs tabular-nums">
-                      <span
-                        className={`truncate ${
-                          isSelected
-                            ? "font-bold text-primary"
-                            : "font-medium text-ink"
-                        }`}
-                      >
-                        {item.category}
+                    {topCategories.map((item, idx) => {
+                      const isSelected = selectedCategory === item.category;
+                      const isDimmed =
+                        selectedCategory !== null && !isSelected;
+                      return (
+                        <Cell
+                          key={item.category}
+                          fill={DONUT_COLORS[idx % DONUT_COLORS.length]}
+                          fillOpacity={isDimmed ? 0.3 : 1}
+                        />
+                      );
+                    })}
+                  </Pie>
+                </PieChart>
+              </ResponsiveContainer>
+
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-3">
+                <span className="text-[10px] font-medium text-ink-muted leading-none">
+                  Total
+                </span>
+                <span className="text-[11px] font-bold text-ink tabular-nums mt-1 leading-tight truncate max-w-full">
+                  {formatRupiah(monthlyCategoryTotal)}
+                </span>
+              </div>
+            </div>
+
+            {/* Clickable Legend */}
+            <ul className="space-y-1 min-w-0">
+              {topCategories.map((item, idx) => {
+                const isSelected = selectedCategory === item.category;
+                const dotColor = DONUT_COLORS[idx % DONUT_COLORS.length];
+                return (
+                  <li key={item.category}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onSelectCategory?.(isSelected ? null : item.category)
+                      }
+                      aria-pressed={isSelected}
+                      className={`w-full min-h-[44px] text-left rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                        isSelected
+                          ? "bg-primary/10"
+                          : "hover:bg-surface-container-low"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: dotColor }}
+                        />
+                        <span
+                          className={`text-xs truncate ${
+                            isSelected
+                              ? "font-bold text-primary"
+                              : "font-medium text-ink"
+                          }`}
+                        >
+                          {item.category}
+                        </span>
+                      </div>
+                      <span className="text-xs text-ink-secondary tabular-nums whitespace-nowrap shrink-0">
+                        {item.pct}%
                       </span>
-                      <span className="text-ink-secondary shrink-0">
-                        {formatRupiah(item.amount)} ({item.pct}%)
-                      </span>
-                    </div>
-                    <div className="h-2 w-full rounded-full bg-surface-container overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all duration-300 ${
-                          isSelected || idx === 0
-                            ? "bg-primary"
-                            : "bg-accent-amber"
-                        }`}
-                        style={{
-                          width: `${
-                            item.pct <= 0
-                              ? 0
-                              : Math.min(100, Math.max(4, item.pct))
-                          }%`,
-                        }}
-                      />
-                    </div>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         )}
       </div>
     </section>

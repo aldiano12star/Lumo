@@ -9,6 +9,7 @@ import {
   PlusCircle,
 } from "lucide-react";
 import { formatRupiah } from "@/lib/date-wib";
+import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
 
 export interface WalletCardItem {
   id: string;
@@ -76,7 +77,7 @@ export function WalletCarousel({
               </div>
 
               <p className="text-lg font-bold text-ink tabular-nums truncate">
-                {formatRupiah(wallet.balance)}
+                <AnimatedNumber value={wallet.balance} format={formatRupiah} />
               </p>
             </div>
           );
