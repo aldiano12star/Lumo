@@ -7,6 +7,8 @@ import { AMBIENT_PRESETS } from "@/lib/lab-flags";
 import { CenterModal } from "@/components/ui/CenterModal";
 import { LumoAvatar } from "@/components/lumo/LumoAvatar";
 import { completeFocusSessionAction } from "@/server/actions/habit.actions";
+import { getWibHour } from "@/lib/date-wib";
+import { appendFocusSession } from "@/lib/lab-focus-analytics";
 import { toast } from "@/components/ui/Toast";
 
 export interface FocusOptionItem {
@@ -61,6 +63,7 @@ export function FocusTimerModal({
 
   const endTimeMsRef = useRef<number | null>(null);
   const startedAtIsoRef = useRef<string | null>(null);
+  const sessionIdRef = useRef<string | null>(null);
   const completedFiredRef = useRef<boolean>(false);
 
   const finishSession = useCallback(() => {
@@ -70,9 +73,25 @@ export function FocusTimerModal({
     setSecondsLeft(0);
     setStatus("COMPLETED");
 
+    const nowMs = Date.now();
     const startedAt =
       startedAtIsoRef.current ??
-      new Date(Date.now() - durationMinutes * 60_000).toISOString();
+      new Date(nowMs - durationMinutes * 60_000).toISOString();
+    const sid = sessionIdRef.current ?? `focus-${nowMs}`;
+    sessionIdRef.current = null;
+
+    appendFocusSession({
+      id: sid,
+      startedAtIso: startedAt,
+      endedAtIso: new Date(nowMs).toISOString(),
+      wibHour: getWibHour(new Date(startedAt)),
+      durationMinutes,
+      plannedMinutes: durationMinutes,
+      status: "completed",
+    });
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event("lumo:focus-session-logged"));
+    }
 
     startTransition(async () => {
       const res = await completeFocusSessionAction({
@@ -129,6 +148,7 @@ export function FocusTimerModal({
     completedFiredRef.current = false;
     setRewardMessage(null);
     const now = Date.now();
+    sessionIdRef.current = `focus-${now}`;
     startedAtIsoRef.current = new Date(now).toISOString();
     endTimeMsRef.current = now + durationMinutes * 60_000;
     setSecondsLeft(durationMinutes * 60);
@@ -136,6 +156,28 @@ export function FocusTimerModal({
   }
 
   function handleStop() {
+    if (status === "RUNNING" && !completedFiredRef.current && sessionIdRef.current) {
+      const startIso = startedAtIsoRef.current;
+      const startMs = startIso ? new Date(startIso).getTime() : Date.now();
+      const elapsedMinutes = Math.floor((Date.now() - startMs) / 60_000);
+      const sid = sessionIdRef.current;
+      sessionIdRef.current = null;
+
+      if (elapsedMinutes >= 1 && startIso) {
+        appendFocusSession({
+          id: sid,
+          startedAtIso: startIso,
+          endedAtIso: new Date().toISOString(),
+          wibHour: getWibHour(new Date(startIso)),
+          durationMinutes: Math.min(durationMinutes, elapsedMinutes),
+          plannedMinutes: durationMinutes,
+          status: "aborted",
+        });
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("lumo:focus-session-logged"));
+        }
+      }
+    }
     endTimeMsRef.current = null;
     setStatus("IDLE");
     setSecondsLeft(durationMinutes * 60);

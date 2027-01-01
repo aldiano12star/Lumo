@@ -46,6 +46,7 @@ describe("normalizeLabState", () => {
         bossFight: "invalid",
         fsrsCards: "invalid",
         mindmapCanvas: "invalid",
+        themeStudio: "invalid",
       },
       audio: {
         muted: true,
@@ -65,7 +66,8 @@ describe("normalizeLabState", () => {
     expect(normalized.flags.weatherSky).toBe(true);
     expect(normalized.flags.bossFight).toBe(true);
     expect(normalized.flags.fsrsCards).toBe(true);
-    expect(normalized.flags.mindmapCanvas).toBe(false);
+    expect(normalized.flags.mindmapCanvas).toBe(true);
+    expect(normalized.flags.themeStudio).toBe(false);
     expect(normalized.audio.muted).toBe(true);
     expect(normalized.audio.sfxVolume).toBe(1);
     expect(normalized.audio.ambientPlaying).toBe(false);

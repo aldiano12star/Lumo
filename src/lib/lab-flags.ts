@@ -23,6 +23,8 @@ export type LabFlagKey =
   | "fsrsCards"
   | "commandPalette"
   | "mindmapCanvas"
+  | "formulaNotes"
+  | "peakFocusAnalytics"
   | "themeStudio";
 
 export type AmbientChannelKey =
@@ -49,6 +51,8 @@ export interface LabFlags {
   fsrsCards: boolean;
   commandPalette: boolean;
   mindmapCanvas: boolean;
+  formulaNotes: boolean;
+  peakFocusAnalytics: boolean;
   themeStudio: boolean;
 }
 
@@ -103,7 +107,9 @@ export const DEFAULT_LAB_STATE: LabState = {
     bossFight: true,
     fsrsCards: true,
     commandPalette: true,
-    mindmapCanvas: false,
+    mindmapCanvas: true,
+    formulaNotes: true,
+    peakFocusAnalytics: true,
     themeStudio: false,
   },
   audio: {
@@ -275,17 +281,31 @@ export const LAB_ROADMAP: readonly LabRoadmapItem[] = [
   },
   {
     key: "mindmapCanvas",
-    title: "Kanvas Mindmap & Analitik Fokus",
+    title: "Kanvas Mindmap Materi",
     wave: "3B",
-    status: "NEXT",
-    summary: "Peta konsep ringan, catatan rumus, dan analitik jam fokus terbaik.",
+    status: "ACTIVE",
+    summary: "Peta konsep interaktif (@xyflow/react) dengan Auto-Tata & ekspor JSON.",
+  },
+  {
+    key: "formulaNotes",
+    title: "Catatan Rumus & Diagram",
+    wave: "3B",
+    status: "ACTIVE",
+    summary: "Editor catatan KaTeX + Mermaid strict bebas XSS & 100% offline.",
+  },
+  {
+    key: "peakFocusAnalytics",
+    title: "Analitik Peak Focus Hours",
+    wave: "3B",
+    status: "ACTIVE",
+    summary: "Peta distribusi 24 jam WIB & jam emas fokus dari Mode Fokus.",
   },
   {
     key: "themeStudio",
-    title: "Theme Studio Hangat",
-    wave: "3",
-    status: "SOON",
-    summary: "Pilihan aksen bumi hangat tambahan yang tetap ramah mata.",
+    title: "Offline Sync, Passkey & Theme Studio",
+    wave: "3C",
+    status: "NEXT",
+    summary: "OCR struk belanja, mini-game jeda fokus, dan aksen bumi hangat.",
   },
 ] as const;
 
@@ -413,6 +433,14 @@ export function normalizeLabState(raw: unknown): LabState {
       mindmapCanvas: asBool(
         rawFlags.mindmapCanvas,
         DEFAULT_LAB_STATE.flags.mindmapCanvas
+      ),
+      formulaNotes: asBool(
+        rawFlags.formulaNotes,
+        DEFAULT_LAB_STATE.flags.formulaNotes
+      ),
+      peakFocusAnalytics: asBool(
+        rawFlags.peakFocusAnalytics,
+        DEFAULT_LAB_STATE.flags.peakFocusAnalytics
       ),
       themeStudio: asBool(
         rawFlags.themeStudio,

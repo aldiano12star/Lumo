@@ -21,6 +21,7 @@ export function parseLabTabParam(
   raw: string | string[] | null | undefined
 ): LabTabId {
   const val = Array.isArray(raw) ? raw[0] : raw;
+  if (val === "belajar") return "study";
   if (
     typeof val === "string" &&
     (VALID_LAB_TABS as readonly string[]).includes(val)
@@ -111,10 +112,28 @@ export const COMMAND_PALETTE_ITEMS: readonly CommandPaletteItem[] = [
   {
     id: "lab-study",
     group: "lab",
-    label: "Belajar: Flashcard FSRS",
+    label: "Belajar: Flashcard, Mindmap & Rumus",
     hint: "Tab Belajar",
-    keywords: ["kartu", "flashcard", "fsrs", "hafalan", "review", "spaced repetition"],
-    href: "/lab?tab=study",
+    keywords: [
+      "kartu",
+      "flashcard",
+      "fsrs",
+      "hafalan",
+      "review",
+      "spaced repetition",
+      "mindmap",
+      "peta konsep",
+      "rumus",
+      "latex",
+      "katex",
+      "mermaid",
+      "diagram",
+      "catatan",
+      "jam emas",
+      "peak focus",
+      "analitik fokus",
+    ],
+    href: "/lab?tab=belajar",
   },
   {
     id: "lab-games",

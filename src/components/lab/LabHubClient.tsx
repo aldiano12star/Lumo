@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, useTransition } from "react";
+import dynamic from "next/dynamic";
 import {
   CloudRain,
   CloudSun,
@@ -29,7 +30,40 @@ import { LumoWrappedCard } from "@/components/lab/LumoWrappedCard";
 import { LumoRoomCard } from "@/components/lab/LumoRoomCard";
 import { BossFightCard } from "@/components/lab/BossFightCard";
 import { FsrsFlashcardCard } from "@/components/lab/FsrsFlashcardCard";
+import { PeakFocusCard } from "@/components/lab/PeakFocusCard";
 import type { LabTabId } from "@/lib/command-palette";
+
+// Strict lazy code-splitting: @xyflow/react, katex & mermaid stay out of initial bundles
+const MindmapCard = dynamic(() => import("@/components/lab/MindmapCard"), {
+  ssr: false,
+  loading: () => (
+    <div className="rounded-3xl border border-edge bg-card p-6 text-center text-xs text-ink-muted">
+      Memuat Kanvas Mindmap...
+    </div>
+  ),
+});
+
+const FormulaNotesCard = dynamic(
+  () => import("@/components/lab/FormulaNotesCard"),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="rounded-3xl border border-edge bg-card p-6 text-center text-xs text-ink-muted">
+        Memuat Catatan Rumus &amp; Diagram...
+      </div>
+    ),
+  }
+);
+
+type StudySubTab = "all" | "flashcard" | "mindmap" | "notes" | "focus";
+
+const STUDY_SUB_TABS: Array<{ id: StudySubTab; label: string }> = [
+  { id: "all", label: "Semua Belajar" },
+  { id: "flashcard", label: "Flashcard" },
+  { id: "mindmap", label: "Mindmap" },
+  { id: "notes", label: "Rumus & Diagram" },
+  { id: "focus", label: "Peak Focus" },
+];
 import type {
   AchievementCard,
   LightJarOrbsSummary,
@@ -166,6 +200,7 @@ export function LabHubClient({
   } = useLab();
 
   const [activeTab, setActiveTab] = useState<LabTabId>(initialTab);
+  const [studySubTab, setStudySubTab] = useState<StudySubTab>("all");
   const [demoStep, setDemoStep] = useState(0);
 
   // Sync tab when navigating between /lab?tab=... routes via Command Palette
@@ -308,10 +343,42 @@ export function LabHubClient({
         })}
       </nav>
 
-      {/* 0. Belajar & Pintasan Cepat (Gelombang 3A) */}
+      {/* 0. Belajar & Pintasan Cepat (Gelombang 3A & 3B) */}
       {showStudy && (
         <>
-          <FsrsFlashcardCard />
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            {STUDY_SUB_TABS.map((sub) => (
+              <button
+                key={sub.id}
+                type="button"
+                aria-pressed={studySubTab === sub.id}
+                onClick={() => {
+                  setStudySubTab(sub.id);
+                  playSfx("tap");
+                }}
+                className={`min-h-[44px] px-3 rounded-full border text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                  studySubTab === sub.id
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "border-edge bg-surface-container-low text-ink-secondary hover:text-ink"
+                }`}
+              >
+                {sub.label}
+              </button>
+            ))}
+          </div>
+
+          {(studySubTab === "all" || studySubTab === "flashcard") && (
+            <FsrsFlashcardCard />
+          )}
+          {(studySubTab === "all" || studySubTab === "mindmap") && (
+            <MindmapCard />
+          )}
+          {(studySubTab === "all" || studySubTab === "notes") && (
+            <FormulaNotesCard />
+          )}
+          {(studySubTab === "all" || studySubTab === "focus") && (
+            <PeakFocusCard />
+          )}
 
           {state.flags.commandPalette && (
             <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -816,6 +883,21 @@ export function LabHubClient({
                 key: "fsrsCards",
                 title: "Flashcard Pintar (FSRS)",
                 desc: "Tampilkan studio kartu hafalan anti-lupa dengan jadwal otomatis.",
+              },
+              {
+                key: "mindmapCanvas",
+                title: "Kanvas Mindmap Materi",
+                desc: "Aktifkan peta konsep interaktif (@xyflow/react) di tab Belajar.",
+              },
+              {
+                key: "formulaNotes",
+                title: "Catatan Rumus & Diagram",
+                desc: "Aktifkan editor KaTeX + Mermaid strict bebas XSS di tab Belajar.",
+              },
+              {
+                key: "peakFocusAnalytics",
+                title: "Analitik Peak Focus Hours",
+                desc: "Lacak jam emas fokus 24 jam WIB dari Mode Fokus Lumo.",
               },
               {
                 key: "commandPalette",
