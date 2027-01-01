@@ -25,6 +25,8 @@ import { HoloAchievementGallery } from "@/components/lab/HoloAchievementGallery"
 import { MemoryForestCard } from "@/components/lab/MemoryForestCard";
 import { YearHeatmapCard } from "@/components/lab/YearHeatmapCard";
 import { LumoWrappedCard } from "@/components/lab/LumoWrappedCard";
+import { LumoRoomCard } from "@/components/lab/LumoRoomCard";
+import { BossFightCard } from "@/components/lab/BossFightCard";
 import type {
   AchievementCard,
   LightJarOrbsSummary,
@@ -34,6 +36,7 @@ import type {
   MonthlyWrappedData,
   YearHeatmapSummary,
 } from "@/lib/lab-memories";
+import type { RpgProgressSummary } from "@/lib/lab-rpg";
 import {
   AMBIENT_PRESETS,
   LAB_ROADMAP,
@@ -113,10 +116,17 @@ const COMMAND_LIST = [
   "/selesai <kata kunci>",
 ] as const;
 
-type LabCategoryTab = "all" | "visual" | "memories" | "audio" | "integration";
+type LabCategoryTab =
+  | "all"
+  | "games"
+  | "visual"
+  | "memories"
+  | "audio"
+  | "integration";
 
 const LAB_TABS: Array<{ id: LabCategoryTab; label: string }> = [
   { id: "all", label: "Semua" },
+  { id: "games", label: "Permainan" },
   { id: "visual", label: "Visual & Fisika" },
   { id: "memories", label: "Kenangan & Data" },
   { id: "audio", label: "Audio & Cuaca" },
@@ -129,6 +139,7 @@ export interface LabHubClientProps {
   memoryForest: MemoryForestMonth[];
   yearHeatmap: YearHeatmapSummary;
   wrappedMonths: MonthlyWrappedData[];
+  rpgProgress: RpgProgressSummary;
 }
 
 export function LabHubClient({
@@ -137,6 +148,7 @@ export function LabHubClient({
   memoryForest,
   yearHeatmap,
   wrappedMonths,
+  rpgProgress,
 }: LabHubClientProps) {
   const {
     state,
@@ -255,6 +267,7 @@ export function LabHubClient({
     ? { label: "Aktif 2-Arah", className: "bg-success/15 text-success" }
     : { label: "Siap Diaktifkan", className: "bg-primary/10 text-primary" };
 
+  const showGames = activeTab === "all" || activeTab === "games";
   const showVisual = activeTab === "all" || activeTab === "visual";
   const showMemories = activeTab === "all" || activeTab === "memories";
   const showAudio = activeTab === "all" || activeTab === "audio";
@@ -290,7 +303,15 @@ export function LabHubClient({
         })}
       </nav>
 
-      {/* 0. Visual & Fisika (Gelombang 2A & 2B) */}
+      {/* 0a. Permainan RPG (Gelombang 2D) */}
+      {showGames && (
+        <>
+          <LumoRoomCard rpgProgress={rpgProgress} />
+          <BossFightCard rpgProgress={rpgProgress} />
+        </>
+      )}
+
+      {/* 0b. Visual & Fisika (Gelombang 2A & 2B) */}
       {showVisual && (
         <>
           <MascotLabCard />
@@ -753,6 +774,16 @@ export function LabHubClient({
         <ul className="divide-y divide-edge/60">
           {(
             [
+              {
+                key: "lumoRoom",
+                title: "Toko Koin & Kamar Lumo",
+                desc: "Tampilkan kamar Canvas 2D interaktif dan toko dekorasi koin.",
+              },
+              {
+                key: "bossFight",
+                title: "Boss Fight Ulangan",
+                desc: "Tampilkan arena RPG ujian dengan auto-damage progres belajar.",
+              },
               {
                 key: "physicsJar",
                 title: "Toples Bola Cahaya (Fisika)",

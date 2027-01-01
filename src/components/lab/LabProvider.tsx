@@ -22,6 +22,21 @@ import {
 } from "@/lib/lab-flags";
 import type { WeatherApiPayload } from "@/lib/weather-sky";
 import type { TreeSpecies } from "@/lib/lab-memories";
+import {
+  applyBossAttack,
+  claimBossVictory,
+  computeCoinWallet,
+  createActiveBoss,
+  purchaseOrSelectRoomTheme,
+  purchaseRoomItem,
+  toggleEquipRoomItem,
+  type BossArchetype,
+  type BossAttackId,
+  type BossDifficultyId,
+  type BossProgressBaseline,
+  type RoomItemId,
+  type RoomThemeId,
+} from "@/lib/lab-rpg";
 import { audioEngine, type SfxKind, type SfxOptions } from "@/lib/audio-engine";
 
 const WEATHER_CACHE_KEY = "lumo:weather:v1";
@@ -46,6 +61,31 @@ interface LabContextValue {
   setChannelVolume: (channel: AmbientChannelKey, volume: number) => void;
   setWeatherLocation: (location: WeatherLocation) => void;
   setMonthlySeed: (monthKey: string, species: TreeSpecies) => void;
+  rpgBuyItem: (
+    itemId: RoomItemId,
+    serverEarnedCoins: number
+  ) => { ok: boolean; reason?: "OWNED" | "INSUFFICIENT" | "INVALID" };
+  rpgToggleEquipItem: (itemId: RoomItemId) => void;
+  rpgSelectOrBuyTheme: (
+    themeId: RoomThemeId,
+    serverEarnedCoins: number
+  ) => { ok: boolean; purchased: boolean; reason?: "INSUFFICIENT" | "INVALID" };
+  rpgToggleLamp: () => void;
+  rpgCreateBoss: (params: {
+    name: string;
+    difficulty: BossDifficultyId;
+    archetype: BossArchetype;
+    createdDateKey: string;
+    baseline: BossProgressBaseline;
+  }) => void;
+  rpgAttackBoss: (
+    attackId: BossAttackId
+  ) => { damageDealt: number; isCritical: boolean } | null;
+  rpgClaimBossVictory: (
+    currentProgress: BossProgressBaseline,
+    defeatedDateKey: string
+  ) => { ok: boolean; rewardGranted: number };
+  rpgCancelBoss: () => void;
   refreshWeather: (force?: boolean) => Promise<void>;
   applyPreset: (presetId: AmbientPresetId, autoPlay?: boolean) => void;
   toggleAmbient: () => void;
@@ -68,6 +108,14 @@ const LabContext = createContext<LabContextValue>({
   setChannelVolume: noop,
   setWeatherLocation: noop,
   setMonthlySeed: noop,
+  rpgBuyItem: () => ({ ok: false, reason: "INVALID" }),
+  rpgToggleEquipItem: noop,
+  rpgSelectOrBuyTheme: () => ({ ok: false, purchased: false, reason: "INVALID" }),
+  rpgToggleLamp: noop,
+  rpgCreateBoss: noop,
+  rpgAttackBoss: () => null,
+  rpgClaimBossVictory: () => ({ ok: false, rewardGranted: 0 }),
+  rpgCancelBoss: noop,
   refreshWeather: noopAsync,
   applyPreset: noop,
   toggleAmbient: noop,
@@ -108,10 +156,17 @@ export function LabProvider({
   const [weatherData, setWeatherData] = useState<WeatherApiPayload | null>(null);
   const [weatherLoading, setWeatherLoading] = useState(false);
   const inFlightRef = useRef<AbortController | null>(null);
+  const rpgRef = useRef(state.rpg);
+
+  useEffect(() => {
+    rpgRef.current = state.rpg;
+  }, [state.rpg]);
 
   // Hydrate safely from localStorage on client mount (prevents SSR mismatch)
   useEffect(() => {
-    setState(loadLabState());
+    const loaded = loadLabState();
+    rpgRef.current = loaded.rpg;
+    setState(loaded);
     setIsReady(true);
 
     return () => {
@@ -272,6 +327,111 @@ export function LabProvider({
     []
   );
 
+  // Atomic ref-guarded RPG transitions prevent double-spend / double-claim on fast double-taps
+  const rpgBuyItem = useCallback(
+    (itemId: RoomItemId, serverEarnedCoins: number) => {
+      const currentRpg = rpgRef.current;
+      const wallet = computeCoinWallet({
+        serverEarnedCoins,
+        bossRewardCoins: currentRpg.bossRewardCoins,
+        ownedItemIds: currentRpg.ownedItems,
+        ownedThemeIds: currentRpg.ownedThemes,
+      });
+      const res = purchaseRoomItem(currentRpg, wallet, itemId);
+      if (res.ok) {
+        rpgRef.current = res.state;
+        setState((prev) => ({ ...prev, rpg: res.state }));
+      }
+      return { ok: res.ok, reason: res.reason };
+    },
+    []
+  );
+
+  const rpgToggleEquipItem = useCallback((itemId: RoomItemId) => {
+    const nextRpg = toggleEquipRoomItem(rpgRef.current, itemId);
+    rpgRef.current = nextRpg;
+    setState((prev) => ({ ...prev, rpg: nextRpg }));
+  }, []);
+
+  const rpgSelectOrBuyTheme = useCallback(
+    (themeId: RoomThemeId, serverEarnedCoins: number) => {
+      const currentRpg = rpgRef.current;
+      const wallet = computeCoinWallet({
+        serverEarnedCoins,
+        bossRewardCoins: currentRpg.bossRewardCoins,
+        ownedItemIds: currentRpg.ownedItems,
+        ownedThemeIds: currentRpg.ownedThemes,
+      });
+      const res = purchaseOrSelectRoomTheme(currentRpg, wallet, themeId);
+      if (res.ok) {
+        rpgRef.current = res.state;
+        setState((prev) => ({ ...prev, rpg: res.state }));
+      }
+      return { ok: res.ok, purchased: res.purchased, reason: res.reason };
+    },
+    []
+  );
+
+  const rpgToggleLamp = useCallback(() => {
+    const nextRpg = {
+      ...rpgRef.current,
+      lampDimmed: !rpgRef.current.lampDimmed,
+    };
+    rpgRef.current = nextRpg;
+    setState((prev) => ({ ...prev, rpg: nextRpg }));
+  }, []);
+
+  const rpgCreateBoss = useCallback(
+    (params: {
+      name: string;
+      difficulty: BossDifficultyId;
+      archetype: BossArchetype;
+      createdDateKey: string;
+      baseline: BossProgressBaseline;
+    }) => {
+      const boss = createActiveBoss({
+        id: `boss-${Date.now()}`,
+        ...params,
+      });
+      const nextRpg = { ...rpgRef.current, activeBoss: boss };
+      rpgRef.current = nextRpg;
+      setState((prev) => ({ ...prev, rpg: nextRpg }));
+    },
+    []
+  );
+
+  const rpgAttackBoss = useCallback((attackId: BossAttackId) => {
+    const current = rpgRef.current.activeBoss;
+    if (!current) return null;
+    const res = applyBossAttack(current, attackId);
+    const nextRpg = { ...rpgRef.current, activeBoss: res.boss };
+    rpgRef.current = nextRpg;
+    setState((prev) => ({ ...prev, rpg: nextRpg }));
+    return { damageDealt: res.damageDealt, isCritical: res.isCritical };
+  }, []);
+
+  const rpgClaimBossVictory = useCallback(
+    (currentProgress: BossProgressBaseline, defeatedDateKey: string) => {
+      const res = claimBossVictory(
+        rpgRef.current,
+        currentProgress,
+        defeatedDateKey
+      );
+      if (res.ok) {
+        rpgRef.current = res.state;
+        setState((prev) => ({ ...prev, rpg: res.state }));
+      }
+      return { ok: res.ok, rewardGranted: res.rewardGranted };
+    },
+    []
+  );
+
+  const rpgCancelBoss = useCallback(() => {
+    const nextRpg = { ...rpgRef.current, activeBoss: null };
+    rpgRef.current = nextRpg;
+    setState((prev) => ({ ...prev, rpg: nextRpg }));
+  }, []);
+
   const applyPreset = useCallback(
     (presetId: AmbientPresetId, autoPlay = false) => {
       const preset = AMBIENT_PRESETS.find((p) => p.id === presetId);
@@ -330,6 +490,14 @@ export function LabProvider({
       setChannelVolume,
       setWeatherLocation,
       setMonthlySeed,
+      rpgBuyItem,
+      rpgToggleEquipItem,
+      rpgSelectOrBuyTheme,
+      rpgToggleLamp,
+      rpgCreateBoss,
+      rpgAttackBoss,
+      rpgClaimBossVictory,
+      rpgCancelBoss,
       refreshWeather,
       applyPreset,
       toggleAmbient,
@@ -348,6 +516,14 @@ export function LabProvider({
       setChannelVolume,
       setWeatherLocation,
       setMonthlySeed,
+      rpgBuyItem,
+      rpgToggleEquipItem,
+      rpgSelectOrBuyTheme,
+      rpgToggleLamp,
+      rpgCreateBoss,
+      rpgAttackBoss,
+      rpgClaimBossVictory,
+      rpgCancelBoss,
       refreshWeather,
       applyPreset,
       toggleAmbient,

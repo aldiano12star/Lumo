@@ -1,4 +1,9 @@
 import { isTreeSpecies, type TreeSpecies } from "@/lib/lab-memories";
+import {
+  DEFAULT_LAB_RPG_STATE,
+  normalizeLabRpgState,
+  type LabRpgState,
+} from "@/lib/lab-rpg";
 
 export const LAB_STORAGE_KEY = "lumo:lab:v1";
 
@@ -13,6 +18,7 @@ export type LabFlagKey =
   | "memoryForest"
   | "heatmap365"
   | "lumoWrapped"
+  | "lumoRoom"
   | "bossFight"
   | "fsrsCards"
   | "commandPalette"
@@ -38,6 +44,7 @@ export interface LabFlags {
   memoryForest: boolean;
   heatmap365: boolean;
   lumoWrapped: boolean;
+  lumoRoom: boolean;
   bossFight: boolean;
   fsrsCards: boolean;
   commandPalette: boolean;
@@ -71,6 +78,7 @@ export interface LabState {
   audio: LabAudioState;
   weatherLocation: WeatherLocation;
   monthlySeeds: Record<string, TreeSpecies>;
+  rpg: LabRpgState;
 }
 
 export const DEFAULT_WEATHER_LOCATION: WeatherLocation = {
@@ -91,7 +99,8 @@ export const DEFAULT_LAB_STATE: LabState = {
     memoryForest: true,
     heatmap365: true,
     lumoWrapped: true,
-    bossFight: false,
+    lumoRoom: true,
+    bossFight: true,
     fsrsCards: false,
     commandPalette: false,
     mindmapCanvas: false,
@@ -111,6 +120,7 @@ export const DEFAULT_LAB_STATE: LabState = {
   },
   weatherLocation: { ...DEFAULT_WEATHER_LOCATION },
   monthlySeeds: {},
+  rpg: { ...DEFAULT_LAB_RPG_STATE },
 };
 
 export interface AmbientPreset {
@@ -236,24 +246,31 @@ export const LAB_ROADMAP: readonly LabRoadmapItem[] = [
     summary: "Ringkasan bulanan & ekspor poster HD 1080×1350 PNG offline.",
   },
   {
-    key: "bossFight",
-    title: "Toko Koin & Boss Fight Ulangan",
+    key: "lumoRoom",
+    title: "Toko Koin & Kamar Lumo",
     wave: "2D",
-    status: "NEXT",
-    summary: "Kamar kosmetik Lumo & tantangan fokus berlapis saat minggu UTS/UAS.",
+    status: "ACTIVE",
+    summary: "Kamar Canvas 2D interaktif dengan 8 dekorasi, 3 suasana & jendela WIB.",
+  },
+  {
+    key: "bossFight",
+    title: "Boss Fight Ulangan (RPG)",
+    wave: "2D",
+    status: "ACTIVE",
+    summary: "Ubah tugas, habit & sesi fokus jadi serangan mengalahkan Boss ujian.",
   },
   {
     key: "fsrsCards",
     title: "Flashcard Pintar (FSRS)",
-    wave: "3",
-    status: "SOON",
+    wave: "3A",
+    status: "NEXT",
     summary: "Kartu hafalan ringan dengan jadwal ulang otomatis.",
   },
   {
     key: "commandPalette",
     title: "Command Palette (Ctrl+K)",
-    wave: "3",
-    status: "SOON",
+    wave: "3A",
+    status: "NEXT",
     summary: "Lompat cepat ke halaman atau aksi utama lewat keyboard desktop.",
   },
   {
@@ -330,6 +347,7 @@ export function normalizeLabState(raw: unknown): LabState {
       },
       weatherLocation: { ...DEFAULT_WEATHER_LOCATION },
       monthlySeeds: {},
+      rpg: normalizeLabRpgState(null),
     };
   }
 
@@ -385,6 +403,7 @@ export function normalizeLabState(raw: unknown): LabState {
         rawFlags.lumoWrapped,
         DEFAULT_LAB_STATE.flags.lumoWrapped
       ),
+      lumoRoom: asBool(rawFlags.lumoRoom, DEFAULT_LAB_STATE.flags.lumoRoom),
       bossFight: asBool(rawFlags.bossFight, DEFAULT_LAB_STATE.flags.bossFight),
       fsrsCards: asBool(rawFlags.fsrsCards, DEFAULT_LAB_STATE.flags.fsrsCards),
       commandPalette: asBool(
@@ -433,6 +452,7 @@ export function normalizeLabState(raw: unknown): LabState {
     },
     weatherLocation: normalizeWeatherLocation(obj.weatherLocation),
     monthlySeeds: normalizeMonthlySeeds(obj.monthlySeeds),
+    rpg: normalizeLabRpgState(obj.rpg),
   };
 }
 
@@ -460,6 +480,7 @@ export function saveLabState(state: LabState): void {
       },
       weatherLocation: state.weatherLocation,
       monthlySeeds: state.monthlySeeds,
+      rpg: state.rpg,
     };
     window.localStorage.setItem(LAB_STORAGE_KEY, JSON.stringify(toPersist));
   } catch {

@@ -25,6 +25,10 @@ import {
   type HeatmapDayInput,
   type MemoryMonthInput,
 } from "@/lib/lab-memories";
+import {
+  computeServerEarnedCoins,
+  type RpgProgressSummary,
+} from "@/lib/lab-rpg";
 
 export const dynamic = "force-dynamic";
 
@@ -383,6 +387,24 @@ export default async function LabPage() {
 
   const yearHeatmap = buildYearHeatmap(todayKey, dailyMap);
   const memoryForest = buildMemoryForest(todayKey, monthInputs);
+  const totalHabitTicksYear = memoryForest.reduce(
+    (sum, m) => sum + m.totalHabitSteps,
+    0
+  );
+  const totalXp = profile?.totalXp ?? 0;
+  const rpgProgress: RpgProgressSummary = {
+    totalXp,
+    totalHabitTicks: totalHabitTicksYear,
+    totalTasksDone: completedTasksTotal,
+    totalQuestsDone: completedQuestsTotal,
+    serverEarnedCoins: computeServerEarnedCoins({
+      totalXp,
+      totalHabitTicks: totalHabitTicksYear,
+      totalTasksDone: completedTasksTotal,
+      totalQuestsDone: completedQuestsTotal,
+    }),
+  };
+
   const wrappedMonths = memoryForest.map((month) => {
     const input = monthInputs[month.monthKey] ?? {};
     const basisForMonth =
@@ -417,7 +439,7 @@ export default async function LabPage() {
             Lab Eksperimen Lumo
           </h1>
           <p className="text-xs text-ink-muted truncate">
-            Fisika, kartu 3D, hutan kenangan, heatmap &amp; wrapped
+            Kamar, boss ujian, fisika, kartu 3D &amp; kenangan
           </p>
         </div>
       </header>
@@ -428,6 +450,7 @@ export default async function LabPage() {
         memoryForest={memoryForest}
         yearHeatmap={yearHeatmap}
         wrappedMonths={wrappedMonths}
+        rpgProgress={rpgProgress}
       />
     </div>
   );

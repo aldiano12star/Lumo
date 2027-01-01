@@ -44,6 +44,7 @@ describe("normalizeLabState", () => {
         idleAmbient: true,
         weatherSky: true,
         bossFight: "invalid",
+        fsrsCards: "invalid",
       },
       audio: {
         muted: true,
@@ -61,7 +62,8 @@ describe("normalizeLabState", () => {
 
     expect(normalized.flags.uiSfx).toBe(false);
     expect(normalized.flags.weatherSky).toBe(true);
-    expect(normalized.flags.bossFight).toBe(false);
+    expect(normalized.flags.bossFight).toBe(true);
+    expect(normalized.flags.fsrsCards).toBe(false);
     expect(normalized.audio.muted).toBe(true);
     expect(normalized.audio.sfxVolume).toBe(1);
     expect(normalized.audio.ambientPlaying).toBe(false);
