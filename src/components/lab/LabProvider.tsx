@@ -21,6 +21,7 @@ import {
   type WeatherLocation,
 } from "@/lib/lab-flags";
 import type { WeatherApiPayload } from "@/lib/weather-sky";
+import type { TreeSpecies } from "@/lib/lab-memories";
 import { audioEngine, type SfxKind, type SfxOptions } from "@/lib/audio-engine";
 
 const WEATHER_CACHE_KEY = "lumo:weather:v1";
@@ -44,6 +45,7 @@ interface LabContextValue {
   setAmbientVolume: (volume: number) => void;
   setChannelVolume: (channel: AmbientChannelKey, volume: number) => void;
   setWeatherLocation: (location: WeatherLocation) => void;
+  setMonthlySeed: (monthKey: string, species: TreeSpecies) => void;
   refreshWeather: (force?: boolean) => Promise<void>;
   applyPreset: (presetId: AmbientPresetId, autoPlay?: boolean) => void;
   toggleAmbient: () => void;
@@ -65,6 +67,7 @@ const LabContext = createContext<LabContextValue>({
   setAmbientVolume: noop,
   setChannelVolume: noop,
   setWeatherLocation: noop,
+  setMonthlySeed: noop,
   refreshWeather: noopAsync,
   applyPreset: noop,
   toggleAmbient: noop,
@@ -255,6 +258,20 @@ export function LabProvider({
     }));
   }, []);
 
+  const setMonthlySeed = useCallback(
+    (monthKey: string, species: TreeSpecies) => {
+      if (!/^\d{4}-\d{2}$/.test(monthKey)) return;
+      setState((prev) => ({
+        ...prev,
+        monthlySeeds: {
+          ...prev.monthlySeeds,
+          [monthKey]: species,
+        },
+      }));
+    },
+    []
+  );
+
   const applyPreset = useCallback(
     (presetId: AmbientPresetId, autoPlay = false) => {
       const preset = AMBIENT_PRESETS.find((p) => p.id === presetId);
@@ -312,6 +329,7 @@ export function LabProvider({
       setAmbientVolume,
       setChannelVolume,
       setWeatherLocation,
+      setMonthlySeed,
       refreshWeather,
       applyPreset,
       toggleAmbient,
@@ -329,6 +347,7 @@ export function LabProvider({
       setAmbientVolume,
       setChannelVolume,
       setWeatherLocation,
+      setMonthlySeed,
       refreshWeather,
       applyPreset,
       toggleAmbient,

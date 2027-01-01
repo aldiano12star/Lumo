@@ -1,4 +1,4 @@
-const CACHE_NAME = "lumo-v27";
+const CACHE_NAME = "lumo-v28";
 
 const STATIC_PRECACHE = [
   "/manifest.json",

@@ -1,3 +1,5 @@
+import { isTreeSpecies, type TreeSpecies } from "@/lib/lab-memories";
+
 export const LAB_STORAGE_KEY = "lumo:lab:v1";
 
 export type LabFlagKey =
@@ -8,6 +10,9 @@ export type LabFlagKey =
   | "riveMascot"
   | "physicsJar"
   | "holoCards"
+  | "memoryForest"
+  | "heatmap365"
+  | "lumoWrapped"
   | "bossFight"
   | "fsrsCards"
   | "commandPalette"
@@ -30,6 +35,9 @@ export interface LabFlags {
   riveMascot: boolean;
   physicsJar: boolean;
   holoCards: boolean;
+  memoryForest: boolean;
+  heatmap365: boolean;
+  lumoWrapped: boolean;
   bossFight: boolean;
   fsrsCards: boolean;
   commandPalette: boolean;
@@ -62,6 +70,7 @@ export interface LabState {
   flags: LabFlags;
   audio: LabAudioState;
   weatherLocation: WeatherLocation;
+  monthlySeeds: Record<string, TreeSpecies>;
 }
 
 export const DEFAULT_WEATHER_LOCATION: WeatherLocation = {
@@ -79,6 +88,9 @@ export const DEFAULT_LAB_STATE: LabState = {
     riveMascot: true,
     physicsJar: true,
     holoCards: true,
+    memoryForest: true,
+    heatmap365: true,
+    lumoWrapped: true,
     bossFight: false,
     fsrsCards: false,
     commandPalette: false,
@@ -98,6 +110,7 @@ export const DEFAULT_LAB_STATE: LabState = {
     },
   },
   weatherLocation: { ...DEFAULT_WEATHER_LOCATION },
+  monthlySeeds: {},
 };
 
 export interface AmbientPreset {
@@ -202,11 +215,32 @@ export const LAB_ROADMAP: readonly LabRoadmapItem[] = [
     summary: "Koleksi kartu pencapaian dengan kilau pelangi miring & flip 3D 180°.",
   },
   {
-    key: "bossFight",
-    title: "Hutan Kenangan & Heatmap 365",
+    key: "memoryForest",
+    title: "Hutan Kenangan (12 Bulan)",
     wave: "2C",
+    status: "ACTIVE",
+    summary: "Galeri 12 pohon musiman dengan 4 spesies bibit yang bisa dipilih.",
+  },
+  {
+    key: "heatmap365",
+    title: "Heatmap 365 Hari",
+    wave: "2C",
+    status: "ACTIVE",
+    summary: "Kalender intensitas 53 minggu WIB untuk memantau konsistensi setahun.",
+  },
+  {
+    key: "lumoWrapped",
+    title: "Lumo Wrapped Bulanan",
+    wave: "2C",
+    status: "ACTIVE",
+    summary: "Ringkasan bulanan & ekspor poster HD 1080×1350 PNG offline.",
+  },
+  {
+    key: "bossFight",
+    title: "Toko Koin & Boss Fight Ulangan",
+    wave: "2D",
     status: "NEXT",
-    summary: "Visual jejak konsistensi setahun penuh & rangkuman Lumo Wrapped.",
+    summary: "Kamar kosmetik Lumo & tantangan fokus berlapis saat minggu UTS/UAS.",
   },
   {
     key: "fsrsCards",
@@ -269,6 +303,23 @@ function normalizeWeatherLocation(raw: unknown): WeatherLocation {
   return { name, lat, lon };
 }
 
+function normalizeMonthlySeeds(raw: unknown): Record<string, TreeSpecies> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return {};
+  }
+  const obj = raw as Record<string, unknown>;
+  const out: Record<string, TreeSpecies> = {};
+  let count = 0;
+  for (const [k, v] of Object.entries(obj)) {
+    if (count >= 36) break;
+    if (/^\d{4}-\d{2}$/.test(k) && isTreeSpecies(v)) {
+      out[k] = v;
+      count += 1;
+    }
+  }
+  return out;
+}
+
 export function normalizeLabState(raw: unknown): LabState {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return {
@@ -278,6 +329,7 @@ export function normalizeLabState(raw: unknown): LabState {
         channels: { ...DEFAULT_LAB_STATE.audio.channels },
       },
       weatherLocation: { ...DEFAULT_WEATHER_LOCATION },
+      monthlySeeds: {},
     };
   }
 
@@ -321,6 +373,18 @@ export function normalizeLabState(raw: unknown): LabState {
         DEFAULT_LAB_STATE.flags.physicsJar
       ),
       holoCards: asBool(rawFlags.holoCards, DEFAULT_LAB_STATE.flags.holoCards),
+      memoryForest: asBool(
+        rawFlags.memoryForest,
+        DEFAULT_LAB_STATE.flags.memoryForest
+      ),
+      heatmap365: asBool(
+        rawFlags.heatmap365,
+        DEFAULT_LAB_STATE.flags.heatmap365
+      ),
+      lumoWrapped: asBool(
+        rawFlags.lumoWrapped,
+        DEFAULT_LAB_STATE.flags.lumoWrapped
+      ),
       bossFight: asBool(rawFlags.bossFight, DEFAULT_LAB_STATE.flags.bossFight),
       fsrsCards: asBool(rawFlags.fsrsCards, DEFAULT_LAB_STATE.flags.fsrsCards),
       commandPalette: asBool(
@@ -368,6 +432,7 @@ export function normalizeLabState(raw: unknown): LabState {
       },
     },
     weatherLocation: normalizeWeatherLocation(obj.weatherLocation),
+    monthlySeeds: normalizeMonthlySeeds(obj.monthlySeeds),
   };
 }
 
@@ -394,6 +459,7 @@ export function saveLabState(state: LabState): void {
         ambientPlaying: false,
       },
       weatherLocation: state.weatherLocation,
+      monthlySeeds: state.monthlySeeds,
     };
     window.localStorage.setItem(LAB_STORAGE_KEY, JSON.stringify(toPersist));
   } catch {

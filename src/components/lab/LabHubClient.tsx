@@ -22,10 +22,18 @@ import { useLab } from "@/components/lab/LabProvider";
 import { MascotLabCard } from "@/components/lab/MascotLabCard";
 import { LightJarCard } from "@/components/lab/LightJarCard";
 import { HoloAchievementGallery } from "@/components/lab/HoloAchievementGallery";
+import { MemoryForestCard } from "@/components/lab/MemoryForestCard";
+import { YearHeatmapCard } from "@/components/lab/YearHeatmapCard";
+import { LumoWrappedCard } from "@/components/lab/LumoWrappedCard";
 import type {
   AchievementCard,
   LightJarOrbsSummary,
 } from "@/lib/lab-visuals";
+import type {
+  MemoryForestMonth,
+  MonthlyWrappedData,
+  YearHeatmapSummary,
+} from "@/lib/lab-memories";
 import {
   AMBIENT_PRESETS,
   LAB_ROADMAP,
@@ -105,11 +113,12 @@ const COMMAND_LIST = [
   "/selesai <kata kunci>",
 ] as const;
 
-type LabCategoryTab = "all" | "visual" | "audio" | "integration";
+type LabCategoryTab = "all" | "visual" | "memories" | "audio" | "integration";
 
 const LAB_TABS: Array<{ id: LabCategoryTab; label: string }> = [
   { id: "all", label: "Semua" },
   { id: "visual", label: "Visual & Fisika" },
+  { id: "memories", label: "Kenangan & Data" },
   { id: "audio", label: "Audio & Cuaca" },
   { id: "integration", label: "Integrasi" },
 ];
@@ -117,11 +126,17 @@ const LAB_TABS: Array<{ id: LabCategoryTab; label: string }> = [
 export interface LabHubClientProps {
   jarOrbsSummary: LightJarOrbsSummary;
   achievementCards: AchievementCard[];
+  memoryForest: MemoryForestMonth[];
+  yearHeatmap: YearHeatmapSummary;
+  wrappedMonths: MonthlyWrappedData[];
 }
 
 export function LabHubClient({
   jarOrbsSummary,
   achievementCards,
+  memoryForest,
+  yearHeatmap,
+  wrappedMonths,
 }: LabHubClientProps) {
   const {
     state,
@@ -241,6 +256,7 @@ export function LabHubClient({
     : { label: "Siap Diaktifkan", className: "bg-primary/10 text-primary" };
 
   const showVisual = activeTab === "all" || activeTab === "visual";
+  const showMemories = activeTab === "all" || activeTab === "memories";
   const showAudio = activeTab === "all" || activeTab === "audio";
   const showIntegration = activeTab === "all" || activeTab === "integration";
 
@@ -280,6 +296,15 @@ export function LabHubClient({
           <MascotLabCard />
           <LightJarCard summary={jarOrbsSummary} />
           <HoloAchievementGallery cards={achievementCards} />
+        </>
+      )}
+
+      {/* 0b. Kenangan & Data (Gelombang 2C) */}
+      {showMemories && (
+        <>
+          <MemoryForestCard months={memoryForest} />
+          <YearHeatmapCard heatmap={yearHeatmap} />
+          <LumoWrappedCard wrappedMonths={wrappedMonths} />
         </>
       )}
 
@@ -737,6 +762,21 @@ export function LabHubClient({
                 key: "holoCards",
                 title: "Kartu Pencapaian 3D",
                 desc: "Tampilkan galeri kartu holografik dan modal inspeksi 3D.",
+              },
+              {
+                key: "memoryForest",
+                title: "Hutan Kenangan (12 Bulan)",
+                desc: "Tampilkan galeri 12 pohon musiman dan pemilih bibit bulanan.",
+              },
+              {
+                key: "heatmap365",
+                title: "Heatmap 365 Hari",
+                desc: "Tampilkan kalender intensitas aktivitas 53 minggu WIB.",
+              },
+              {
+                key: "lumoWrapped",
+                title: "Lumo Wrapped Bulanan",
+                desc: "Tampilkan rekap bulanan dan ekspor poster HD PNG offline.",
               },
               {
                 key: "uiSfx",
