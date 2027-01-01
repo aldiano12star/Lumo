@@ -20,6 +20,12 @@ import {
 } from "lucide-react";
 import { useLab } from "@/components/lab/LabProvider";
 import { MascotLabCard } from "@/components/lab/MascotLabCard";
+import { LightJarCard } from "@/components/lab/LightJarCard";
+import { HoloAchievementGallery } from "@/components/lab/HoloAchievementGallery";
+import type {
+  AchievementCard,
+  LightJarOrbsSummary,
+} from "@/lib/lab-visuals";
 import {
   AMBIENT_PRESETS,
   LAB_ROADMAP,
@@ -99,7 +105,24 @@ const COMMAND_LIST = [
   "/selesai <kata kunci>",
 ] as const;
 
-export function LabHubClient() {
+type LabCategoryTab = "all" | "visual" | "audio" | "integration";
+
+const LAB_TABS: Array<{ id: LabCategoryTab; label: string }> = [
+  { id: "all", label: "Semua" },
+  { id: "visual", label: "Visual & Fisika" },
+  { id: "audio", label: "Audio & Cuaca" },
+  { id: "integration", label: "Integrasi" },
+];
+
+export interface LabHubClientProps {
+  jarOrbsSummary: LightJarOrbsSummary;
+  achievementCards: AchievementCard[];
+}
+
+export function LabHubClient({
+  jarOrbsSummary,
+  achievementCards,
+}: LabHubClientProps) {
   const {
     state,
     weatherData,
@@ -116,6 +139,7 @@ export function LabHubClient() {
     playSfx,
   } = useLab();
 
+  const [activeTab, setActiveTab] = useState<LabCategoryTab>("all");
   const [demoStep, setDemoStep] = useState(0);
   const [geoPending, setGeoPending] = useState(false);
 
@@ -216,12 +240,51 @@ export function LabHubClient() {
     ? { label: "Aktif 2-Arah", className: "bg-success/15 text-success" }
     : { label: "Siap Diaktifkan", className: "bg-primary/10 text-primary" };
 
+  const showVisual = activeTab === "all" || activeTab === "visual";
+  const showAudio = activeTab === "all" || activeTab === "audio";
+  const showIntegration = activeTab === "all" || activeTab === "integration";
+
   return (
     <div className="space-y-4">
-      {/* 0. Studio Maskot Lumo (Gelombang 2A) */}
-      <MascotLabCard />
+      {/* Category Filter Pills */}
+      <nav
+        aria-label="Filter kategori Lab"
+        className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"
+      >
+        {LAB_TABS.map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              aria-pressed={isActive}
+              onClick={() => {
+                setActiveTab(tab.id);
+                playSfx("tap");
+              }}
+              className={`min-h-[44px] px-3.5 rounded-full border text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                isActive
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-edge bg-card text-ink-secondary hover:text-ink"
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* 0. Visual & Fisika (Gelombang 2A & 2B) */}
+      {showVisual && (
+        <>
+          <MascotLabCard />
+          <LightJarCard summary={jarOrbsSummary} />
+          <HoloAchievementGallery cards={achievementCards} />
+        </>
+      )}
 
       {/* 1. Bot Telegram 2-Arah (Gelombang 1B) */}
+      {showIntegration && (
       <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-4">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -332,8 +395,11 @@ export function LabHubClient() {
           </div>
         </div>
       </section>
+      )}
 
       {/* 2. Langit & Cuaca Real-Time (Gelombang 1B) */}
+      {showAudio && (
+      <>
       <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -647,8 +713,10 @@ export function LabHubClient() {
           </div>
         </div>
       </section>
+      </>
+      )}
 
-      {/* 4. Saklar Fitur Aktif (Gelombang 1A & 1B) */}
+      {/* 4. Saklar Fitur Aktif (Gelombang 1A, 1B & 2B) */}
       <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-3">
         <div className="flex items-center gap-2">
           <Sliders className="h-5 w-5 text-primary shrink-0" />
@@ -660,6 +728,16 @@ export function LabHubClient() {
         <ul className="divide-y divide-edge/60">
           {(
             [
+              {
+                key: "physicsJar",
+                title: "Toples Bola Cahaya (Fisika)",
+                desc: "Aktifkan simulasi fisika 2D matter-js khusus di halaman /lab.",
+              },
+              {
+                key: "holoCards",
+                title: "Kartu Pencapaian 3D",
+                desc: "Tampilkan galeri kartu holografik dan modal inspeksi 3D.",
+              },
               {
                 key: "uiSfx",
                 title: "UI Sound Effect",
@@ -720,6 +798,7 @@ export function LabHubClient() {
       </section>
 
       {/* 5. Peta Eksperimen Mendatang */}
+      {showIntegration && (
       <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-3">
         <div className="flex items-center gap-2">
           <FlaskConical className="h-5 w-5 text-accent-amber shrink-0" />
@@ -759,6 +838,7 @@ export function LabHubClient() {
           })}
         </ul>
       </section>
+      )}
     </div>
   );
 }

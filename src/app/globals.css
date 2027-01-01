@@ -269,6 +269,25 @@
   outline: none !important;
 }
 
+/* 3D Holographic Achievement Cards (pure CSS 3D, zero heavy deps) */
+.holo-card-perspective {
+  perspective: 1100px;
+}
+
+.holo-card-inner {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.holo-card-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.holo-card-back {
+  transform: rotateY(180deg);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-page-enter,
   .animate-route-enter,
@@ -279,5 +298,9 @@
   .animate-lumo-sparkle,
   .animate-lumo-bubble {
     animation: none !important;
+  }
+
+  .holo-card-inner {
+    transition: none !important;
   }
 }
