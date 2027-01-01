@@ -1,13 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import {
   CloudRain,
+  CloudSun,
   FlaskConical,
   Headphones,
+  LocateFixed,
   Music,
   Pause,
   Play,
+  RefreshCw,
+  Send,
   Sliders,
   Volume2,
   VolumeX,
@@ -20,6 +24,18 @@ import {
   LAB_ROADMAP,
   type AmbientChannelKey,
 } from "@/lib/lab-flags";
+import {
+  WEATHER_LOCATION_PRESETS,
+  getWibSkyPhase,
+  mapWmoWeatherCode,
+} from "@/lib/weather-sky";
+import {
+  activateTelegramWebhookAction,
+  deactivateTelegramWebhookAction,
+  getTelegramTwoWayStatusAction,
+  type TelegramTwoWayStatus,
+} from "@/server/actions/telegram-lab.actions";
+import { toast } from "@/components/ui/Toast";
 
 const CHANNEL_META: Array<{
   key: AmbientChannelKey;
@@ -71,23 +87,62 @@ const STATUS_BADGE: Record<
   },
 };
 
+const COMMAND_LIST = [
+  "/status",
+  "/salat",
+  "/salat -1",
+  "/habit <nama>",
+  "/jajan 12k es teh tunai",
+  "/masuk 50rb saku ewallet",
+  "/tugas PR Kimia besok",
+  "/selesai <kata kunci>",
+] as const;
+
 export function LabHubClient() {
   const {
     state,
+    weatherData,
+    weatherLoading,
     setFlag,
     setMuted,
     setSfxVolume,
     setAmbientVolume,
     setChannelVolume,
+    setWeatherLocation,
+    refreshWeather,
     applyPreset,
     toggleAmbient,
     playSfx,
   } = useLab();
 
   const [demoStep, setDemoStep] = useState(0);
+  const [geoPending, setGeoPending] = useState(false);
+
+  const [tgStatus, setTgStatus] = useState<TelegramTwoWayStatus | null>(null);
+  const [tgLoading, setTgLoading] = useState(true);
+  const [isTgPending, startTgTransition] = useTransition();
+
+  const loadTgStatus = useCallback(async () => {
+    setTgLoading(true);
+    const res = await getTelegramTwoWayStatusAction();
+    if (res.success && res.data) {
+      setTgStatus(res.data);
+    }
+    setTgLoading(false);
+  }, []);
+
+  useEffect(() => {
+    void loadTgStatus();
+  }, [loadTgStatus]);
 
   const isPlaying =
     state.flags.idleAmbient && state.audio.ambientPlaying && !state.audio.muted;
+
+  const skyPhase = getWibSkyPhase();
+  const weatherInfo =
+    weatherData?.ok && typeof weatherData.weatherCode === "number"
+      ? mapWmoWeatherCode(weatherData.weatherCode)
+      : null;
 
   function handleHabitStepDemo() {
     const nextStep = demoStep >= 5 ? 1 : demoStep + 1;
@@ -95,9 +150,301 @@ export function LabHubClient() {
     playSfx("habitStep", { step: nextStep, total: 5 });
   }
 
+  function handleUseCurrentLocation() {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      toast.error("Browser ini belum mendukung deteksi lokasi.");
+      return;
+    }
+
+    setGeoPending(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setGeoPending(false);
+        setWeatherLocation({
+          name: "Lokasiku",
+          lat: Number(pos.coords.latitude.toFixed(4)),
+          lon: Number(pos.coords.longitude.toFixed(4)),
+        });
+        toast.success("Lokasi cuaca diperbarui!");
+      },
+      () => {
+        setGeoPending(false);
+        toast.info(
+          "Izin lokasi ditolak. Kamu tetap bisa memilih kota preset di atas."
+        );
+      },
+      { timeout: 6000, maximumAge: 600_000 }
+    );
+  }
+
+  function handleActivateTelegram() {
+    startTgTransition(async () => {
+      const res = await activateTelegramWebhookAction();
+      if (res.success) {
+        playSfx("questWin");
+        toast.success(res.message);
+      } else {
+        toast.error(res.message);
+      }
+      await loadTgStatus();
+    });
+  }
+
+  function handleDeactivateTelegram() {
+    startTgTransition(async () => {
+      const res = await deactivateTelegramWebhookAction();
+      if (res.success) {
+        toast.info(res.message);
+      } else {
+        toast.error(res.message);
+      }
+      await loadTgStatus();
+    });
+  }
+
+  const tgBadge = !tgStatus
+    ? { label: "Memuat...", className: "bg-surface-container text-ink-muted" }
+    : !tgStatus.hasWebhookSecret
+    ? {
+        label: "Butuh Secret di Vercel",
+        className: "bg-warning/15 text-warning",
+      }
+    : !tgStatus.hasChatId
+    ? { label: "Butuh Chat ID", className: "bg-warning/15 text-warning" }
+    : tgStatus.isActive && tgStatus.urlMatch
+    ? { label: "Aktif 2-Arah", className: "bg-success/15 text-success" }
+    : { label: "Siap Diaktifkan", className: "bg-primary/10 text-primary" };
+
   return (
     <div className="space-y-4">
-      {/* 1. Lumo Sound Studio */}
+      {/* 1. Bot Telegram 2-Arah (Gelombang 1B) */}
+      <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-4">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <Send className="h-5 w-5 text-primary shrink-0" />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-base font-bold text-ink truncate">
+                Bot Telegram 2-Arah
+              </h2>
+              <p className="text-xs text-ink-muted leading-snug">
+                Catat jajan, tugas, +1 salat &amp; cek status langsung dari chat
+              </p>
+            </div>
+          </div>
+          <span
+            className={`px-2.5 py-1 rounded-full text-[10px] font-semibold whitespace-nowrap shrink-0 ${tgBadge.className}`}
+          >
+            {tgBadge.label}
+          </span>
+        </div>
+
+        {/* Checklist Status */}
+        <div className="grid grid-cols-3 gap-1.5 text-[11px]">
+          <div className="rounded-xl border border-edge bg-surface-container-low px-2.5 py-2 text-center">
+            <p className="text-ink-muted">Bot Token</p>
+            <p
+              className={`font-bold ${
+                tgStatus?.hasBotToken ? "text-success" : "text-warning"
+              }`}
+            >
+              {tgLoading ? "..." : tgStatus?.hasBotToken ? "Siap" : "Belum"}
+            </p>
+          </div>
+          <div className="rounded-xl border border-edge bg-surface-container-low px-2.5 py-2 text-center">
+            <p className="text-ink-muted">Secret</p>
+            <p
+              className={`font-bold ${
+                tgStatus?.hasWebhookSecret ? "text-success" : "text-warning"
+              }`}
+            >
+              {tgLoading ? "..." : tgStatus?.hasWebhookSecret ? "Siap" : "Belum"}
+            </p>
+          </div>
+          <div className="rounded-xl border border-edge bg-surface-container-low px-2.5 py-2 text-center">
+            <p className="text-ink-muted">Chat ID</p>
+            <p
+              className={`font-bold ${
+                tgStatus?.hasChatId ? "text-success" : "text-warning"
+              }`}
+            >
+              {tgLoading ? "..." : tgStatus?.hasChatId ? "Terkunci" : "Belum"}
+            </p>
+          </div>
+        </div>
+
+        {tgStatus && !tgStatus.hasWebhookSecret && (
+          <p className="rounded-2xl bg-warning/10 border border-warning/25 px-3.5 py-2.5 text-xs text-ink-secondary leading-relaxed">
+            Tambahkan <code className="font-semibold text-ink">TELEGRAM_WEBHOOK_SECRET</code> di
+            Vercel Environment Variables lalu Redeploy sebelum mengaktifkan webhook.
+          </p>
+        )}
+
+        {tgStatus?.lastErrorMessage && (
+          <p className="rounded-2xl bg-danger/10 border border-danger/25 px-3.5 py-2 text-xs text-danger leading-relaxed">
+            Info webhook terakhir: {tgStatus.lastErrorMessage}
+          </p>
+        )}
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={isTgPending || tgLoading || !tgStatus?.hasWebhookSecret}
+            onClick={handleActivateTelegram}
+            className="flex-1 min-h-[44px] px-4 rounded-full bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+          >
+            <Send className="h-3.5 w-3.5 shrink-0" />
+            <span>
+              {isTgPending
+                ? "Menyinkronkan..."
+                : "Aktifkan / Sinkronkan Bot 2-Arah"}
+            </span>
+          </button>
+
+          {tgStatus?.isActive && (
+            <button
+              type="button"
+              disabled={isTgPending}
+              onClick={handleDeactivateTelegram}
+              className="min-h-[44px] px-3.5 rounded-full border border-edge bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-ink-secondary cursor-pointer disabled:opacity-50 whitespace-nowrap"
+            >
+              Matikan Webhook
+            </button>
+          )}
+        </div>
+
+        <div className="rounded-2xl border border-edge bg-surface-container-low px-3.5 py-3 space-y-2">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+            Perintah Cepat (0 Token)
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {COMMAND_LIST.map((cmd) => (
+              <code
+                key={cmd}
+                className="px-2 py-1 rounded-lg bg-card border border-edge/80 text-[11px] text-ink"
+              >
+                {cmd}
+              </code>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Langit & Cuaca Real-Time (Gelombang 1B) */}
+      <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <CloudSun className="h-5 w-5 text-accent-amber shrink-0" />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-base font-bold text-ink truncate">
+                Langit &amp; Cuaca Real-Time
+              </h2>
+              <p className="text-xs text-ink-muted truncate">
+                Open-Meteo (0 API key) • {state.weatherLocation.name}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={state.flags.weatherSky}
+            aria-label="Aktifkan langit dan cuaca real-time"
+            onClick={() => {
+              const next = !state.flags.weatherSky;
+              setFlag("weatherSky", next);
+              if (next) playSfx("toggle");
+            }}
+            className="min-h-[44px] min-w-[44px] flex items-center justify-end cursor-pointer shrink-0"
+          >
+            <span
+              className={`block w-11 h-6 rounded-full transition-colors ${
+                state.flags.weatherSky ? "bg-primary" : "bg-edge"
+              }`}
+            >
+              <span
+                className={`block w-5 h-5 rounded-full bg-card shadow-xs transform transition-transform mt-0.5 ${
+                  state.flags.weatherSky ? "translate-x-5.5" : "translate-x-0.5"
+                }`}
+              />
+            </span>
+          </button>
+        </div>
+
+        {/* Preview Summary */}
+        <div
+          className={`rounded-2xl border border-edge px-3.5 py-3 flex items-center justify-between gap-2 ${
+            state.flags.weatherSky
+              ? skyPhase.gradientClass
+              : "bg-surface-container-low"
+          }`}
+        >
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <p className="text-xs font-bold text-ink tabular-nums">
+              {weatherInfo && typeof weatherData?.temperatureC === "number"
+                ? `${weatherData.temperatureC}°C · ${weatherInfo.label} (${skyPhase.label})`
+                : `${skyPhase.label} · Mode jam WIB`}
+            </p>
+            <p className="text-[11px] text-ink-secondary leading-snug">
+              {weatherInfo
+                ? weatherInfo.lumoReaction
+                : "Saat offline, atmosfer otomatis mengikuti waktu WIB."}
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={!state.flags.weatherSky || weatherLoading}
+            onClick={() => void refreshWeather(true)}
+            aria-label="Segarkan data cuaca"
+            className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-ink-secondary hover:text-ink cursor-pointer disabled:opacity-40 shrink-0"
+          >
+            <RefreshCw
+              className={`h-4 w-4 ${weatherLoading ? "animate-spin" : ""}`}
+            />
+          </button>
+        </div>
+
+        {/* City Preset Selector */}
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-1.5">
+            {WEATHER_LOCATION_PRESETS.map((city) => {
+              const isSelected = state.weatherLocation.name === city.name;
+              return (
+                <button
+                  key={city.name}
+                  type="button"
+                  onClick={() => {
+                    setWeatherLocation(city);
+                    playSfx("tap");
+                  }}
+                  className={`min-h-[44px] px-3 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+                    isSelected
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-edge bg-surface-container-low text-ink-secondary hover:text-ink"
+                  }`}
+                >
+                  {city.name}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            disabled={geoPending}
+            onClick={handleUseCurrentLocation}
+            className="w-full min-h-[44px] px-4 rounded-2xl border border-edge bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-ink flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+          >
+            <LocateFixed className="h-4 w-4 text-primary shrink-0" />
+            <span>
+              {geoPending
+                ? "Mencari koordinat..."
+                : "Gunakan Lokasi Saat Ini"}
+            </span>
+          </button>
+        </div>
+      </section>
+
+      {/* 3. Lumo Sound Studio (Gelombang 1A) */}
       <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -131,7 +478,6 @@ export function LabHubClient() {
           </button>
         </div>
 
-        {/* Play/Pause + Presets */}
         <div className="space-y-2.5">
           <button
             type="button"
@@ -174,7 +520,6 @@ export function LabHubClient() {
           </div>
         </div>
 
-        {/* Master Ambient Volume */}
         <label className="block space-y-1">
           <span className="flex items-center justify-between text-xs tabular-nums">
             <span className="font-semibold text-ink">Volume Utama Ambient</span>
@@ -194,7 +539,6 @@ export function LabHubClient() {
           />
         </label>
 
-        {/* 4 Channel Sliders */}
         <div className="space-y-2.5 pt-1 border-t border-edge/60">
           {CHANNEL_META.map(({ key, label, hint, icon: Icon }) => {
             const val = state.audio.channels[key];
@@ -231,7 +575,6 @@ export function LabHubClient() {
           })}
         </div>
 
-        {/* SFX Test Board */}
         <div className="space-y-2.5 pt-2 border-t border-edge/60">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-xs font-bold uppercase tracking-wider text-ink-muted">
@@ -301,12 +644,12 @@ export function LabHubClient() {
         </div>
       </section>
 
-      {/* 2. Saklar Fitur Aktif (Gelombang 1A) */}
+      {/* 4. Saklar Fitur Aktif (Gelombang 1A & 1B) */}
       <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-3">
         <div className="flex items-center gap-2">
           <Sliders className="h-5 w-5 text-primary shrink-0" />
           <h2 className="text-base font-bold text-ink">
-            Saklar Fitur Aktif (Gelombang 1A)
+            Saklar Fitur Aktif
           </h2>
         </div>
 
@@ -322,6 +665,11 @@ export function LabHubClient() {
                 key: "idleAmbient",
                 title: "Global Soundscape",
                 desc: "Izinkan mixer suara latar tetap mengalir saat berpindah tab.",
+              },
+              {
+                key: "weatherSky",
+                title: "Langit & Cuaca Real-Time",
+                desc: "Ubah atmosfer kartu Lumo mengikuti jam WIB dan cuaca Open-Meteo.",
               },
             ] as const
           ).map((item) => {
@@ -367,7 +715,7 @@ export function LabHubClient() {
         </ul>
       </section>
 
-      {/* 3. Peta Eksperimen Mendatang (Gelombang 1B – 3) */}
+      {/* 5. Peta Eksperimen Mendatang */}
       <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-3">
         <div className="flex items-center gap-2">
           <FlaskConical className="h-5 w-5 text-accent-amber shrink-0" />

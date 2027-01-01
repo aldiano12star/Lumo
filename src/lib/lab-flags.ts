@@ -50,16 +50,29 @@ export interface LabAudioState {
   channels: AmbientChannels;
 }
 
+export interface WeatherLocation {
+  name: string;
+  lat: number;
+  lon: number;
+}
+
 export interface LabState {
   flags: LabFlags;
   audio: LabAudioState;
+  weatherLocation: WeatherLocation;
 }
+
+export const DEFAULT_WEATHER_LOCATION: WeatherLocation = {
+  name: "Yogyakarta",
+  lat: -7.7956,
+  lon: 110.3695,
+};
 
 export const DEFAULT_LAB_STATE: LabState = {
   flags: {
     uiSfx: true,
     idleAmbient: true,
-    weatherSky: false,
+    weatherSky: true,
     telegramTwoWay: false,
     physicsJar: false,
     holoCards: false,
@@ -81,6 +94,7 @@ export const DEFAULT_LAB_STATE: LabState = {
       brownNoise: 0.0,
     },
   },
+  weatherLocation: { ...DEFAULT_WEATHER_LOCATION },
 };
 
 export interface AmbientPreset {
@@ -127,7 +141,7 @@ export const AMBIENT_PRESETS: readonly AmbientPreset[] = [
 ] as const;
 
 export interface LabRoadmapItem {
-  key: LabFlagKey;
+  key: LabFlagKey | "lumoMascotRive";
   title: string;
   wave: string;
   status: "ACTIVE" | "NEXT" | "SOON";
@@ -151,22 +165,29 @@ export const LAB_ROADMAP: readonly LabRoadmapItem[] = [
   },
   {
     key: "weatherSky",
-    title: "Langit & Cuaca Dinamis WIB",
+    title: "Langit & Cuaca Real-Time WIB",
     wave: "1B",
-    status: "NEXT",
-    summary: "Atmosfer halus di Beranda mengikuti jam pagi, siang, sore, dan malam.",
+    status: "ACTIVE",
+    summary: "Atmosfer halus di Beranda mengikuti jam WIB dan cuaca Open-Meteo.",
   },
   {
     key: "telegramTwoWay",
-    title: "Telegram Bot 2 Arah",
+    title: "Telegram Bot 2-Arah",
     wave: "1B",
+    status: "ACTIVE",
+    summary: "Catat jajan/tugas kilat, +1 salat & cek status lewat chat Telegram.",
+  },
+  {
+    key: "lumoMascotRive",
+    title: "Maskot Lumo Rive (lumo-mascot.riv)",
+    wave: "2A",
     status: "NEXT",
-    summary: "Catat jajan/tugas kilat dan cek agenda langsung lewat chat Telegram.",
+    summary: "Upgrade karakter Lumo ke State Machine Rive interaktif multi-ekspresi.",
   },
   {
     key: "physicsJar",
     title: "Toples Tabungan Fisika",
-    wave: "2",
+    wave: "2B",
     status: "SOON",
     summary: "Visual koin interaktif untuk memantau progres tabungan 20%.",
   },
@@ -225,6 +246,26 @@ function asBool(value: unknown, fallback: boolean): boolean {
   return typeof value === "boolean" ? value : fallback;
 }
 
+function normalizeWeatherLocation(raw: unknown): WeatherLocation {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return { ...DEFAULT_WEATHER_LOCATION };
+  }
+  const obj = raw as Record<string, unknown>;
+  const name =
+    typeof obj.name === "string" && obj.name.trim()
+      ? obj.name.trim().slice(0, 40)
+      : DEFAULT_WEATHER_LOCATION.name;
+  const lat =
+    typeof obj.lat === "number" && Number.isFinite(obj.lat)
+      ? Math.max(-90, Math.min(90, obj.lat))
+      : DEFAULT_WEATHER_LOCATION.lat;
+  const lon =
+    typeof obj.lon === "number" && Number.isFinite(obj.lon)
+      ? Math.max(-180, Math.min(180, obj.lon))
+      : DEFAULT_WEATHER_LOCATION.lon;
+  return { name, lat, lon };
+}
+
 export function normalizeLabState(raw: unknown): LabState {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return {
@@ -233,6 +274,7 @@ export function normalizeLabState(raw: unknown): LabState {
         ...DEFAULT_LAB_STATE.audio,
         channels: { ...DEFAULT_LAB_STATE.audio.channels },
       },
+      weatherLocation: { ...DEFAULT_WEATHER_LOCATION },
     };
   }
 
@@ -318,6 +360,7 @@ export function normalizeLabState(raw: unknown): LabState {
         ),
       },
     },
+    weatherLocation: normalizeWeatherLocation(obj.weatherLocation),
   };
 }
 
@@ -343,6 +386,7 @@ export function saveLabState(state: LabState): void {
         ...state.audio,
         ambientPlaying: false,
       },
+      weatherLocation: state.weatherLocation,
     };
     window.localStorage.setItem(LAB_STORAGE_KEY, JSON.stringify(toPersist));
   } catch {

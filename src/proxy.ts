@@ -9,6 +9,7 @@ function isPublicPath(pathname: string): boolean {
   if (pathname.startsWith("/api/auth/")) return true;
   if (pathname === "/api/health/db") return true;
   if (pathname === "/api/cron/dispatch") return true;
+  if (pathname === "/api/telegram/webhook") return true;
   if (pathname === "/manifest.json" || pathname === "/sw.js") return true;
   if (pathname.startsWith("/icons/")) return true;
   if (pathname.startsWith("/_next/")) return true;
@@ -33,6 +34,6 @@ export default auth((req) => {
 
 export const config = {
   matcher: [
-    "/((?!api/auth|api/health/db|sw\\.js|manifest\\.json|icons/|_next/static|_next/image|favicon\\.ico).*)",
+    "/((?!api/auth|api/health/db|api/telegram/webhook|sw\\.js|manifest\\.json|icons/|_next/static|_next/image|favicon\\.ico).*)",
   ],
 };

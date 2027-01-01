@@ -4,6 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Timer } from "lucide-react";
 import { LumoAvatar } from "@/components/lumo/LumoAvatar";
+import {
+  SkyBackdropEffects,
+  SkyWeatherPill,
+} from "@/components/lumo/SkyBackdrop";
+import { getWibSkyPhase } from "@/lib/weather-sky";
 import type { FocusOptionItem } from "@/components/lumo/FocusTimerModal";
 import { CenterModal } from "@/components/ui/CenterModal";
 import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
@@ -53,8 +58,9 @@ export function LumoCompanionCard({
   focusHabits = [],
   focusTasks = [],
 }: LumoCompanionCardProps) {
-  const { playSfx } = useLab();
+  const { state: labState, isReady: labReady, playSfx } = useLab();
   const details = getLevelDetails(totalXp);
+  const skyPhase = getWibSkyPhase();
 
   const [focusOpen, setFocusOpen] = useState(false);
   const [xpModalOpen, setXpModalOpen] = useState(false);
@@ -158,9 +164,16 @@ export function LumoCompanionCard({
   }
 
   return (
-    <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-4">
+    <section
+      className={`relative overflow-hidden rounded-3xl border border-edge p-4 sm:p-5 shadow-xs space-y-3.5 ${
+        labReady && labState.flags.weatherSky ? skyPhase.gradientClass : "bg-card"
+      }`}
+    >
+      <SkyBackdropEffects />
+      <SkyWeatherPill />
+
       {/* Interactive Mascot + Speech Bubble */}
-      <div className="flex items-center gap-3 sm:gap-4">
+      <div className="relative z-10 flex items-center gap-3 sm:gap-4">
         <div className="relative flex flex-col items-center shrink-0">
           {sparkleKey > 0 && (
             <span
