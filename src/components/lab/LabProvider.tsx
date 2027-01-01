@@ -35,6 +35,7 @@ interface CachedWeatherRecord {
 interface LabContextValue {
   state: LabState;
   isReady: boolean;
+  hasBundledMascotRiv: boolean;
   weatherData: WeatherApiPayload | null;
   weatherLoading: boolean;
   setFlag: (key: LabFlagKey, value: boolean) => void;
@@ -55,6 +56,7 @@ const noopAsync = async () => {};
 const LabContext = createContext<LabContextValue>({
   state: DEFAULT_LAB_STATE,
   isReady: false,
+  hasBundledMascotRiv: false,
   weatherData: null,
   weatherLoading: false,
   setFlag: noop,
@@ -91,7 +93,13 @@ function writeWeatherCache(locKey: string, data: WeatherApiPayload): void {
   }
 }
 
-export function LabProvider({ children }: { children: React.ReactNode }) {
+export function LabProvider({
+  children,
+  hasBundledMascotRiv = false,
+}: {
+  children: React.ReactNode;
+  hasBundledMascotRiv?: boolean;
+}) {
   const [state, setState] = useState<LabState>(DEFAULT_LAB_STATE);
   const [isReady, setIsReady] = useState(false);
   const [weatherData, setWeatherData] = useState<WeatherApiPayload | null>(null);
@@ -295,6 +303,7 @@ export function LabProvider({ children }: { children: React.ReactNode }) {
     () => ({
       state,
       isReady,
+      hasBundledMascotRiv,
       weatherData,
       weatherLoading,
       setFlag,
@@ -311,6 +320,7 @@ export function LabProvider({ children }: { children: React.ReactNode }) {
     [
       state,
       isReady,
+      hasBundledMascotRiv,
       weatherData,
       weatherLoading,
       setFlag,

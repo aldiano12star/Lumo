@@ -1,9 +1,10 @@
-const CACHE_NAME = "lumo-v25";
+const CACHE_NAME = "lumo-v26";
 
 const STATIC_PRECACHE = [
   "/manifest.json",
   "/icons/icon-192x192.png",
   "/icons/icon-512x512.png",
+  "/icons/lumo-badge-96.png",
 ];
 
 self.addEventListener("install", (event) => {
@@ -111,7 +112,7 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(payload.title, {
       body: payload.body,
       icon: "/icons/icon-192x192.png",
-      badge: "/icons/icon-192x192.png",
+      badge: "/icons/lumo-badge-96.png",
       data: { url: safeUrl },
     })
   );

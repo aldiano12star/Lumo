@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { redirect } from "next/navigation";
 import { getCachedSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -20,9 +22,13 @@ export default async function DashboardLayout({
     select: { id: true, name: true, colorTag: true },
   });
 
+  const hasBundledMascotRiv = fs.existsSync(
+    path.join(process.cwd(), "public", "rive", "lumo-mascot.riv")
+  );
+
   return (
     <AppMotionProvider>
-      <LabProvider>
+      <LabProvider hasBundledMascotRiv={hasBundledMascotRiv}>
         <div className="min-h-screen bg-surface text-ink">
           <main className="mx-auto max-w-2xl px-4 pt-4 pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))]">
             {children}

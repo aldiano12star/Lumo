@@ -171,6 +171,7 @@ export function FocusTimerModal({
                 ? "FOCUS"
                 : "IDLE"
             }
+            isFocusing={status === "RUNNING"}
             size={96}
           />
         </div>

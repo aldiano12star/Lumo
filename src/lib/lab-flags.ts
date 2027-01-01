@@ -5,6 +5,7 @@ export type LabFlagKey =
   | "idleAmbient"
   | "weatherSky"
   | "telegramTwoWay"
+  | "riveMascot"
   | "physicsJar"
   | "holoCards"
   | "bossFight"
@@ -26,6 +27,7 @@ export interface LabFlags {
   idleAmbient: boolean;
   weatherSky: boolean;
   telegramTwoWay: boolean;
+  riveMascot: boolean;
   physicsJar: boolean;
   holoCards: boolean;
   bossFight: boolean;
@@ -74,6 +76,7 @@ export const DEFAULT_LAB_STATE: LabState = {
     idleAmbient: true,
     weatherSky: true,
     telegramTwoWay: false,
+    riveMascot: true,
     physicsJar: false,
     holoCards: false,
     bossFight: false,
@@ -178,17 +181,17 @@ export const LAB_ROADMAP: readonly LabRoadmapItem[] = [
     summary: "Catat jajan/tugas kilat, +1 salat & cek status lewat chat Telegram.",
   },
   {
-    key: "lumoMascotRive",
-    title: "Maskot Lumo Rive (lumo-mascot.riv)",
+    key: "riveMascot",
+    title: "Maskot Lumo Interaktif (Rive-Ready)",
     wave: "2A",
-    status: "NEXT",
-    summary: "Upgrade karakter Lumo ke State Machine Rive interaktif multi-ekspresi.",
+    status: "ACTIVE",
+    summary: "Canvas 2D HiDPI eye-tracking + siap swap otomatis ke lumo-mascot.riv.",
   },
   {
     key: "physicsJar",
     title: "Toples Tabungan Fisika",
     wave: "2B",
-    status: "SOON",
+    status: "NEXT",
     summary: "Visual koin interaktif untuk memantau progres tabungan 20%.",
   },
   {
@@ -308,6 +311,10 @@ export function normalizeLabState(raw: unknown): LabState {
       telegramTwoWay: asBool(
         rawFlags.telegramTwoWay,
         DEFAULT_LAB_STATE.flags.telegramTwoWay
+      ),
+      riveMascot: asBool(
+        rawFlags.riveMascot,
+        DEFAULT_LAB_STATE.flags.riveMascot
       ),
       physicsJar: asBool(
         rawFlags.physicsJar,

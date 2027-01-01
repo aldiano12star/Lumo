@@ -33,6 +33,8 @@ export async function sendWebPushToAllDevices(payload: {
     title: payload.title,
     body: payload.body,
     url: payload.url || "/",
+    icon: "/icons/icon-192x192.png",
+    badge: "/icons/lumo-badge-96.png",
   });
 
   let sent = 0;

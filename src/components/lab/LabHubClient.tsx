@@ -19,6 +19,7 @@ import {
   Waves,
 } from "lucide-react";
 import { useLab } from "@/components/lab/LabProvider";
+import { MascotLabCard } from "@/components/lab/MascotLabCard";
 import {
   AMBIENT_PRESETS,
   LAB_ROADMAP,
@@ -217,6 +218,9 @@ export function LabHubClient() {
 
   return (
     <div className="space-y-4">
+      {/* 0. Studio Maskot Lumo (Gelombang 2A) */}
+      <MascotLabCard />
+
       {/* 1. Bot Telegram 2-Arah (Gelombang 1B) */}
       <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-4">
         <div className="flex items-start justify-between gap-2">

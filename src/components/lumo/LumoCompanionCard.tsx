@@ -8,7 +8,7 @@ import {
   SkyBackdropEffects,
   SkyWeatherPill,
 } from "@/components/lumo/SkyBackdrop";
-import { getWibSkyPhase } from "@/lib/weather-sky";
+import { getWibSkyPhase, mapWmoWeatherCode } from "@/lib/weather-sky";
 import type { FocusOptionItem } from "@/components/lumo/FocusTimerModal";
 import { CenterModal } from "@/components/ui/CenterModal";
 import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
@@ -58,9 +58,21 @@ export function LumoCompanionCard({
   focusHabits = [],
   focusTasks = [],
 }: LumoCompanionCardProps) {
-  const { state: labState, isReady: labReady, playSfx } = useLab();
+  const {
+    state: labState,
+    isReady: labReady,
+    weatherData,
+    playSfx,
+  } = useLab();
   const details = getLevelDetails(totalXp);
   const skyPhase = getWibSkyPhase();
+  const weatherGroup =
+    labReady &&
+    labState.flags.weatherSky &&
+    weatherData?.ok &&
+    typeof weatherData.weatherCode === "number"
+      ? mapWmoWeatherCode(weatherData.weatherCode).group
+      : null;
 
   const [focusOpen, setFocusOpen] = useState(false);
   const [xpModalOpen, setXpModalOpen] = useState(false);
@@ -198,6 +210,7 @@ export function LumoCompanionCard({
             <span className="block">
               <LumoAvatar
                 expression={mood}
+                weatherGroup={weatherGroup}
                 size={74}
                 tapAnimationKey={squishKey}
               />
