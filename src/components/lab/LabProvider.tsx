@@ -38,6 +38,13 @@ import {
   type RoomThemeId,
 } from "@/lib/lab-rpg";
 import { audioEngine, type SfxKind, type SfxOptions } from "@/lib/audio-engine";
+import { useTheme } from "@/components/theme/ThemeProvider";
+import {
+  applyThemeStudioToDom,
+  clearThemeStudioFromDom,
+  DEFAULT_THEME_STUDIO_CONFIG,
+  type ThemeStudioConfig,
+} from "@/lib/lab-theme-studio";
 
 const WEATHER_CACHE_KEY = "lumo:weather:v1";
 const WEATHER_TTL_MS = 20 * 60 * 1000;
@@ -90,6 +97,8 @@ interface LabContextValue {
     defeatedDateKey: string
   ) => { ok: boolean; rewardGranted: number };
   rpgCancelBoss: () => void;
+  updateThemeStudio: (patch: Partial<ThemeStudioConfig>) => void;
+  resetThemeStudio: () => void;
   refreshWeather: (force?: boolean) => Promise<void>;
   applyPreset: (presetId: AmbientPresetId, autoPlay?: boolean) => void;
   toggleAmbient: () => void;
@@ -124,6 +133,8 @@ const LabContext = createContext<LabContextValue>({
   rpgAttackBoss: () => null,
   rpgClaimBossVictory: () => ({ ok: false, rewardGranted: 0 }),
   rpgCancelBoss: noop,
+  updateThemeStudio: noop,
+  resetThemeStudio: noop,
   refreshWeather: noopAsync,
   applyPreset: noop,
   toggleAmbient: noop,
@@ -159,6 +170,7 @@ export function LabProvider({
   children: React.ReactNode;
   hasBundledMascotRiv?: boolean;
 }) {
+  const { resolvedTheme } = useTheme();
   const [state, setState] = useState<LabState>(DEFAULT_LAB_STATE);
   const [isReady, setIsReady] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
@@ -222,6 +234,16 @@ export function LabProvider({
     if (!isReady) return;
     saveLabState(state);
   }, [state, isReady]);
+
+  // Live Theme Studio synchronized harmoniously with ThemeProvider (light/dark/system)
+  useEffect(() => {
+    if (!isReady) return;
+    if (!state.flags.themeStudio) {
+      clearThemeStudioFromDom();
+      return;
+    }
+    applyThemeStudioToDom(state.themeStudio, resolvedTheme === "dark");
+  }, [isReady, state.flags.themeStudio, state.themeStudio, resolvedTheme]);
 
   // Synchronize ambient audio mixer smoothly whenever state changes
   useEffect(() => {
@@ -474,6 +496,21 @@ export function LabProvider({
     setState((prev) => ({ ...prev, rpg: nextRpg }));
   }, []);
 
+  const updateThemeStudio = useCallback((patch: Partial<ThemeStudioConfig>) => {
+    setState((prev) => ({
+      ...prev,
+      themeStudio: { ...prev.themeStudio, ...patch },
+    }));
+  }, []);
+
+  const resetThemeStudio = useCallback(() => {
+    clearThemeStudioFromDom();
+    setState((prev) => ({
+      ...prev,
+      themeStudio: { ...DEFAULT_THEME_STUDIO_CONFIG },
+    }));
+  }, []);
+
   const applyPreset = useCallback(
     (presetId: AmbientPresetId, autoPlay = false) => {
       const preset = AMBIENT_PRESETS.find((p) => p.id === presetId);
@@ -544,6 +581,8 @@ export function LabProvider({
       rpgAttackBoss,
       rpgClaimBossVictory,
       rpgCancelBoss,
+      updateThemeStudio,
+      resetThemeStudio,
       refreshWeather,
       applyPreset,
       toggleAmbient,
@@ -574,6 +613,8 @@ export function LabProvider({
       rpgAttackBoss,
       rpgClaimBossVictory,
       rpgCancelBoss,
+      updateThemeStudio,
+      resetThemeStudio,
       refreshWeather,
       applyPreset,
       toggleAmbient,

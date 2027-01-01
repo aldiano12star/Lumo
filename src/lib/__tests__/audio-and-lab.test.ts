@@ -67,7 +67,7 @@ describe("normalizeLabState", () => {
     expect(normalized.flags.bossFight).toBe(true);
     expect(normalized.flags.fsrsCards).toBe(true);
     expect(normalized.flags.mindmapCanvas).toBe(true);
-    expect(normalized.flags.themeStudio).toBe(false);
+    expect(normalized.flags.themeStudio).toBe(true);
     expect(normalized.audio.muted).toBe(true);
     expect(normalized.audio.sfxVolume).toBe(1);
     expect(normalized.audio.ambientPlaying).toBe(false);

@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { Headphones, Pause, Play, Square, Sparkles } from "lucide-react";
+import dynamic from "next/dynamic";
+import { Gamepad2, Headphones, Pause, Play, Square, Sparkles } from "lucide-react";
 import { useLab } from "@/components/lab/LabProvider";
 import { AMBIENT_PRESETS } from "@/lib/lab-flags";
 import { CenterModal } from "@/components/ui/CenterModal";
@@ -10,6 +11,14 @@ import { completeFocusSessionAction } from "@/server/actions/habit.actions";
 import { getWibHour } from "@/lib/date-wib";
 import { appendFocusSession } from "@/lib/lab-focus-analytics";
 import { toast } from "@/components/ui/Toast";
+
+const BreakMiniGameModal = dynamic(
+  () => import("@/components/lab/BreakMiniGameModal"),
+  {
+    ssr: false,
+    loading: () => null,
+  }
+);
 
 export interface FocusOptionItem {
   id: string;
@@ -59,6 +68,7 @@ export function FocusTimerModal({
   );
   const [secondsLeft, setSecondsLeft] = useState<number>(25 * 60);
   const [rewardMessage, setRewardMessage] = useState<string | null>(null);
+  const [miniGameOpen, setMiniGameOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const endTimeMsRef = useRef<number | null>(null);
@@ -278,6 +288,20 @@ export function FocusTimerModal({
           </div>
         )}
 
+        {status === "COMPLETED" && labState.flags.breakMiniGame && (
+          <button
+            type="button"
+            onClick={() => {
+              setMiniGameOpen(true);
+              playSfx("tap");
+            }}
+            className="w-full min-h-[44px] px-4 rounded-full border border-primary/35 bg-primary/10 hover:bg-primary/15 text-primary text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <Gamepad2 className="h-4 w-4 shrink-0" />
+            <span>Hadiah Jeda: Mini-Game 1 Menit</span>
+          </button>
+        )}
+
         {/* Controls */}
         {status !== "RUNNING" ? (
           <div className="space-y-4 text-left">
@@ -348,6 +372,10 @@ export function FocusTimerModal({
             <span>Hentikan Sesi</span>
           </button>
         )}
+      <BreakMiniGameModal
+        isOpen={miniGameOpen}
+        onClose={() => setMiniGameOpen(false)}
+      />
     </CenterModal>
   );
 }

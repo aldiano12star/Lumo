@@ -7,6 +7,7 @@ import { FloatingBottomNav } from "@/components/navigation/FloatingBottomNav";
 import { AppMotionProvider } from "@/components/providers/AppMotionProvider";
 import { LabProvider } from "@/components/lab/LabProvider";
 import { CommandPaletteHost } from "@/components/lab/CommandPaletteHost";
+import { OfflineStatusBanner } from "@/components/lab/OfflineStatusBanner";
 
 export default async function DashboardLayout({
   children,
@@ -31,6 +32,7 @@ export default async function DashboardLayout({
     <AppMotionProvider>
       <LabProvider hasBundledMascotRiv={hasBundledMascotRiv}>
         <div className="min-h-screen bg-surface text-ink">
+          <OfflineStatusBanner />
           <main className="mx-auto max-w-2xl px-4 pt-4 pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))]">
             {children}
           </main>

@@ -4,6 +4,7 @@ export type LabTabId =
   | "games"
   | "visual"
   | "memories"
+  | "system"
   | "audio"
   | "integration";
 
@@ -13,6 +14,7 @@ export const VALID_LAB_TABS: readonly LabTabId[] = [
   "games",
   "visual",
   "memories",
+  "system",
   "audio",
   "integration",
 ] as const;
@@ -22,6 +24,7 @@ export function parseLabTabParam(
 ): LabTabId {
   const val = Array.isArray(raw) ? raw[0] : raw;
   if (val === "belajar") return "study";
+  if (val === "sistem") return "system";
   if (
     typeof val === "string" &&
     (VALID_LAB_TABS as readonly string[]).includes(val)
@@ -138,10 +141,39 @@ export const COMMAND_PALETTE_ITEMS: readonly CommandPaletteItem[] = [
   {
     id: "lab-games",
     group: "lab",
-    label: "Permainan: Kamar & Boss Fight",
+    label: "Permainan: Kamar, Boss & Mini-Game",
     hint: "Tab Permainan",
-    keywords: ["kamar", "toko", "koin", "boss", "rpg", "game", "dekorasi"],
+    keywords: [
+      "kamar",
+      "toko",
+      "koin",
+      "boss",
+      "rpg",
+      "game",
+      "mini-game",
+      "jeda",
+      "dekorasi",
+    ],
     href: "/lab?tab=games",
+  },
+  {
+    id: "lab-system",
+    group: "lab",
+    label: "Sistem: Offline Sync & Theme Studio",
+    hint: "Tab Sistem",
+    keywords: [
+      "offline",
+      "sync",
+      "dexie",
+      "antrean",
+      "indexeddb",
+      "tema",
+      "studio",
+      "theme",
+      "warna",
+      "grain",
+    ],
+    href: "/lab?tab=sistem",
   },
   {
     id: "lab-memories",

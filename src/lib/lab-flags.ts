@@ -4,6 +4,11 @@ import {
   normalizeLabRpgState,
   type LabRpgState,
 } from "@/lib/lab-rpg";
+import {
+  DEFAULT_THEME_STUDIO_CONFIG,
+  normalizeThemeStudioConfig,
+  type ThemeStudioConfig,
+} from "@/lib/lab-theme-studio";
 
 export const LAB_STORAGE_KEY = "lumo:lab:v1";
 
@@ -25,6 +30,8 @@ export type LabFlagKey =
   | "mindmapCanvas"
   | "formulaNotes"
   | "peakFocusAnalytics"
+  | "offlineSync"
+  | "breakMiniGame"
   | "themeStudio";
 
 export type AmbientChannelKey =
@@ -53,6 +60,8 @@ export interface LabFlags {
   mindmapCanvas: boolean;
   formulaNotes: boolean;
   peakFocusAnalytics: boolean;
+  offlineSync: boolean;
+  breakMiniGame: boolean;
   themeStudio: boolean;
 }
 
@@ -83,6 +92,7 @@ export interface LabState {
   weatherLocation: WeatherLocation;
   monthlySeeds: Record<string, TreeSpecies>;
   rpg: LabRpgState;
+  themeStudio: ThemeStudioConfig;
 }
 
 export const DEFAULT_WEATHER_LOCATION: WeatherLocation = {
@@ -110,7 +120,9 @@ export const DEFAULT_LAB_STATE: LabState = {
     mindmapCanvas: true,
     formulaNotes: true,
     peakFocusAnalytics: true,
-    themeStudio: false,
+    offlineSync: true,
+    breakMiniGame: true,
+    themeStudio: true,
   },
   audio: {
     muted: false,
@@ -127,6 +139,7 @@ export const DEFAULT_LAB_STATE: LabState = {
   weatherLocation: { ...DEFAULT_WEATHER_LOCATION },
   monthlySeeds: {},
   rpg: { ...DEFAULT_LAB_RPG_STATE },
+  themeStudio: { ...DEFAULT_THEME_STUDIO_CONFIG },
 };
 
 export interface AmbientPreset {
@@ -301,11 +314,32 @@ export const LAB_ROADMAP: readonly LabRoadmapItem[] = [
     summary: "Peta distribusi 24 jam WIB & jam emas fokus dari Mode Fokus.",
   },
   {
-    key: "themeStudio",
-    title: "Offline Sync, Passkey & Theme Studio",
+    key: "offlineSync",
+    title: "Offline-First Sync (Dexie.js)",
     wave: "3C",
+    status: "ACTIVE",
+    summary: "Catat tugas & jajan saat offline di IndexedDB lalu sinkronkan otomatis.",
+  },
+  {
+    key: "breakMiniGame",
+    title: "Mini-Game Jeda Fokus",
+    wave: "3C",
+    status: "ACTIVE",
+    summary: "Kuis 60 detik English, B. Jawa & Rumus sebagai hadiah jeda fokus.",
+  },
+  {
+    key: "themeStudio",
+    title: "Live Theme Studio",
+    wave: "3C",
+    status: "ACTIVE",
+    summary: "Preset warna WCAG otomatis, sudut kartu, teks, grain & efek kaca.",
+  },
+  {
+    key: "telegramTwoWay",
+    title: "Passkey / Sidik Jari & OCR Struk",
+    wave: "3C Final",
     status: "NEXT",
-    summary: "OCR struk belanja, mini-game jeda fokus, dan aksen bumi hangat.",
+    summary: "Login biometrik WebAuthn dan pindai foto struk belanja otomatis.",
   },
 ] as const;
 
@@ -368,6 +402,7 @@ export function normalizeLabState(raw: unknown): LabState {
       weatherLocation: { ...DEFAULT_WEATHER_LOCATION },
       monthlySeeds: {},
       rpg: normalizeLabRpgState(null),
+      themeStudio: { ...DEFAULT_THEME_STUDIO_CONFIG },
     };
   }
 
@@ -442,6 +477,14 @@ export function normalizeLabState(raw: unknown): LabState {
         rawFlags.peakFocusAnalytics,
         DEFAULT_LAB_STATE.flags.peakFocusAnalytics
       ),
+      offlineSync: asBool(
+        rawFlags.offlineSync,
+        DEFAULT_LAB_STATE.flags.offlineSync
+      ),
+      breakMiniGame: asBool(
+        rawFlags.breakMiniGame,
+        DEFAULT_LAB_STATE.flags.breakMiniGame
+      ),
       themeStudio: asBool(
         rawFlags.themeStudio,
         DEFAULT_LAB_STATE.flags.themeStudio
@@ -481,6 +524,7 @@ export function normalizeLabState(raw: unknown): LabState {
     weatherLocation: normalizeWeatherLocation(obj.weatherLocation),
     monthlySeeds: normalizeMonthlySeeds(obj.monthlySeeds),
     rpg: normalizeLabRpgState(obj.rpg),
+    themeStudio: normalizeThemeStudioConfig(obj.themeStudio),
   };
 }
 
@@ -509,6 +553,7 @@ export function saveLabState(state: LabState): void {
       weatherLocation: state.weatherLocation,
       monthlySeeds: state.monthlySeeds,
       rpg: state.rpg,
+      themeStudio: state.themeStudio,
     };
     window.localStorage.setItem(LAB_STORAGE_KEY, JSON.stringify(toPersist));
   } catch {

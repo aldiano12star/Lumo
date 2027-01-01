@@ -288,6 +288,37 @@
   transform: rotateY(180deg);
 }
 
+/* Live Theme Studio dynamic attributes (0 extra deps, cleanly cleared on reset) */
+html[data-lumo-radius="sharp"] .rounded-3xl {
+  border-radius: 0.75rem;
+}
+html[data-lumo-radius="sharp"] .rounded-2xl {
+  border-radius: 0.5rem;
+}
+html[data-lumo-radius="soft"] .rounded-3xl {
+  border-radius: 1.85rem;
+}
+html[data-lumo-radius="soft"] .rounded-2xl {
+  border-radius: 1.35rem;
+}
+
+html[data-lumo-grain="true"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0.038;
+  background-image: radial-gradient(var(--ink) 0.55px, transparent 0.55px);
+  background-size: 4px 4px;
+}
+
+html[data-lumo-glass="true"] .bg-card {
+  background-color: color-mix(in srgb, var(--card) 82%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-page-enter,
   .animate-route-enter,

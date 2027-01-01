@@ -31,7 +31,35 @@ import { LumoRoomCard } from "@/components/lab/LumoRoomCard";
 import { BossFightCard } from "@/components/lab/BossFightCard";
 import { FsrsFlashcardCard } from "@/components/lab/FsrsFlashcardCard";
 import { PeakFocusCard } from "@/components/lab/PeakFocusCard";
+import { ThemeStudioCard } from "@/components/lab/ThemeStudioCard";
 import type { LabTabId } from "@/lib/command-palette";
+
+const OfflineSyncCard = dynamic(
+  () => import("@/components/lab/OfflineSyncCard"),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="rounded-3xl border border-edge bg-card p-6 text-center text-xs text-ink-muted">
+        Memuat Antrean Offline...
+      </div>
+    ),
+  }
+);
+
+const BreakMiniGameCard = dynamic(
+  () =>
+    import("@/components/lab/BreakMiniGameCard").then(
+      (mod) => mod.BreakMiniGameCard
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="rounded-3xl border border-edge bg-card p-6 text-center text-xs text-ink-muted">
+        Memuat Mini-Game...
+      </div>
+    ),
+  }
+);
 
 // Strict lazy code-splitting: @xyflow/react, katex & mermaid stay out of initial bundles
 const MindmapCard = dynamic(() => import("@/components/lab/MindmapCard"), {
@@ -159,6 +187,7 @@ const LAB_TABS: Array<{ id: LabTabId; label: string }> = [
   { id: "games", label: "Permainan" },
   { id: "visual", label: "Visual & Fisika" },
   { id: "memories", label: "Kenangan & Data" },
+  { id: "system", label: "Sistem" },
   { id: "audio", label: "Audio & Cuaca" },
   { id: "integration", label: "Integrasi" },
 ];
@@ -310,6 +339,7 @@ export function LabHubClient({
   const showGames = activeTab === "all" || activeTab === "games";
   const showVisual = activeTab === "all" || activeTab === "visual";
   const showMemories = activeTab === "all" || activeTab === "memories";
+  const showSystem = activeTab === "all" || activeTab === "system";
   const showAudio = activeTab === "all" || activeTab === "audio";
   const showIntegration = activeTab === "all" || activeTab === "integration";
 
@@ -408,11 +438,20 @@ export function LabHubClient({
         </>
       )}
 
-      {/* 0a. Permainan RPG (Gelombang 2D) */}
+      {/* 0a. Permainan RPG & Mini-Game (Gelombang 2D & 3C) */}
       {showGames && (
         <>
           <LumoRoomCard rpgProgress={rpgProgress} />
           <BossFightCard rpgProgress={rpgProgress} />
+          <BreakMiniGameCard />
+        </>
+      )}
+
+      {/* 0a-sys. Sistem & Tema (Gelombang 3C) */}
+      {showSystem && (
+        <>
+          <OfflineSyncCard />
+          <ThemeStudioCard />
         </>
       )}
 
@@ -879,6 +918,21 @@ export function LabHubClient({
         <ul className="divide-y divide-edge/60">
           {(
             [
+              {
+                key: "offlineSync",
+                title: "Antrean Offline (Dexie.js)",
+                desc: "Simpan tugas & jajan saat offline di IndexedDB dan sinkronkan otomatis.",
+              },
+              {
+                key: "breakMiniGame",
+                title: "Mini-Game Jeda Fokus",
+                desc: "Tampilkan hadiah kuis 60 detik di Tab Permainan & setelah Mode Fokus.",
+              },
+              {
+                key: "themeStudio",
+                title: "Live Theme Studio",
+                desc: "Aktifkan kustomisasi warna WCAG, sudut kartu, teks, grain & kaca.",
+              },
               {
                 key: "fsrsCards",
                 title: "Flashcard Pintar (FSRS)",
