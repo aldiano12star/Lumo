@@ -11,6 +11,7 @@ import {
   Pause,
   Play,
   RefreshCw,
+  Search,
   Send,
   Sliders,
   Volume2,
@@ -27,6 +28,8 @@ import { YearHeatmapCard } from "@/components/lab/YearHeatmapCard";
 import { LumoWrappedCard } from "@/components/lab/LumoWrappedCard";
 import { LumoRoomCard } from "@/components/lab/LumoRoomCard";
 import { BossFightCard } from "@/components/lab/BossFightCard";
+import { FsrsFlashcardCard } from "@/components/lab/FsrsFlashcardCard";
+import type { LabTabId } from "@/lib/command-palette";
 import type {
   AchievementCard,
   LightJarOrbsSummary,
@@ -116,16 +119,9 @@ const COMMAND_LIST = [
   "/selesai <kata kunci>",
 ] as const;
 
-type LabCategoryTab =
-  | "all"
-  | "games"
-  | "visual"
-  | "memories"
-  | "audio"
-  | "integration";
-
-const LAB_TABS: Array<{ id: LabCategoryTab; label: string }> = [
+const LAB_TABS: Array<{ id: LabTabId; label: string }> = [
   { id: "all", label: "Semua" },
+  { id: "study", label: "Belajar" },
   { id: "games", label: "Permainan" },
   { id: "visual", label: "Visual & Fisika" },
   { id: "memories", label: "Kenangan & Data" },
@@ -134,6 +130,7 @@ const LAB_TABS: Array<{ id: LabCategoryTab; label: string }> = [
 ];
 
 export interface LabHubClientProps {
+  initialTab?: LabTabId;
   jarOrbsSummary: LightJarOrbsSummary;
   achievementCards: AchievementCard[];
   memoryForest: MemoryForestMonth[];
@@ -143,6 +140,7 @@ export interface LabHubClientProps {
 }
 
 export function LabHubClient({
+  initialTab = "all",
   jarOrbsSummary,
   achievementCards,
   memoryForest,
@@ -163,11 +161,17 @@ export function LabHubClient({
     refreshWeather,
     applyPreset,
     toggleAmbient,
+    openCommandPalette,
     playSfx,
   } = useLab();
 
-  const [activeTab, setActiveTab] = useState<LabCategoryTab>("all");
+  const [activeTab, setActiveTab] = useState<LabTabId>(initialTab);
   const [demoStep, setDemoStep] = useState(0);
+
+  // Sync tab when navigating between /lab?tab=... routes via Command Palette
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
   const [geoPending, setGeoPending] = useState(false);
 
   const [tgStatus, setTgStatus] = useState<TelegramTwoWayStatus | null>(null);
@@ -267,6 +271,7 @@ export function LabHubClient({
     ? { label: "Aktif 2-Arah", className: "bg-success/15 text-success" }
     : { label: "Siap Diaktifkan", className: "bg-primary/10 text-primary" };
 
+  const showStudy = activeTab === "all" || activeTab === "study";
   const showGames = activeTab === "all" || activeTab === "games";
   const showVisual = activeTab === "all" || activeTab === "visual";
   const showMemories = activeTab === "all" || activeTab === "memories";
@@ -302,6 +307,39 @@ export function LabHubClient({
           );
         })}
       </nav>
+
+      {/* 0. Belajar & Pintasan Cepat (Gelombang 3A) */}
+      {showStudy && (
+        <>
+          <FsrsFlashcardCard />
+
+          {state.flags.commandPalette && (
+            <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                <Search className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <h2 className="text-base font-bold text-ink truncate">
+                    Command Palette (Ctrl+K)
+                  </h2>
+                  <p className="text-xs text-ink-muted leading-snug">
+                    Tekan <strong>Ctrl+K</strong> / <strong>⌘+K</strong> di laptop atau ikon cari di Beranda HP untuk lompat cepat.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  openCommandPalette();
+                  playSfx("tap");
+                }}
+                className="min-h-[44px] px-4 rounded-full bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-semibold cursor-pointer shrink-0 whitespace-nowrap"
+              >
+                Buka Command Palette
+              </button>
+            </section>
+          )}
+        </>
+      )}
 
       {/* 0a. Permainan RPG (Gelombang 2D) */}
       {showGames && (
@@ -774,6 +812,16 @@ export function LabHubClient({
         <ul className="divide-y divide-edge/60">
           {(
             [
+              {
+                key: "fsrsCards",
+                title: "Flashcard Pintar (FSRS)",
+                desc: "Tampilkan studio kartu hafalan anti-lupa dengan jadwal otomatis.",
+              },
+              {
+                key: "commandPalette",
+                title: "Command Palette (Ctrl+K)",
+                desc: "Aktifkan pintasan global Ctrl+K dan tombol cari cepat di Beranda.",
+              },
               {
                 key: "lumoRoom",
                 title: "Toko Koin & Kamar Lumo",

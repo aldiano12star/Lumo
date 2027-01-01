@@ -29,6 +29,7 @@ import {
   computeServerEarnedCoins,
   type RpgProgressSummary,
 } from "@/lib/lab-rpg";
+import { parseLabTabParam } from "@/lib/command-palette";
 
 export const dynamic = "force-dynamic";
 
@@ -36,11 +37,18 @@ export const metadata = {
   title: "Lab Eksperimen",
 };
 
-export default async function LabPage() {
+export default async function LabPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string | string[] }>;
+}) {
   const session = await getCachedSession();
   if (!session?.user?.email) {
     redirect("/login");
   }
+
+  const resolvedSearchParams = await searchParams;
+  const initialTab = parseLabTabParam(resolvedSearchParams?.tab);
 
   const now = new Date();
   const todayKey = getWibDateKey(now);
@@ -445,6 +453,7 @@ export default async function LabPage() {
       </header>
 
       <LabHubClient
+        initialTab={initialTab}
         jarOrbsSummary={jarOrbsSummary}
         achievementCards={achievementCards}
         memoryForest={memoryForest}

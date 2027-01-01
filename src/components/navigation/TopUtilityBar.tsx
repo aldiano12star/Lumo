@@ -2,8 +2,9 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Bell, Settings, Sun, Moon, CheckCheck } from "lucide-react";
+import { Bell, Settings, Sun, Moon, CheckCheck, Search } from "lucide-react";
 import { useTheme } from "@/components/theme/ThemeProvider";
+import { useLab } from "@/components/lab/LabProvider";
 import { AudioQuickControl } from "@/components/lab/AudioQuickControl";
 import { CenterModal } from "@/components/ui/CenterModal";
 import { markAllNotificationsReadAction } from "@/server/actions/notification.actions";
@@ -31,6 +32,7 @@ export function TopUtilityBar({
   notifications,
 }: TopUtilityBarProps) {
   const { resolvedTheme, toggleTheme } = useTheme();
+  const { state: labState, isReady: labReady, openCommandPalette } = useLab();
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
@@ -52,12 +54,27 @@ export function TopUtilityBar({
         >
           {formattedDate}
         </Link>
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink truncate">
+        <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-ink truncate">
           {greeting}, {userName}!
         </h1>
       </div>
 
-      <div className="flex items-center gap-0.5 shrink-0">
+      <div className="flex items-center gap-0 sm:gap-0.5 shrink-0">
+        {/* Command Palette Trigger (Naked Icon, Ctrl+K hint on desktop) */}
+        {labReady && labState.flags.commandPalette && (
+          <button
+            type="button"
+            onClick={openCommandPalette}
+            aria-label="Buka Command Palette (Ctrl+K)"
+            className="min-h-[44px] min-w-[44px] sm:px-2.5 rounded-full flex items-center justify-center gap-1.5 text-ink-secondary hover:text-ink hover:bg-surface-container/60 transition-colors cursor-pointer"
+          >
+            <Search className="h-5 w-5 shrink-0" />
+            <span className="hidden md:inline text-[10px] font-semibold px-1.5 py-0.5 rounded-md border border-edge bg-surface-container-low text-ink-muted">
+              Ctrl+K
+            </span>
+          </button>
+        )}
+
         {/* Quick Audio & Soundscape Control (Naked Icon) */}
         <AudioQuickControl />
 

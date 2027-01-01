@@ -52,6 +52,10 @@ interface LabContextValue {
   state: LabState;
   isReady: boolean;
   hasBundledMascotRiv: boolean;
+  isCommandPaletteOpen: boolean;
+  openCommandPalette: () => void;
+  closeCommandPalette: () => void;
+  toggleCommandPalette: () => void;
   weatherData: WeatherApiPayload | null;
   weatherLoading: boolean;
   setFlag: (key: LabFlagKey, value: boolean) => void;
@@ -99,6 +103,10 @@ const LabContext = createContext<LabContextValue>({
   state: DEFAULT_LAB_STATE,
   isReady: false,
   hasBundledMascotRiv: false,
+  isCommandPaletteOpen: false,
+  openCommandPalette: noop,
+  closeCommandPalette: noop,
+  toggleCommandPalette: noop,
   weatherData: null,
   weatherLoading: false,
   setFlag: noop,
@@ -153,6 +161,7 @@ export function LabProvider({
 }) {
   const [state, setState] = useState<LabState>(DEFAULT_LAB_STATE);
   const [isReady, setIsReady] = useState(false);
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [weatherData, setWeatherData] = useState<WeatherApiPayload | null>(null);
   const [weatherLoading, setWeatherLoading] = useState(false);
   const inFlightRef = useRef<AbortController | null>(null);
@@ -174,6 +183,39 @@ export function LabProvider({
       inFlightRef.current?.abort();
     };
   }, []);
+
+  // Global Ctrl+K / Cmd+K listener (disabled when commandPalette flag is off)
+  useEffect(() => {
+    if (!isReady || !state.flags.commandPalette) {
+      setIsCommandPaletteOpen(false);
+      return;
+    }
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.isComposing) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setIsCommandPaletteOpen((prev) => !prev);
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isReady, state.flags.commandPalette]);
+
+  const openCommandPalette = useCallback(() => {
+    if (!state.flags.commandPalette) return;
+    setIsCommandPaletteOpen(true);
+  }, [state.flags.commandPalette]);
+
+  const closeCommandPalette = useCallback(() => {
+    setIsCommandPaletteOpen(false);
+  }, []);
+
+  const toggleCommandPalette = useCallback(() => {
+    if (!state.flags.commandPalette) return;
+    setIsCommandPaletteOpen((prev) => !prev);
+  }, [state.flags.commandPalette]);
 
   // Persist user preferences (excluding ambientPlaying)
   useEffect(() => {
@@ -481,6 +523,10 @@ export function LabProvider({
       state,
       isReady,
       hasBundledMascotRiv,
+      isCommandPaletteOpen,
+      openCommandPalette,
+      closeCommandPalette,
+      toggleCommandPalette,
       weatherData,
       weatherLoading,
       setFlag,
@@ -507,6 +553,10 @@ export function LabProvider({
       state,
       isReady,
       hasBundledMascotRiv,
+      isCommandPaletteOpen,
+      openCommandPalette,
+      closeCommandPalette,
+      toggleCommandPalette,
       weatherData,
       weatherLoading,
       setFlag,

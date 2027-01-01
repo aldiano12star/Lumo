@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { FloatingBottomNav } from "@/components/navigation/FloatingBottomNav";
 import { AppMotionProvider } from "@/components/providers/AppMotionProvider";
 import { LabProvider } from "@/components/lab/LabProvider";
+import { CommandPaletteHost } from "@/components/lab/CommandPaletteHost";
 
 export default async function DashboardLayout({
   children,
@@ -34,6 +35,7 @@ export default async function DashboardLayout({
             {children}
           </main>
           <FloatingBottomNav subjects={subjects} />
+          <CommandPaletteHost />
         </div>
       </LabProvider>
     </AppMotionProvider>
