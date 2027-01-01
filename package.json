@@ -19,6 +19,8 @@
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@rive-app/react-canvas-lite": "^4.45.0",
+    "@simplewebauthn/browser": "^9.0.1",
+    "@simplewebauthn/server": "^9.0.3",
     "@xyflow/react": "^13.1.0",
     "canvas-confetti": "^1.9.4",
     "clsx": "^2.1.1",
@@ -37,6 +39,7 @@
     "react-dom": "19.2.8",
     "recharts": "^3.11.3",
     "tailwind-merge": "^3.7.0",
+    "tesseract.js": "^7.0.0",
     "ts-fsrs": "^6.0.1",
     "web-push": "^4.0.0",
     "zod": "^4.6.7"

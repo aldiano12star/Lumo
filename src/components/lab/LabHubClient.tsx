@@ -46,6 +46,30 @@ const OfflineSyncCard = dynamic(
   }
 );
 
+const PasskeySettingsCard = dynamic(
+  () => import("@/components/lab/PasskeySettingsCard"),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="rounded-3xl border border-edge bg-card p-6 text-center text-xs text-ink-muted">
+        Memuat Pengaturan Passkey...
+      </div>
+    ),
+  }
+);
+
+const ReceiptOcrCard = dynamic(
+  () => import("@/components/lab/ReceiptOcrCard"),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="rounded-3xl border border-edge bg-card p-6 text-center text-xs text-ink-muted">
+        Memuat OCR Struk Belanja...
+      </div>
+    ),
+  }
+);
+
 const BreakMiniGameCard = dynamic(
   () =>
     import("@/components/lab/BreakMiniGameCard").then(
@@ -447,10 +471,12 @@ export function LabHubClient({
         </>
       )}
 
-      {/* 0a-sys. Sistem & Tema (Gelombang 3C) */}
+      {/* 0a-sys. Sistem & Tema (Gelombang 3C & 3C Final) */}
       {showSystem && (
         <>
           <OfflineSyncCard />
+          <PasskeySettingsCard />
+          <ReceiptOcrCard />
           <ThemeStudioCard />
         </>
       )}
@@ -918,6 +944,16 @@ export function LabHubClient({
         <ul className="divide-y divide-edge/60">
           {(
             [
+              {
+                key: "passkeyAuth",
+                title: "Login Passkey / Sidik Jari",
+                desc: "Aktifkan pendaftaran & manajemen login biometrik WebAuthn.",
+              },
+              {
+                key: "receiptOcr",
+                title: "OCR Struk Belanja",
+                desc: "Pindai foto struk belanja lokal dengan Tesseract.js (lazy).",
+              },
               {
                 key: "offlineSync",
                 title: "Antrean Offline (Dexie.js)",

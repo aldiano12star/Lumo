@@ -159,7 +159,7 @@ export const COMMAND_PALETTE_ITEMS: readonly CommandPaletteItem[] = [
   {
     id: "lab-system",
     group: "lab",
-    label: "Sistem: Offline Sync & Theme Studio",
+    label: "Sistem: Offline, Passkey, OCR & Tema",
     hint: "Tab Sistem",
     keywords: [
       "offline",
@@ -172,6 +172,13 @@ export const COMMAND_PALETTE_ITEMS: readonly CommandPaletteItem[] = [
       "theme",
       "warna",
       "grain",
+      "passkey",
+      "sidik jari",
+      "biometrik",
+      "ocr",
+      "struk",
+      "nota",
+      "scan",
     ],
     href: "/lab?tab=sistem",
   },

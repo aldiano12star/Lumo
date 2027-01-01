@@ -1,6 +1,7 @@
 import { LogIn, ShieldAlert } from "lucide-react";
 import { signIn } from "@/lib/auth";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { PasskeyLoginButton } from "@/components/auth/PasskeyLoginButton";
 
 export const metadata = {
   title: "Masuk",
@@ -99,6 +100,8 @@ export default async function LoginPage({
               <span>Masuk dengan Google</span>
             </button>
           </form>
+
+          <PasskeyLoginButton />
         </section>
       </div>
     </main>

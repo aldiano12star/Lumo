@@ -335,3 +335,18 @@ model DailyQuestLog {
   @@unique([userId, dateKey])
   @@index([dateKey])
 }
+
+// ==========================================
+// AUTENTIKASI BIOMETRIK / PASSKEY (WEBAUTHN)
+// ==========================================
+
+model PasskeyCredential {
+  id           String    @id @default(cuid())
+  credentialId String    @unique // base64url credential ID
+  publicKey    String    // base64url public key bytes
+  counter      Int       @default(0)
+  transports   String?   // JSON array string transports, mis. ["internal","hybrid"]
+  deviceName   String    // Label ramah perangkat, mis. "Android Chrome"
+  createdAt    DateTime  @default(now())
+  lastUsedAt   DateTime?
+}

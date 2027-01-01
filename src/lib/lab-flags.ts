@@ -32,7 +32,9 @@ export type LabFlagKey =
   | "peakFocusAnalytics"
   | "offlineSync"
   | "breakMiniGame"
-  | "themeStudio";
+  | "themeStudio"
+  | "passkeyAuth"
+  | "receiptOcr";
 
 export type AmbientChannelKey =
   | "rain"
@@ -63,6 +65,8 @@ export interface LabFlags {
   offlineSync: boolean;
   breakMiniGame: boolean;
   themeStudio: boolean;
+  passkeyAuth: boolean;
+  receiptOcr: boolean;
 }
 
 export interface AmbientChannels {
@@ -123,6 +127,8 @@ export const DEFAULT_LAB_STATE: LabState = {
     offlineSync: true,
     breakMiniGame: true,
     themeStudio: true,
+    passkeyAuth: true,
+    receiptOcr: true,
   },
   audio: {
     muted: false,
@@ -335,11 +341,18 @@ export const LAB_ROADMAP: readonly LabRoadmapItem[] = [
     summary: "Preset warna WCAG otomatis, sudut kartu, teks, grain & efek kaca.",
   },
   {
-    key: "telegramTwoWay",
-    title: "Passkey / Sidik Jari & OCR Struk",
+    key: "passkeyAuth",
+    title: "Login Passkey / Sidik Jari",
     wave: "3C Final",
-    status: "NEXT",
-    summary: "Login biometrik WebAuthn dan pindai foto struk belanja otomatis.",
+    status: "ACTIVE",
+    summary: "Login biometrik WebAuthn (SimpleWebAuthn) terhubung ke sesi Auth.js.",
+  },
+  {
+    key: "receiptOcr",
+    title: "OCR Struk Belanja",
+    wave: "3C Final",
+    status: "ACTIVE",
+    summary: "Pindai foto struk lokal (tesseract.js lazy) langsung ke Keuangan.",
   },
 ] as const;
 
@@ -488,6 +501,14 @@ export function normalizeLabState(raw: unknown): LabState {
       themeStudio: asBool(
         rawFlags.themeStudio,
         DEFAULT_LAB_STATE.flags.themeStudio
+      ),
+      passkeyAuth: asBool(
+        rawFlags.passkeyAuth,
+        DEFAULT_LAB_STATE.flags.passkeyAuth
+      ),
+      receiptOcr: asBool(
+        rawFlags.receiptOcr,
+        DEFAULT_LAB_STATE.flags.receiptOcr
       ),
     },
     audio: {
