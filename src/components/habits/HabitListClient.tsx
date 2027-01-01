@@ -29,6 +29,7 @@ import {
   type HeatmapDayItem,
 } from "@/components/habits/HabitGrowthGarden";
 import { fireCelebration } from "@/lib/celebrate";
+import { useLab } from "@/components/lab/LabProvider";
 import {
   deleteHabitAction,
   stepHabitLogAction,
@@ -94,6 +95,7 @@ function HabitListInner({
   dailyQuestStatus,
   dailyQuestBonusXp,
 }: HabitListClientProps) {
+  const { playSfx } = useLab();
   const searchParams = useSearchParams();
   const [timeFilter, setTimeFilter] = useState<"ALL" | "MORNING" | "EVENING">(
     "ALL"
@@ -146,6 +148,15 @@ function HabitListInner({
   ) {
     const prevHabit = habits.find((h) => h.id === habitId);
     const wasCompleted = prevHabit?.isCompleted ?? false;
+    const prevCount = prevHabit?.currentCount ?? 0;
+    const targetCount = prevHabit?.targetCount ?? 1;
+
+    if (action === "INCREMENT" && targetCount > 1) {
+      const nextStep = Math.min(targetCount, prevCount + 1);
+      playSfx("habitStep", { step: nextStep, total: targetCount });
+    } else if (action === "DECREMENT") {
+      playSfx("tap");
+    }
 
     startTransition(async () => {
       applyOptimistic({ habitId, action });
@@ -163,12 +174,17 @@ function HabitListInner({
           habits.length > 0 &&
           habits.every((h) => h.id === habitId || h.isCompleted);
         if (res.data.leveledUp) {
+          playSfx("levelUp");
           void fireCelebration("level_up");
           toast.success("Naik level! Habit selesai (+10 XP)!");
         } else if (allNowCompleted) {
+          playSfx("complete");
+          playSfx("waterDrop");
           void fireCelebration("habit_all");
           toast.success("Semua habit hari ini beres! +10 XP");
         } else {
+          playSfx("complete");
+          playSfx("waterDrop");
           toast.success("+10 XP · Habit selesai!");
         }
       } else {

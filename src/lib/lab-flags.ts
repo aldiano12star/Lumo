@@ -1,0 +1,351 @@
+export const LAB_STORAGE_KEY = "lumo:lab:v1";
+
+export type LabFlagKey =
+  | "uiSfx"
+  | "idleAmbient"
+  | "weatherSky"
+  | "telegramTwoWay"
+  | "physicsJar"
+  | "holoCards"
+  | "bossFight"
+  | "fsrsCards"
+  | "commandPalette"
+  | "mindmapCanvas"
+  | "themeStudio";
+
+export type AmbientChannelKey =
+  | "rain"
+  | "cozyPad"
+  | "nightWind"
+  | "brownNoise";
+
+export type AmbientPresetId = "idle_cozy" | "rain_focus" | "night_calm";
+
+export interface LabFlags {
+  uiSfx: boolean;
+  idleAmbient: boolean;
+  weatherSky: boolean;
+  telegramTwoWay: boolean;
+  physicsJar: boolean;
+  holoCards: boolean;
+  bossFight: boolean;
+  fsrsCards: boolean;
+  commandPalette: boolean;
+  mindmapCanvas: boolean;
+  themeStudio: boolean;
+}
+
+export interface AmbientChannels {
+  rain: number;
+  cozyPad: number;
+  nightWind: number;
+  brownNoise: number;
+}
+
+export interface LabAudioState {
+  muted: boolean;
+  sfxVolume: number;
+  ambientPlaying: boolean;
+  ambientVolume: number;
+  channels: AmbientChannels;
+}
+
+export interface LabState {
+  flags: LabFlags;
+  audio: LabAudioState;
+}
+
+export const DEFAULT_LAB_STATE: LabState = {
+  flags: {
+    uiSfx: true,
+    idleAmbient: true,
+    weatherSky: false,
+    telegramTwoWay: false,
+    physicsJar: false,
+    holoCards: false,
+    bossFight: false,
+    fsrsCards: false,
+    commandPalette: false,
+    mindmapCanvas: false,
+    themeStudio: false,
+  },
+  audio: {
+    muted: false,
+    sfxVolume: 0.55,
+    ambientPlaying: false,
+    ambientVolume: 0.35,
+    channels: {
+      rain: 0.6,
+      cozyPad: 0.45,
+      nightWind: 0.0,
+      brownNoise: 0.0,
+    },
+  },
+};
+
+export interface AmbientPreset {
+  id: AmbientPresetId;
+  label: string;
+  description: string;
+  channels: AmbientChannels;
+}
+
+export const AMBIENT_PRESETS: readonly AmbientPreset[] = [
+  {
+    id: "idle_cozy",
+    label: "Idle Santai",
+    description: "Cozy Pad hangat + hujan tipis",
+    channels: {
+      rain: 0.35,
+      cozyPad: 0.65,
+      nightWind: 0.0,
+      brownNoise: 0.0,
+    },
+  },
+  {
+    id: "rain_focus",
+    label: "Hujan Fokus",
+    description: "Hujan rintik + brown noise dalam",
+    channels: {
+      rain: 0.72,
+      cozyPad: 0.0,
+      nightWind: 0.0,
+      brownNoise: 0.55,
+    },
+  },
+  {
+    id: "night_calm",
+    label: "Malam Tenang",
+    description: "Angin malam + pad lembut",
+    channels: {
+      rain: 0.0,
+      cozyPad: 0.32,
+      nightWind: 0.62,
+      brownNoise: 0.0,
+    },
+  },
+] as const;
+
+export interface LabRoadmapItem {
+  key: LabFlagKey;
+  title: string;
+  wave: string;
+  status: "ACTIVE" | "NEXT" | "SOON";
+  summary: string;
+}
+
+export const LAB_ROADMAP: readonly LabRoadmapItem[] = [
+  {
+    key: "uiSfx",
+    title: "UI Sound Effect (Cozy SFX)",
+    wave: "1A",
+    status: "ACTIVE",
+    summary: "Suara tap, pentatonik habit +1, tetes air, poke Lumo & selebrasi quest.",
+  },
+  {
+    key: "idleAmbient",
+    title: "Global Ambient Soundscape",
+    wave: "1A",
+    status: "ACTIVE",
+    summary: "Mixer 4 kanal prosedural (Hujan, Cozy Pad, Angin Malam, Brown Noise).",
+  },
+  {
+    key: "weatherSky",
+    title: "Langit & Cuaca Dinamis WIB",
+    wave: "1B",
+    status: "NEXT",
+    summary: "Atmosfer halus di Beranda mengikuti jam pagi, siang, sore, dan malam.",
+  },
+  {
+    key: "telegramTwoWay",
+    title: "Telegram Bot 2 Arah",
+    wave: "1B",
+    status: "NEXT",
+    summary: "Catat jajan/tugas kilat dan cek agenda langsung lewat chat Telegram.",
+  },
+  {
+    key: "physicsJar",
+    title: "Toples Tabungan Fisika",
+    wave: "2",
+    status: "SOON",
+    summary: "Visual koin interaktif untuk memantau progres tabungan 20%.",
+  },
+  {
+    key: "holoCards",
+    title: "Kartu Pencapaian Koleksi",
+    wave: "2",
+    status: "SOON",
+    summary: "Kartu kilau miring saat membuka milestone konsistensi & level Lumo.",
+  },
+  {
+    key: "bossFight",
+    title: "Boss Fight Ulangan",
+    wave: "2",
+    status: "SOON",
+    summary: "Tantangan fokus berlapis khusus minggu UTS/UAS bareng Lumo.",
+  },
+  {
+    key: "fsrsCards",
+    title: "Flashcard Pintar (FSRS)",
+    wave: "3",
+    status: "SOON",
+    summary: "Kartu hafalan ringan dengan jadwal ulang otomatis.",
+  },
+  {
+    key: "commandPalette",
+    title: "Command Palette (Ctrl+K)",
+    wave: "3",
+    status: "SOON",
+    summary: "Lompat cepat ke halaman atau aksi utama lewat keyboard desktop.",
+  },
+  {
+    key: "mindmapCanvas",
+    title: "Kanvas Mindmap Materi",
+    wave: "3",
+    status: "SOON",
+    summary: "Peta konsep ringan untuk merangkum bab ujian.",
+  },
+  {
+    key: "themeStudio",
+    title: "Theme Studio Hangat",
+    wave: "3",
+    status: "SOON",
+    summary: "Pilihan aksen bumi hangat tambahan yang tetap ramah mata.",
+  },
+] as const;
+
+export function clampUnit(value: unknown, fallback: number): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return fallback;
+  }
+  return Math.max(0, Math.min(1, value));
+}
+
+function asBool(value: unknown, fallback: boolean): boolean {
+  return typeof value === "boolean" ? value : fallback;
+}
+
+export function normalizeLabState(raw: unknown): LabState {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return {
+      flags: { ...DEFAULT_LAB_STATE.flags },
+      audio: {
+        ...DEFAULT_LAB_STATE.audio,
+        channels: { ...DEFAULT_LAB_STATE.audio.channels },
+      },
+    };
+  }
+
+  const obj = raw as Record<string, unknown>;
+  const rawFlags =
+    obj.flags && typeof obj.flags === "object" && !Array.isArray(obj.flags)
+      ? (obj.flags as Record<string, unknown>)
+      : {};
+  const rawAudio =
+    obj.audio && typeof obj.audio === "object" && !Array.isArray(obj.audio)
+      ? (obj.audio as Record<string, unknown>)
+      : {};
+  const rawChannels =
+    rawAudio.channels &&
+    typeof rawAudio.channels === "object" &&
+    !Array.isArray(rawAudio.channels)
+      ? (rawAudio.channels as Record<string, unknown>)
+      : {};
+
+  return {
+    flags: {
+      uiSfx: asBool(rawFlags.uiSfx, DEFAULT_LAB_STATE.flags.uiSfx),
+      idleAmbient: asBool(
+        rawFlags.idleAmbient,
+        DEFAULT_LAB_STATE.flags.idleAmbient
+      ),
+      weatherSky: asBool(
+        rawFlags.weatherSky,
+        DEFAULT_LAB_STATE.flags.weatherSky
+      ),
+      telegramTwoWay: asBool(
+        rawFlags.telegramTwoWay,
+        DEFAULT_LAB_STATE.flags.telegramTwoWay
+      ),
+      physicsJar: asBool(
+        rawFlags.physicsJar,
+        DEFAULT_LAB_STATE.flags.physicsJar
+      ),
+      holoCards: asBool(rawFlags.holoCards, DEFAULT_LAB_STATE.flags.holoCards),
+      bossFight: asBool(rawFlags.bossFight, DEFAULT_LAB_STATE.flags.bossFight),
+      fsrsCards: asBool(rawFlags.fsrsCards, DEFAULT_LAB_STATE.flags.fsrsCards),
+      commandPalette: asBool(
+        rawFlags.commandPalette,
+        DEFAULT_LAB_STATE.flags.commandPalette
+      ),
+      mindmapCanvas: asBool(
+        rawFlags.mindmapCanvas,
+        DEFAULT_LAB_STATE.flags.mindmapCanvas
+      ),
+      themeStudio: asBool(
+        rawFlags.themeStudio,
+        DEFAULT_LAB_STATE.flags.themeStudio
+      ),
+    },
+    audio: {
+      muted: asBool(rawAudio.muted, DEFAULT_LAB_STATE.audio.muted),
+      sfxVolume: clampUnit(
+        rawAudio.sfxVolume,
+        DEFAULT_LAB_STATE.audio.sfxVolume
+      ),
+      // Never auto-start ambient sound on page reload without an explicit user tap
+      ambientPlaying: false,
+      ambientVolume: clampUnit(
+        rawAudio.ambientVolume,
+        DEFAULT_LAB_STATE.audio.ambientVolume
+      ),
+      channels: {
+        rain: clampUnit(
+          rawChannels.rain,
+          DEFAULT_LAB_STATE.audio.channels.rain
+        ),
+        cozyPad: clampUnit(
+          rawChannels.cozyPad,
+          DEFAULT_LAB_STATE.audio.channels.cozyPad
+        ),
+        nightWind: clampUnit(
+          rawChannels.nightWind,
+          DEFAULT_LAB_STATE.audio.channels.nightWind
+        ),
+        brownNoise: clampUnit(
+          rawChannels.brownNoise,
+          DEFAULT_LAB_STATE.audio.channels.brownNoise
+        ),
+      },
+    },
+  };
+}
+
+export function loadLabState(): LabState {
+  if (typeof window === "undefined") {
+    return normalizeLabState(null);
+  }
+  try {
+    const raw = window.localStorage.getItem(LAB_STORAGE_KEY);
+    if (!raw) return normalizeLabState(null);
+    return normalizeLabState(JSON.parse(raw));
+  } catch {
+    return normalizeLabState(null);
+  }
+}
+
+export function saveLabState(state: LabState): void {
+  if (typeof window === "undefined") return;
+  try {
+    const toPersist: LabState = {
+      flags: state.flags,
+      audio: {
+        ...state.audio,
+        ambientPlaying: false,
+      },
+    };
+    window.localStorage.setItem(LAB_STORAGE_KEY, JSON.stringify(toPersist));
+  } catch {
+    // Ignore storage quota or private browsing errors
+  }
+}

@@ -8,6 +8,7 @@ import type { FocusOptionItem } from "@/components/lumo/FocusTimerModal";
 import { CenterModal } from "@/components/ui/CenterModal";
 import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
 import { fireCelebration } from "@/lib/celebrate";
+import { useLab } from "@/components/lab/LabProvider";
 import { triggerHaptic } from "@/lib/haptics";
 import {
   getDialoguePool,
@@ -52,6 +53,7 @@ export function LumoCompanionCard({
   focusHabits = [],
   focusTasks = [],
 }: LumoCompanionCardProps) {
+  const { playSfx } = useLab();
   const details = getLevelDetails(totalXp);
 
   const [focusOpen, setFocusOpen] = useState(false);
@@ -72,10 +74,11 @@ export function LumoCompanionCard({
   // Fire warm confetti once if user's level genuinely increased
   useEffect(() => {
     if (details.level > prevLevelRef.current) {
+      playSfx("levelUp");
       void fireCelebration("level_up");
     }
     prevLevelRef.current = details.level;
-  }, [details.level]);
+  }, [details.level, playSfx]);
 
   // Rotate greeting after mount (avoids SSR hydration mismatch)
   useEffect(() => {
@@ -106,6 +109,7 @@ export function LumoCompanionCard({
 
   function handleTapLumo() {
     triggerHaptic("light");
+    playSfx("lumoPoke");
     setSquishKey((k) => k + 1);
     setSparkleKey((k) => k + 1);
 

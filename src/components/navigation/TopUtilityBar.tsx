@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { Bell, Settings, Sun, Moon, CheckCheck } from "lucide-react";
 import { useTheme } from "@/components/theme/ThemeProvider";
+import { AudioQuickControl } from "@/components/lab/AudioQuickControl";
 import { CenterModal } from "@/components/ui/CenterModal";
 import { markAllNotificationsReadAction } from "@/server/actions/notification.actions";
 
@@ -56,7 +57,10 @@ export function TopUtilityBar({
         </h1>
       </div>
 
-      <div className="flex items-center gap-1 shrink-0">
+      <div className="flex items-center gap-0.5 shrink-0">
+        {/* Quick Audio & Soundscape Control (Naked Icon) */}
+        <AudioQuickControl />
+
         {/* Bell Notification Button (Naked Icon) */}
         <button
           type="button"

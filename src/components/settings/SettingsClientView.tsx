@@ -1,10 +1,13 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import {
   Bell,
+  ChevronRight,
   Clock,
   Download,
+  FlaskConical,
   GraduationCap,
   LogOut,
   Send,
@@ -633,6 +636,25 @@ export function SettingsClientView({
           </a>
         </div>
       </section>
+
+      {/* 5b. Pintasan Lab Eksperimen Lumo */}
+      <Link
+        href="/lab"
+        className="rounded-3xl border border-edge bg-card hover:bg-surface-container-low p-4 sm:p-5 shadow-xs flex items-center justify-between gap-3 transition-colors"
+      >
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          <FlaskConical className="h-5 w-5 text-primary shrink-0" />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-sm font-bold text-ink truncate">
+              Lab Eksperimen Lumo
+            </h2>
+            <p className="text-xs text-ink-muted truncate">
+              Sound Studio, SFX game &amp; fitur eksperimen berikutnya
+            </p>
+          </div>
+        </div>
+        <ChevronRight className="h-4 w-4 text-ink-muted shrink-0" />
+      </Link>
 
       {/* 6. Akun & Sesi */}
       <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-3">

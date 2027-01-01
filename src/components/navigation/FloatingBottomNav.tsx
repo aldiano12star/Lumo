@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { m } from "motion/react";
 import { Sun, CheckSquare, Mic, Sparkles, Wallet } from "lucide-react";
+import { useLab } from "@/components/lab/LabProvider";
 import type { QuickCaptureSubject } from "@/components/quick-capture/QuickCaptureDrawer";
 
 const QuickCaptureDrawer = dynamic(
@@ -31,6 +32,7 @@ const RIGHT_ITEMS = [
 ] as const;
 
 function FloatingBottomNavInner({ subjects = [] }: FloatingBottomNavProps) {
+  const { playSfx } = useLab();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const initialCapture = searchParams.get("capture");
@@ -41,6 +43,7 @@ function FloatingBottomNavInner({ subjects = [] }: FloatingBottomNavProps) {
   const [drawerKey, setDrawerKey] = useState(0);
 
   function openDrawer() {
+    playSfx("tap");
     setDrawerKey((k) => k + 1);
     setIsOpen(true);
   }
@@ -60,6 +63,9 @@ function FloatingBottomNavInner({ subjects = [] }: FloatingBottomNavProps) {
         <Link
           href={href}
           prefetch={true}
+          onClick={() => {
+            if (!isActive) playSfx("tap");
+          }}
           aria-current={isActive ? "page" : undefined}
           className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 px-1 transition-all duration-150 active:scale-[0.96] ${
             isActive

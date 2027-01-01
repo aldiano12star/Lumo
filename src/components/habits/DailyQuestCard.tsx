@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import type { GeneratedDailyQuest } from "@/lib/daily-quest";
 import { fireCelebration } from "@/lib/celebrate";
+import { useLab } from "@/components/lab/LabProvider";
 import { triggerHaptic } from "@/lib/haptics";
 import {
   completeDailyQuestAction,
@@ -51,6 +52,7 @@ export function DailyQuestCard({
   todayDateKey,
   onStartTaskFocus,
 }: DailyQuestCardProps) {
+  const { playSfx } = useLab();
   const [status, setStatus] = useState<DailyQuestStatusValue>(initialStatus);
   const [earnedXp, setEarnedXp] = useState<number>(
     claimedBonusXp ?? quest.bonusXp
@@ -108,6 +110,7 @@ export function DailyQuestCard({
 
       if (res.success && res.data) {
         triggerHaptic("success");
+        playSfx(res.data.leveledUp ? "levelUp" : "questWin");
         setEarnedXp(res.data.bonusXp);
         setStatus("COMPLETED");
         void fireCelebration(res.data.leveledUp ? "level_up" : "habit_all");
