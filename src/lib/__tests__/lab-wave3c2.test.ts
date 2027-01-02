@@ -6,10 +6,39 @@ import {
   verifyHmacPayload,
 } from "@/lib/webauthn";
 import {
-  DEMO_RECEIPT_TEXTS,
   parseIndonesianReceiptText,
   toFinanceWalletType,
 } from "@/lib/lab-receipt-ocr";
+
+const SAMPLE_MINIMARKET_RECEIPT = [
+  "INDOMARET POINT MALIOBORO",
+  "JL. MALIOBORO NO. 14",
+  "02/01/2027 07:45  KASIR: RINA",
+  "--------------------------------",
+  "ROTI COKLAT           1   7.500",
+  "SUSU UHT 250ML        1   6.000",
+  "AIR MINERAL 600ML     2   8.000",
+  "PULPEN GEL HITAM      1   3.000",
+  "--------------------------------",
+  "TOTAL BELANJA        Rp 24.500",
+  "TUNAI                Rp 50.000",
+  "KEMBALI              Rp 25.500",
+  "TERIMA KASIH",
+].join("\n");
+
+const SAMPLE_QRIS_RECEIPT = [
+  "KOPI KENANGAN",
+  "Outlet Gejayan Yogyakarta",
+  "NO. TELP 0274-5551234",
+  "--------------------------------",
+  "Kopi Kenangan Mantan  1  18.000",
+  "Add Oat Milk          1   6.000",
+  "--------------------------------",
+  "Subtotal                 24.000",
+  "GRAND TOTAL          Rp 24.000",
+  "QRIS GOPAY           Rp 24.000",
+  "KEMBALI                       0",
+].join("\n");
 
 describe("webauthn HMAC tokens", () => {
   const secret = "unit-test-secret-for-lumo-webauthn";
@@ -156,7 +185,7 @@ describe("resolveWebAuthnConfig & inferPasskeyDeviceName", () => {
 
 describe("parseIndonesianReceiptText", () => {
   it("picks TOTAL 24.500 and ignores KEMBALI 25.500", () => {
-    const res = parseIndonesianReceiptText(DEMO_RECEIPT_TEXTS[0].rawText);
+    const res = parseIndonesianReceiptText(SAMPLE_MINIMARKET_RECEIPT);
     expect(res.merchant).toBe("Indomaret");
     expect(res.totalAmount).toBe(24500);
     expect(res.walletType).toBe("tunai");
@@ -167,7 +196,7 @@ describe("parseIndonesianReceiptText", () => {
   });
 
   it("detects QRIS receipts as ewallet", () => {
-    const res = parseIndonesianReceiptText(DEMO_RECEIPT_TEXTS[1].rawText);
+    const res = parseIndonesianReceiptText(SAMPLE_QRIS_RECEIPT);
     expect(res.merchant).toBe("Kopi Kenangan");
     expect(res.totalAmount).toBe(24000);
     expect(res.walletType).toBe("ewallet");

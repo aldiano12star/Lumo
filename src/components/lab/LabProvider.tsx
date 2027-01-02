@@ -76,6 +76,8 @@ interface LabContextValue {
   setBgmVolume: (volume: number) => void;
   setSfxEnabled: (enabled: boolean) => void;
   setSfxVolume: (volume: number) => void;
+  suspendBgmForRecording: () => void;
+  resumeBgmAfterRecording: () => void;
   setWeatherLocation: (location: WeatherLocation | null) => void;
   setMonthlySeed: (monthKey: string, species: TreeSpecies) => void;
   rpgBuyItem: (
@@ -120,6 +122,8 @@ const LabContext = createContext<LabContextValue>({
   setBgmVolume: noop,
   setSfxEnabled: noop,
   setSfxVolume: noop,
+  suspendBgmForRecording: noop,
+  resumeBgmAfterRecording: noop,
   setWeatherLocation: noop,
   setMonthlySeed: noop,
   rpgBuyItem: () => ({ ok: false, reason: "INVALID" }),
@@ -167,6 +171,8 @@ export function LabProvider({
   const [state, setState] = useState<LabState>(DEFAULT_LAB_STATE);
   const [isReady, setIsReady] = useState(false);
   const [bgmStatus, setBgmStatus] = useState<BgmPlaybackStatus>("paused");
+  const [bgmSuspendedForRecording, setBgmSuspendedForRecording] =
+    useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [weatherData, setWeatherData] = useState<WeatherApiPayload | null>(null);
   const [weatherLoading, setWeatherLoading] = useState(false);
@@ -174,6 +180,7 @@ export function LabProvider({
   const rpgRef = useRef(state.rpg);
   const audioRef = useRef(state.audio);
   const tracksRef = useRef(availableBgmTracks);
+  const recordingSuspendCountRef = useRef(0);
   const unlockCleanupRef = useRef<(() => void) | null>(null);
 
   const activeBgmTrack = useMemo(
@@ -214,6 +221,7 @@ export function LabProvider({
         !track?.src ||
         prefs.muted ||
         !prefs.bgmEnabled ||
+        recordingSuspendCountRef.current > 0 ||
         (typeof document !== "undefined" && document.hidden)
       ) {
         return;
@@ -269,7 +277,7 @@ export function LabProvider({
       const target = e.target;
       if (!(target instanceof Element)) return;
       const interactive = target.closest(
-        'button:not(:disabled), [role="button"]:not([aria-disabled="true"]), a[href]'
+        'button:not(:disabled), [role="button"]:not([aria-disabled="true"]), a[href], input[type="checkbox"]:not(:disabled), label[for]'
       );
       if (!interactive) return;
       if (interactive.closest('[data-sfx="custom"], [data-sfx="none"]')) {
@@ -381,9 +389,10 @@ export function LabProvider({
     if (
       state.audio.muted ||
       !state.audio.bgmEnabled ||
+      bgmSuspendedForRecording ||
       (typeof document !== "undefined" && document.hidden)
     ) {
-      bgmPlayer.pause(200);
+      bgmPlayer.pause(bgmSuspendedForRecording ? 120 : 200);
       setBgmStatus("paused");
       return;
     }
@@ -407,6 +416,7 @@ export function LabProvider({
     activeSrc,
     state.audio.muted,
     state.audio.bgmEnabled,
+    bgmSuspendedForRecording,
     attachUnlockListeners,
     clearUnlockListeners,
   ]);
@@ -435,7 +445,11 @@ export function LabProvider({
         setBgmStatus("unavailable");
         return;
       }
-      if (prefs.muted || !prefs.bgmEnabled) {
+      if (
+        prefs.muted ||
+        !prefs.bgmEnabled ||
+        recordingSuspendCountRef.current > 0
+      ) {
         setBgmStatus("paused");
         return;
       }
@@ -632,6 +646,25 @@ export function LabProvider({
     }));
   }, []);
 
+  const suspendBgmForRecording = useCallback(() => {
+    recordingSuspendCountRef.current += 1;
+    if (recordingSuspendCountRef.current === 1) {
+      setBgmSuspendedForRecording(true);
+      bgmPlayer.pause(120);
+      setBgmStatus((prev) => (prev === "unavailable" ? prev : "paused"));
+    }
+  }, []);
+
+  const resumeBgmAfterRecording = useCallback(() => {
+    recordingSuspendCountRef.current = Math.max(
+      0,
+      recordingSuspendCountRef.current - 1
+    );
+    if (recordingSuspendCountRef.current === 0) {
+      setBgmSuspendedForRecording(false);
+    }
+  }, []);
+
   const setWeatherLocation = useCallback((location: WeatherLocation | null) => {
     if (!location) {
       inFlightRef.current?.abort();
@@ -769,6 +802,8 @@ export function LabProvider({
       setBgmVolume,
       setSfxEnabled,
       setSfxVolume,
+      suspendBgmForRecording,
+      resumeBgmAfterRecording,
       setWeatherLocation,
       setMonthlySeed,
       rpgBuyItem,
@@ -803,6 +838,8 @@ export function LabProvider({
       setBgmVolume,
       setSfxEnabled,
       setSfxVolume,
+      suspendBgmForRecording,
+      resumeBgmAfterRecording,
       setWeatherLocation,
       setMonthlySeed,
       rpgBuyItem,

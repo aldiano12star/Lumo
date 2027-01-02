@@ -34,6 +34,8 @@ import {
 } from "@/server/actions/quick-capture.actions";
 import { LumoAvatar } from "@/components/lumo/LumoAvatar";
 import { VoiceWaveform } from "@/components/quick-capture/VoiceWaveform";
+import { useLab } from "@/components/lab/LabProvider";
+import { mergeSpeechTranscript } from "@/lib/quick-capture-voice";
 import { triggerHaptic } from "@/lib/haptics";
 import { toast } from "@/components/ui/Toast";
 
@@ -78,6 +80,10 @@ interface SpeechRecognitionLike {
   lang: string;
   continuous: boolean;
   interimResults: boolean;
+  onaudiostart: (() => void) | null;
+  onsoundstart: (() => void) | null;
+  onspeechstart: (() => void) | null;
+  onspeechend: (() => void) | null;
   onresult: ((event: SpeechRecognitionEventLike) => void) | null;
   onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
   onend: (() => void) | null;
@@ -108,6 +114,8 @@ function mapSpeechError(errorCode: string): string {
       return "Mikrofon tidak ditemukan atau sedang dipakai aplikasi lain.";
     case "network":
       return "Koneksi untuk pengenalan suara bermasalah. Coba lagi atau ketik manual.";
+    case "aborted":
+      return "Rekaman suara terhenti oleh sistem. Ketuk mikrofon lagi atau ketik manual.";
     default:
       return "Dikte suara terhenti. Kamu bisa coba lagi atau lanjut ketik manual.";
   }
@@ -131,11 +139,14 @@ export function QuickCaptureDrawer({
   initialMode = "voice",
   onClose,
 }: QuickCaptureDrawerProps) {
+  const { suspendBgmForRecording, resumeBgmAfterRecording } = useLab();
   const [captureMode, setCaptureMode] = useState<"voice" | "ocr">(initialMode);
   const [step, setStep] = useState<"input" | "preview">("input");
   const [rawText, setRawText] = useState("");
   const [interimText, setInterimText] = useState("");
   const [isListening, setIsListening] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [voicePulseKey, setVoicePulseKey] = useState(0);
   const [speechError, setSpeechError] = useState<string | null>(null);
   const [isSpeechSupported, setIsSpeechSupported] = useState(true);
 
@@ -149,6 +160,10 @@ export function QuickCaptureDrawer({
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const isListeningRef = useRef(false);
+  const didSuspendBgmRef = useRef(false);
+  const userStoppedRef = useRef(false);
+  const baseTextAtStartRef = useRef("");
+  const finalSessionTextRef = useRef("");
   const lastParsedCacheRef = useRef<{
     normalizedText: string;
     data: ParsedQuickCaptureResult;
@@ -173,24 +188,41 @@ export function QuickCaptureDrawer({
     setIsSpeechSupported(getSpeechRecognitionCtor() !== null);
   }, []);
 
-  const stopRecognition = useCallback((abort = false) => {
-    isListeningRef.current = false;
-    setIsListening(false);
-    setInterimText("");
-    const rec = recognitionRef.current;
-    recognitionRef.current = null;
-    if (rec) {
-      rec.onresult = null;
-      rec.onerror = null;
-      rec.onend = null;
-      try {
-        if (abort) rec.abort();
-        else rec.stop();
-      } catch {
-        // Ignore already-stopped recognition errors
-      }
+  const releaseBgmIfSuspended = useCallback(() => {
+    if (didSuspendBgmRef.current) {
+      didSuspendBgmRef.current = false;
+      resumeBgmAfterRecording();
     }
-  }, []);
+  }, [resumeBgmAfterRecording]);
+
+  const stopRecognition = useCallback(
+    (abort = false) => {
+      userStoppedRef.current = true;
+      isListeningRef.current = false;
+      setIsListening(false);
+      setIsSpeaking(false);
+      setInterimText("");
+      const rec = recognitionRef.current;
+      recognitionRef.current = null;
+      if (rec) {
+        rec.onaudiostart = null;
+        rec.onsoundstart = null;
+        rec.onspeechstart = null;
+        rec.onspeechend = null;
+        rec.onresult = null;
+        rec.onerror = null;
+        rec.onend = null;
+        try {
+          if (abort) rec.abort();
+          else rec.stop();
+        } catch {
+          // Ignore already-stopped recognition errors
+        }
+      }
+      releaseBgmIfSuspended();
+    },
+    [releaseBgmIfSuspended]
+  );
 
   // Clean up mic when closing or unmounting
   useEffect(() => {
@@ -225,6 +257,16 @@ export function QuickCaptureDrawer({
 
     setSpeechError(null);
     setInterimText("");
+    setIsSpeaking(false);
+    userStoppedRef.current = false;
+    baseTextAtStartRef.current = rawText.trim();
+    finalSessionTextRef.current = "";
+
+    // Pause BGM BEFORE opening SpeechRecognition so Android AudioFocus stays clean
+    if (!didSuspendBgmRef.current) {
+      didSuspendBgmRef.current = true;
+      suspendBgmForRecording();
+    }
 
     try {
       const recognition = new Ctor();
@@ -232,30 +274,53 @@ export function QuickCaptureDrawer({
       recognition.continuous = true;
       recognition.interimResults = true;
 
+      recognition.onaudiostart = () => {
+        setVoicePulseKey((k) => k + 1);
+      };
+
+      recognition.onsoundstart = () => {
+        setIsSpeaking(true);
+        setVoicePulseKey((k) => k + 1);
+      };
+
+      recognition.onspeechstart = () => {
+        setIsSpeaking(true);
+        setVoicePulseKey((k) => k + 1);
+      };
+
+      recognition.onspeechend = () => {
+        setIsSpeaking(false);
+      };
+
       recognition.onresult = (event) => {
-        let finalChunk = "";
+        let sessionFinal = "";
         let interimChunk = "";
 
-        for (let i = event.resultIndex; i < event.results.length; i++) {
+        // Reconstruct cleanly from index 0 so Android Chrome updates never duplicate or drop text
+        for (let i = 0; i < event.results.length; i++) {
           const result = event.results[i];
-          const text = result?.[0]?.transcript ?? "";
+          const text = result?.[0]?.transcript?.trim() ?? "";
           if (!text) continue;
           if (result.isFinal) {
-            finalChunk += text;
+            sessionFinal = mergeSpeechTranscript(sessionFinal, text);
           } else {
-            interimChunk += text;
+            interimChunk = mergeSpeechTranscript(interimChunk, text);
           }
         }
 
-        if (finalChunk.trim()) {
-          const cleaned = finalChunk.trim();
-          setRawText((prev) => (prev.trim() ? `${prev.trim()} ${cleaned}` : cleaned));
-        }
-        setInterimText(interimChunk.trim());
+        finalSessionTextRef.current = sessionFinal;
+        setRawText(
+          mergeSpeechTranscript(baseTextAtStartRef.current, sessionFinal)
+        );
+        setInterimText(interimChunk);
+        setIsSpeaking(true);
+        setVoicePulseKey((k) => k + 1);
       };
 
       recognition.onerror = (event) => {
-        if (event.error === "aborted") return;
+        if (event.error === "aborted" && userStoppedRef.current) {
+          return;
+        }
         setSpeechError(mapSpeechError(event.error));
         stopRecognition(true);
       };
@@ -263,8 +328,10 @@ export function QuickCaptureDrawer({
       recognition.onend = () => {
         isListeningRef.current = false;
         setIsListening(false);
+        setIsSpeaking(false);
         setInterimText("");
         recognitionRef.current = null;
+        releaseBgmIfSuspended();
       };
 
       recognitionRef.current = recognition;
@@ -455,7 +522,11 @@ export function QuickCaptureDrawer({
                 </button>
               </div>
 
-              <VoiceWaveform isActive={isListening} />
+              <VoiceWaveform
+                isActive={isListening}
+                isSpeaking={isSpeaking}
+                pulseKey={voicePulseKey}
+              />
 
               <p
                 aria-live="polite"

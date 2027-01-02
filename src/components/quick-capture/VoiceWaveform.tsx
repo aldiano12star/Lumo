@@ -1,144 +1,85 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { computeSymmetricWaveHeights } from "@/lib/quick-capture-voice";
 
 interface VoiceWaveformProps {
   isActive: boolean;
+  isSpeaking?: boolean;
+  pulseKey?: number;
   barCount?: number;
 }
 
 /**
- * Real-time Web Audio API voice waveform visualizer (0 external libraries).
- * Gracefully falls back to gentle CSS breathing bars if getUserMedia is denied
- * or conflicts with SpeechRecognition on mobile browsers.
+ * Symmetrical center-out voice waveform driven purely by SpeechRecognition events.
+ * Intentionally avoids opening a parallel getUserMedia() stream so Android Chrome
+ * never steals microphone hardware away from SpeechRecognition.
  */
-export function VoiceWaveform({ isActive, barCount = 7 }: VoiceWaveformProps) {
-  const [levels, setLevels] = useState<number[]>(() =>
-    Array.from({ length: barCount }, () => 0.22)
-  );
-  const [usingFallback, setUsingFallback] = useState(false);
-
-  const rafRef = useRef<number | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const ctxRef = useRef<AudioContext | null>(null);
+export function VoiceWaveform({
+  isActive,
+  isSpeaking = false,
+  pulseKey = 0,
+  barCount = 7,
+}: VoiceWaveformProps) {
+  const [phase, setPhase] = useState(0);
+  const [prefersReduced, setPrefersReduced] = useState(false);
 
   useEffect(() => {
-    if (!isActive) {
-      setUsingFallback(false);
-      setLevels(Array.from({ length: barCount }, () => 0.22));
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setPrefersReduced(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setPrefersReduced(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => {
+    if (!isActive || prefersReduced) {
+      setPhase(0);
       return;
     }
 
-    let cancelled = false;
-
-    function cleanup() {
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((t) => t.stop());
-        streamRef.current = null;
-      }
-      if (ctxRef.current) {
-        void ctxRef.current.close().catch(() => undefined);
-        ctxRef.current = null;
-      }
-    }
-
-    async function startVisualizer() {
-      if (
-        typeof navigator === "undefined" ||
-        !navigator.mediaDevices?.getUserMedia ||
-        typeof window === "undefined"
-      ) {
-        if (!cancelled) setUsingFallback(true);
-        return;
-      }
-
-      const AudioCtx =
-        window.AudioContext ??
-        (window as unknown as { webkitAudioContext?: typeof AudioContext })
-          .webkitAudioContext;
-
-      if (!AudioCtx) {
-        if (!cancelled) setUsingFallback(true);
-        return;
-      }
-
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        if (cancelled) {
-          stream.getTracks().forEach((t) => t.stop());
-          return;
-        }
-
-        const audioCtx = new AudioCtx();
-        const source = audioCtx.createMediaStreamSource(stream);
-        const analyser = audioCtx.createAnalyser();
-        analyser.fftSize = 64;
-        analyser.smoothingTimeConstant = 0.72;
-        source.connect(analyser);
-
-        streamRef.current = stream;
-        ctxRef.current = audioCtx;
-        setUsingFallback(false);
-
-        const data = new Uint8Array(analyser.frequencyBinCount);
-
-        const tick = () => {
-          if (cancelled) return;
-          analyser.getByteFrequencyData(data);
-
-          const next: number[] = [];
-          const step = Math.max(1, Math.floor(data.length / barCount));
-          for (let i = 0; i < barCount; i++) {
-            const val = data[i * step] ?? 0;
-            next.push(Math.max(0.2, Math.min(1, val / 180)));
-          }
-          setLevels(next);
-          rafRef.current = requestAnimationFrame(tick);
-        };
-
-        rafRef.current = requestAnimationFrame(tick);
-      } catch {
-        // Non-blocking fallback (e.g. Android mic contention with SpeechRecognition)
-        if (!cancelled) setUsingFallback(true);
-      }
-    }
-
-    void startVisualizer();
+    const timer = window.setInterval(() => {
+      setPhase((prev) => prev + (isSpeaking ? 0.85 : 0.42));
+    }, 95);
 
     return () => {
-      cancelled = true;
-      cleanup();
+      window.clearInterval(timer);
     };
-  }, [isActive, barCount]);
+  }, [isActive, isSpeaking, prefersReduced]);
+
+  // Subtle immediate bump whenever a speech/result event arrives
+  useEffect(() => {
+    if (!isActive || prefersReduced || pulseKey === 0) return;
+    setPhase((prev) => prev + 0.9);
+  }, [isActive, prefersReduced, pulseKey]);
 
   if (!isActive) return null;
 
+  const heights = computeSymmetricWaveHeights({
+    barCount,
+    phase,
+    isSpeaking,
+    isReducedMotion: prefersReduced,
+  });
+
   return (
     <div
-      className="flex items-center justify-center gap-1 h-7"
+      className="flex items-center justify-center gap-1.5 h-8"
       aria-hidden="true"
     >
-      {Array.from({ length: barCount }).map((_, idx) => {
-        const hPct = Math.round((levels[idx] ?? 0.25) * 100);
-        return (
-          <span
-            key={idx}
-            className={`w-1 rounded-full bg-primary transition-[height] duration-75 ${
-              usingFallback ? "motion-safe:animate-pulse" : ""
-            }`}
-            style={{
-              height: usingFallback
-                ? `${35 + ((idx % 3) + 1) * 20}%`
-                : `${Math.max(20, hPct)}%`,
-              animationDelay: usingFallback ? `${idx * 90}ms` : undefined,
-            }}
-          />
-        );
-      })}
+      {heights.map((ratio, idx) => (
+        <span
+          key={idx}
+          className={`w-1.5 rounded-full transition-[height,opacity] ${
+            isSpeaking ? "bg-primary opacity-100" : "bg-primary/70 opacity-85"
+          }`}
+          style={{
+            height: `${Math.round(ratio * 100)}%`,
+            transitionDuration: prefersReduced ? "0ms" : "95ms",
+          }}
+        />
+      ))}
     </div>
   );
 }

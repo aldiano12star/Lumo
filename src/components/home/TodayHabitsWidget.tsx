@@ -1,9 +1,11 @@
 "use client";
 
-import { useOptimistic, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, Minus, Plus } from "lucide-react";
+import { useLab } from "@/components/lab/LabProvider";
 import { stepHabitLogAction } from "@/server/actions/habit.actions";
+import { triggerHaptic } from "@/lib/haptics";
 import { toast } from "@/components/ui/Toast";
 
 export interface TodayHabitItem {
@@ -21,51 +23,129 @@ interface TodayHabitsWidgetProps {
   dateKey: string;
 }
 
-type OptimisticAction = {
-  habitId: string;
-  action: "TOGGLE" | "INCREMENT" | "DECREMENT";
-};
-
 export function TodayHabitsWidget({
   habits,
   dateKey,
 }: TodayHabitsWidgetProps) {
-  const [isPending, startTransition] = useTransition();
-  const [optimisticHabits, applyOptimistic] = useOptimistic(
-    habits,
-    (currentList, update: OptimisticAction) =>
-      currentList.map((item) => {
-        if (item.id !== update.habitId) return item;
-        let nextCount = item.currentCount;
-        if (update.action === "TOGGLE") {
-          nextCount = item.isCompleted ? 0 : item.targetCount;
-        } else if (update.action === "INCREMENT") {
-          nextCount = item.currentCount + 1;
-        } else {
-          nextCount = Math.max(0, item.currentCount - 1);
-        }
+  const { playSfx } = useLab();
+  const [localCounts, setLocalCounts] = useState<Record<string, number>>({});
+  const localCountsRef = useRef<Record<string, number>>({});
+  const pendingOpsRef = useRef<Map<string, number>>(new Map());
+  const actionQueuesRef = useRef<Map<string, Promise<void>>>(new Map());
+
+  useEffect(() => {
+    localCountsRef.current = localCounts;
+  }, [localCounts]);
+
+  const effectiveHabits = useMemo(
+    () =>
+      habits.map((item) => {
+        const override = localCounts[item.id];
+        if (override === undefined) return item;
+        const clamped = Math.max(0, Math.min(item.targetCount, override));
         return {
           ...item,
-          currentCount: nextCount,
-          isCompleted: nextCount >= item.targetCount,
+          currentCount: clamped,
+          isCompleted: clamped >= item.targetCount,
         };
-      })
+      }),
+    [habits, localCounts]
   );
 
   function triggerStep(
     habitId: string,
     action: "TOGGLE" | "INCREMENT" | "DECREMENT"
   ) {
-    startTransition(async () => {
-      applyOptimistic({ habitId, action });
-      const res = await stepHabitLogAction({ habitId, dateKey, action });
-      if (!res.success) {
-        toast.error(res.message);
+    const baseHabit = habits.find((h) => h.id === habitId);
+    if (!baseHabit) return;
+
+    const targetCount = Math.max(1, baseHabit.targetCount);
+    const prevCount =
+      localCountsRef.current[habitId] !== undefined
+        ? localCountsRef.current[habitId]
+        : baseHabit.currentCount;
+    const wasCompleted = prevCount >= targetCount;
+
+    let nextCount = prevCount;
+    if (action === "TOGGLE") {
+      nextCount = wasCompleted ? 0 : targetCount;
+    } else if (action === "INCREMENT") {
+      nextCount = Math.min(targetCount, prevCount + 1);
+    } else {
+      nextCount = Math.max(0, prevCount - 1);
+    }
+
+    if (nextCount === prevCount) return;
+
+    const nextCompleted = nextCount >= targetCount;
+
+    localCountsRef.current = {
+      ...localCountsRef.current,
+      [habitId]: nextCount,
+    };
+    setLocalCounts(localCountsRef.current);
+
+    if (action === "INCREMENT") {
+      if (nextCompleted && !wasCompleted) {
+        playSfx("complete");
+        playSfx("waterDrop");
+      } else {
+        playSfx("habitStep", { step: nextCount, total: targetCount });
       }
-    });
+      triggerHaptic(nextCompleted && !wasCompleted ? "success" : "light");
+    } else if (action === "DECREMENT") {
+      playSfx("habitUndo");
+      triggerHaptic("light");
+    } else if (nextCompleted) {
+      playSfx("complete");
+      playSfx("waterDrop");
+      triggerHaptic("success");
+    } else {
+      playSfx("habitUndo");
+      triggerHaptic("light");
+    }
+
+    const nextPending = (pendingOpsRef.current.get(habitId) ?? 0) + 1;
+    pendingOpsRef.current.set(habitId, nextPending);
+
+    const prevChain = actionQueuesRef.current.get(habitId) ?? Promise.resolve();
+    const nextChain = prevChain
+      .catch(() => {})
+      .then(async () => {
+        const res = await stepHabitLogAction({ habitId, dateKey, action });
+        const remaining = (pendingOpsRef.current.get(habitId) ?? 1) - 1;
+        pendingOpsRef.current.set(habitId, Math.max(0, remaining));
+
+        if (!res.success) {
+          toast.error(res.message);
+          if (remaining === 0) {
+            setLocalCounts((prev) => {
+              const copy = { ...prev };
+              delete copy[habitId];
+              localCountsRef.current = copy;
+              return copy;
+            });
+          }
+          return;
+        }
+
+        if (remaining === 0 && res.data) {
+          localCountsRef.current = {
+            ...localCountsRef.current,
+            [habitId]: res.data.currentCount,
+          };
+          setLocalCounts(localCountsRef.current);
+        }
+
+        if (res.data?.leveledUp && nextCompleted && !wasCompleted) {
+          playSfx("levelUp");
+        }
+      });
+
+    actionQueuesRef.current.set(habitId, nextChain);
   }
 
-  if (optimisticHabits.length === 0) {
+  if (effectiveHabits.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-edge p-4 text-center space-y-2">
         <p className="text-xs text-ink-secondary">
@@ -83,7 +163,7 @@ export function TodayHabitsWidget({
 
   return (
     <ul className="space-y-2">
-      {optimisticHabits.map((habit) => (
+      {effectiveHabits.map((habit) => (
         <li
           key={habit.id}
           className="rounded-2xl border border-edge bg-surface-container-low/70 px-3 py-2 flex items-center justify-between gap-2.5"
@@ -91,9 +171,9 @@ export function TodayHabitsWidget({
           {habit.habitType === "BOOLEAN" ? (
             <button
               type="button"
+              data-sfx="custom"
               onClick={() => triggerStep(habit.id, "TOGGLE")}
-              disabled={isPending}
-              className="min-h-[44px] w-full flex items-center gap-3 text-left cursor-pointer disabled:opacity-70"
+              className="min-h-[44px] w-full flex items-center gap-3 text-left cursor-pointer"
             >
               <span
                 className={`h-6 w-6 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
@@ -134,8 +214,9 @@ export function TodayHabitsWidget({
               <div className="flex items-center gap-1 shrink-0">
                 <button
                   type="button"
+                  data-sfx="custom"
                   onClick={() => triggerStep(habit.id, "DECREMENT")}
-                  disabled={isPending || habit.currentCount <= 0}
+                  disabled={habit.currentCount <= 0}
                   aria-label={`Kurangi ${habit.title}`}
                   className="min-h-[44px] min-w-[44px] rounded-xl border border-edge bg-card hover:bg-surface-container flex items-center justify-center text-ink-secondary disabled:opacity-40 cursor-pointer"
                 >
@@ -143,10 +224,11 @@ export function TodayHabitsWidget({
                 </button>
                 <button
                   type="button"
+                  data-sfx="custom"
                   onClick={() => triggerStep(habit.id, "INCREMENT")}
-                  disabled={isPending}
+                  disabled={habit.currentCount >= habit.targetCount}
                   aria-label={`Tambah ${habit.title}`}
-                  className="min-h-[44px] min-w-[44px] rounded-xl border border-edge bg-card hover:bg-surface-container flex items-center justify-center text-primary cursor-pointer"
+                  className="min-h-[44px] min-w-[44px] rounded-xl border border-edge bg-card hover:bg-surface-container flex items-center justify-center text-primary disabled:opacity-45 cursor-pointer"
                 >
                   <Plus className="h-4 w-4" />
                 </button>

@@ -10,12 +10,6 @@ export interface ReceiptParseResult {
   matchedTotalLine: string | null;
 }
 
-export interface DemoReceiptSample {
-  id: string;
-  label: string;
-  rawText: string;
-}
-
 const KNOWN_MERCHANTS: ReadonlyArray<{ pattern: RegExp; displayName: string }> = [
   { pattern: /\bINDOMARET\b/i, displayName: "Indomaret" },
   { pattern: /\bALFAMIDI\b/i, displayName: "Alfamidi" },
@@ -52,45 +46,6 @@ const NON_MERCHANT_HEADER_REGEX =
 
 const PRICE_TOKEN_REGEX =
   /(?<![A-Za-z0-9])(?:Rp\.?\s*)?([\dOo]{1,3}(?:[.,][\dOo]{3})+|\d{4,9})(?:\s*(?:,-|\.-|,\d{2}|\.\d{2}))?(?![\d])/gi;
-
-export const DEMO_RECEIPT_TEXTS: readonly DemoReceiptSample[] = [
-  {
-    id: "minimarket-tunai",
-    label: "Struk Minimarket Tunai",
-    rawText: [
-      "INDOMARET POINT MALIOBORO",
-      "JL. MALIOBORO NO. 14",
-      "02/01/2027 07:45  KASIR: RINA",
-      "--------------------------------",
-      "ROTI COKLAT           1   7.500",
-      "SUSU UHT 250ML        1   6.000",
-      "AIR MINERAL 600ML     2   8.000",
-      "PULPEN GEL HITAM      1   3.000",
-      "--------------------------------",
-      "TOTAL BELANJA        Rp 24.500",
-      "TUNAI                Rp 50.000",
-      "KEMBALI              Rp 25.500",
-      "TERIMA KASIH",
-    ].join("\n"),
-  },
-  {
-    id: "kopi-qris",
-    label: "Struk Es Kopi QRIS",
-    rawText: [
-      "KOPI KENANGAN",
-      "Outlet Gejayan Yogyakarta",
-      "NO. TELP 0274-5551234",
-      "--------------------------------",
-      "Kopi Kenangan Mantan  1  18.000",
-      "Add Oat Milk          1   6.000",
-      "--------------------------------",
-      "Subtotal                 24.000",
-      "GRAND TOTAL          Rp 24.000",
-      "QRIS GOPAY           Rp 24.000",
-      "KEMBALI                       0",
-    ].join("\n"),
-  },
-] as const;
 
 export function toFinanceWalletType(
   walletType: ReceiptWalletKind

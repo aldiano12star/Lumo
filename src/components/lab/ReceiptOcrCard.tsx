@@ -10,14 +10,12 @@ import {
   FileText,
   Loader2,
   Receipt,
-  Sparkles,
   Wallet,
 } from "lucide-react";
 import { useLab } from "@/components/lab/LabProvider";
 import { toast } from "@/components/ui/Toast";
 import { formatRupiah } from "@/lib/date-wib";
 import {
-  DEMO_RECEIPT_TEXTS,
   parseIndonesianReceiptText,
   toFinanceWalletType,
   type ReceiptParseResult,
@@ -106,7 +104,6 @@ export default function ReceiptOcrCard({
   const [rawText, setRawText] = useState("");
   const [parsed, setParsed] = useState<ReceiptParseResult | null>(null);
   const [showRaw, setShowRaw] = useState(false);
-  const [showDemos, setShowDemos] = useState(false);
 
   // Editable form state
   const [amountInput, setAmountInput] = useState("");
@@ -148,15 +145,6 @@ export default function ReceiptOcrCard({
     setShowRaw(false);
   }
 
-  function handleSelectDemo(sampleText: string) {
-    revokeCurrentPreview();
-    setPreviewUrl(null);
-    setShowDemos(false);
-    applyParsedResult(sampleText);
-    playSfx("habitStep", { step: 3, total: 5 });
-    toast.success("Struk contoh berhasil dipindai!");
-  }
-
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -179,7 +167,6 @@ export default function ReceiptOcrCard({
     setSavedAmount(null);
     setParsed(null);
     setRawText("");
-    setShowDemos(false);
 
     setScanning(true);
     setProgress(5);
@@ -230,7 +217,7 @@ export default function ReceiptOcrCard({
     } catch {
       if (mountedRef.current) {
         toast.error(
-          "Gagal memproses OCR di browser. Pastikan gambar jelas atau coba Struk Contoh."
+          "Gagal memproses OCR di browser. Pastikan foto struk jelas dan cukup terang."
         );
       }
     } finally {
@@ -323,12 +310,12 @@ export default function ReceiptOcrCard({
         aria-label="Upload atau foto struk belanja"
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <div className="space-y-2">
         <button
           type="button"
           disabled={scanning}
           onClick={() => fileInputRef.current?.click()}
-          className="min-h-[44px] px-4 rounded-full bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-55"
+          className="w-full min-h-[44px] px-4 rounded-full bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-55"
         >
           {scanning ? (
             <Loader2 className="h-4 w-4 animate-spin shrink-0" />
@@ -337,33 +324,10 @@ export default function ReceiptOcrCard({
           )}
           <span>{scanning ? "Memindai..." : "Foto / Pilih Struk"}</span>
         </button>
-
-        <button
-          type="button"
-          disabled={scanning}
-          onClick={() => setShowDemos((prev) => !prev)}
-          className="min-h-[44px] px-4 rounded-full border border-edge bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-ink flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-55"
-        >
-          <Sparkles className="h-4 w-4 text-accent-amber shrink-0" />
-          <span>Coba Struk Contoh</span>
-        </button>
+        <p className="text-[11px] text-ink-muted text-center leading-snug">
+          Pastikan foto struk fokus dan cukup terang agar nominal terbaca akurat.
+        </p>
       </div>
-
-      {/* Demo Receipt Picker */}
-      {showDemos && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-2xl border border-edge bg-surface-container-low p-3">
-          {DEMO_RECEIPT_TEXTS.map((sample) => (
-            <button
-              key={sample.id}
-              type="button"
-              onClick={() => handleSelectDemo(sample.rawText)}
-              className="min-h-[44px] px-3 rounded-xl border border-edge bg-card hover:bg-surface-container text-xs font-semibold text-ink text-left cursor-pointer"
-            >
-              {sample.label}
-            </button>
-          ))}
-        </div>
-      )}
 
       {/* Progress Bar OCR */}
       {scanning && (

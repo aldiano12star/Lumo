@@ -2,6 +2,7 @@
 
 import { useTransition } from "react";
 import { CalendarArrowUp, Check } from "lucide-react";
+import { useLab } from "@/components/lab/LabProvider";
 import {
   rescheduleTaskTomorrowAction,
   restoreTaskDueDateAction,
@@ -23,9 +24,11 @@ interface TodayTasksListProps {
 }
 
 export function TodayTasksList({ tasks }: TodayTasksListProps) {
+  const { playSfx } = useLab();
   const [isPending, startTransition] = useTransition();
 
   function handleComplete(task: TodayTaskCardItem) {
+    playSfx("complete");
     startTransition(async () => {
       const res = await toggleTaskCompleteAction(task.id);
       if (res.success && res.data) {
@@ -33,6 +36,7 @@ export function TodayTasksList({ tasks }: TodayTasksListProps) {
         toast.success(res.message, undefined, 6000, {
           label: "Urungkan",
           onClick: () => {
+            playSfx("habitUndo");
             void toggleTaskCompleteAction(task.id).then((undoRes) => {
               if (undoRes.success) toast.info("Tugas dikembalikan ke daftar aktif.");
               else toast.error(undoRes.message);
@@ -46,6 +50,7 @@ export function TodayTasksList({ tasks }: TodayTasksListProps) {
   }
 
   function handleReschedule(taskId: string) {
+    playSfx("toggle");
     startTransition(async () => {
       const res = await rescheduleTaskTomorrowAction(taskId);
       if (res.success && res.data) {
@@ -54,6 +59,7 @@ export function TodayTasksList({ tasks }: TodayTasksListProps) {
         toast.success(res.message, undefined, 6000, {
           label: "Urungkan",
           onClick: () => {
+            playSfx("habitUndo");
             void restoreTaskDueDateAction(taskId, prevDue).then((undoRes) => {
               if (undoRes.success) toast.info(undoRes.message);
               else toast.error(undoRes.message);
@@ -85,6 +91,7 @@ export function TodayTasksList({ tasks }: TodayTasksListProps) {
         >
           <button
             type="button"
+            data-sfx="custom"
             onClick={() => handleComplete(task)}
             disabled={isPending}
             aria-label={`Tandai ${task.title} selesai`}
@@ -112,6 +119,7 @@ export function TodayTasksList({ tasks }: TodayTasksListProps) {
 
           <button
             type="button"
+            data-sfx="custom"
             onClick={() => handleReschedule(task.id)}
             disabled={isPending}
             aria-label={`Geser ${task.title} ke besok`}

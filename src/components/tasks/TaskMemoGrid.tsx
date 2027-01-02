@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { CenterModal } from "@/components/ui/CenterModal";
+import { useLab } from "@/components/lab/LabProvider";
 import { triggerHaptic } from "@/lib/haptics";
 import {
   rescheduleTaskTomorrowAction,
@@ -70,6 +71,7 @@ export function TaskMemoGrid({
   onCreateTask,
   onEditTask,
 }: TaskMemoGridProps) {
+  const { playSfx } = useLab();
   const [statusFilter, setStatusFilter] = useState<"ACTIVE" | "COMPLETED">(
     "ACTIVE"
   );
@@ -115,7 +117,10 @@ export function TaskMemoGrid({
 
   function handleComplete(task: TaskCardItem) {
     if (!task.isCompleted) {
+      playSfx("complete");
       setStampingId(task.id);
+    } else {
+      playSfx("habitUndo");
     }
 
     startTransition(async () => {
@@ -134,6 +139,7 @@ export function TaskMemoGrid({
   }
 
   function handlePin(taskId: string) {
+    playSfx("toggle");
     startTransition(async () => {
       const res = await toggleTaskPinAction(taskId);
       if (!res.success) toast.error(res.message);
@@ -141,6 +147,7 @@ export function TaskMemoGrid({
   }
 
   function handleReschedule(taskId: string) {
+    playSfx("toggle");
     startTransition(async () => {
       const res = await rescheduleTaskTomorrowAction(taskId);
       if (res.success && res.data) {
@@ -422,6 +429,7 @@ export function TaskMemoGrid({
 
                     <button
                       type="button"
+                      data-sfx="custom"
                       onClick={() => handlePin(task.id)}
                       disabled={isPending}
                       aria-label={
@@ -469,6 +477,7 @@ export function TaskMemoGrid({
                 <div className="flex items-center justify-between gap-1 pt-1 border-t border-edge/60">
                   <button
                     type="button"
+                    data-sfx="custom"
                     onClick={() => handleComplete(task)}
                     disabled={isPending}
                     className={`min-h-[44px] px-2.5 rounded-xl text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50 ${
@@ -493,6 +502,7 @@ export function TaskMemoGrid({
                   {!task.isCompleted && (
                     <button
                       type="button"
+                      data-sfx="custom"
                       onClick={() => handleReschedule(task.id)}
                       disabled={isPending}
                       aria-label="Geser ke besok"
