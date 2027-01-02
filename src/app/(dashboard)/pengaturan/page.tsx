@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { getCachedSession } from "@/lib/auth";
+import { sortCustomReminders } from "@/lib/custom-reminders";
 import { prisma } from "@/lib/prisma";
 import {
   SettingsClientView,
@@ -14,7 +15,7 @@ export const metadata = {
 };
 
 export default async function PengaturanPage() {
-  const [session, profile, schedules] = await Promise.all([
+  const [session, profile, schedules, customRemindersRaw] = await Promise.all([
     getCachedSession(),
     prisma.userProfile.findUnique({
       where: { id: "fauzan-primary" },
@@ -22,7 +23,18 @@ export default async function PengaturanPage() {
     prisma.notificationSchedule.findMany({
       orderBy: { slotType: "asc" },
     }),
+    prisma.customReminder.findMany({
+      select: {
+        id: true,
+        title: true,
+        message: true,
+        timeWib: true,
+        enabled: true,
+        lastSentDateWib: true,
+      },
+    }),
   ]);
+  const customReminders = sortCustomReminders(customRemindersRaw);
 
   const themePref =
     profile?.themePreference === "light" || profile?.themePreference === "dark"
@@ -70,6 +82,7 @@ export default async function PengaturanPage() {
       <SettingsClientView
         profile={safeProfile}
         schedules={schedules}
+        customReminders={customReminders}
         vapidPublicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""}
       />
     </div>

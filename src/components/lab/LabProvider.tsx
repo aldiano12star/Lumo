@@ -70,6 +70,7 @@ interface LabContextValue {
   setMuted: (muted: boolean) => void;
   toggleMuted: () => void;
   setBgmEnabled: (enabled: boolean) => void;
+  toggleBgmEnabled: () => void;
   setBgmTrack: (trackId: BgmTrackId, autoEnable?: boolean) => void;
   cycleBgmTrack: () => AvailableBgmTrack | null;
   setBgmVolume: (volume: number) => void;
@@ -113,6 +114,7 @@ const LabContext = createContext<LabContextValue>({
   setMuted: noop,
   toggleMuted: noop,
   setBgmEnabled: noop,
+  toggleBgmEnabled: noop,
   setBgmTrack: noop,
   cycleBgmTrack: () => null,
   setBgmVolume: noop,
@@ -285,6 +287,31 @@ export function LabProvider({
     document.addEventListener("click", handleDocumentClick);
     return () => {
       document.removeEventListener("click", handleDocumentClick);
+    };
+  }, [isReady]);
+
+  // Play a gentle chime when a Web Push notification arrives while Lumo is open
+  useEffect(() => {
+    if (
+      !isReady ||
+      typeof navigator === "undefined" ||
+      !("serviceWorker" in navigator)
+    ) {
+      return;
+    }
+
+    const handleSwMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: unknown } | null;
+      if (data?.type !== "LUMO_PUSH_RECEIVED") return;
+      if (audioRef.current.muted || !audioRef.current.sfxEnabled) return;
+      audioEngine.playSfx("notificationChime", {
+        volume: audioRef.current.sfxVolume,
+      });
+    };
+
+    navigator.serviceWorker.addEventListener("message", handleSwMessage);
+    return () => {
+      navigator.serviceWorker.removeEventListener("message", handleSwMessage);
     };
   }, [isReady]);
 
@@ -523,6 +550,22 @@ export function LabProvider({
     }));
   }, []);
 
+  const toggleBgmEnabled = useCallback(() => {
+    const nextEnabled = !audioRef.current.bgmEnabled;
+    const track = activeTrackRef.current;
+    if (nextEnabled && !audioRef.current.muted && track?.src) {
+      void bgmPlayer
+        .play(track.src, audioRef.current.bgmVolume, 320)
+        .then((status) => {
+          setBgmStatus(status);
+        });
+    }
+    setState((prev) => ({
+      ...prev,
+      audio: { ...prev.audio, bgmEnabled: nextEnabled },
+    }));
+  }, []);
+
   const setBgmTrack = useCallback((trackId: BgmTrackId, autoEnable = true) => {
     const resolved = resolveActiveBgmTrack(trackId, tracksRef.current);
     if (!resolved?.src) return;
@@ -720,6 +763,7 @@ export function LabProvider({
       setMuted,
       toggleMuted,
       setBgmEnabled,
+      toggleBgmEnabled,
       setBgmTrack,
       cycleBgmTrack,
       setBgmVolume,
@@ -753,6 +797,7 @@ export function LabProvider({
       setMuted,
       toggleMuted,
       setBgmEnabled,
+      toggleBgmEnabled,
       setBgmTrack,
       cycleBgmTrack,
       setBgmVolume,

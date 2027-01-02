@@ -78,10 +78,10 @@ export const DEFAULT_LAB_STATE: LabState = {
   audio: {
     muted: false,
     bgmEnabled: true,
-    bgmVolume: 0.25,
+    bgmVolume: 0.35,
     activeTrackId: "idle-1",
     sfxEnabled: true,
-    sfxVolume: 0.55,
+    sfxVolume: 0.62,
   },
   weatherLocation: null,
   monthlySeeds: {},

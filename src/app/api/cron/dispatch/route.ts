@@ -7,6 +7,10 @@ import {
   shouldSendTaskReminder,
   shouldTriggerScheduleSlot,
 } from "@/lib/cron-schedule";
+import {
+  CUSTOM_REMINDER_WINDOW_MINUTES,
+  isCustomReminderDue,
+} from "@/lib/custom-reminders";
 import { dispatchNotification } from "@/lib/notification-dispatcher";
 import { buildDailyScheduleBriefing } from "@/lib/morning-briefing";
 import { getWibDateKey } from "@/lib/date-wib";
@@ -56,6 +60,7 @@ export async function GET(req: Request) {
     const executedSlots: string[] = [];
     const skippedSlots: Array<{ slot: string; skipped: true; reason: string }> = [];
     let taskRemindersSent = 0;
+    let customRemindersSent = 0;
 
     // 1. Evaluate NotificationSchedule slots
     const schedules = await prisma.notificationSchedule.findMany({
@@ -275,9 +280,54 @@ export async function GET(req: Request) {
             : `Masih ada waktu ${daysBefore} hari lagi menuju tenggat—cicil pelan-pelan yuk.`,
         channel: "TASK_REMINDER",
         linkUrl: "/tugas",
+        tag: `lumo-task-${task.id}-${daysBefore}`,
       });
 
       taskRemindersSent += 1;
+    }
+
+    // 3. Sweep Custom WIB Reminders (idempotent daily guard + 30-min jitter window)
+    const activeCustomReminders = await prisma.customReminder.findMany({
+      where: { enabled: true },
+      orderBy: { timeWib: "asc" },
+    });
+
+    for (const reminder of activeCustomReminders) {
+      if (
+        !isCustomReminderDue(
+          reminder,
+          wibParts.dateKey,
+          wibParts.minutesSinceMidnight,
+          CUSTOM_REMINDER_WINDOW_MINUTES
+        )
+      ) {
+        continue;
+      }
+
+      // Claim atomically before sending to avoid concurrent duplicate delivery
+      const claimed = await prisma.customReminder.updateMany({
+        where: {
+          id: reminder.id,
+          enabled: true,
+          OR: [
+            { lastSentDateWib: null },
+            { lastSentDateWib: { not: wibParts.dateKey } },
+          ],
+        },
+        data: { lastSentDateWib: wibParts.dateKey },
+      });
+
+      if (claimed.count === 0) continue;
+
+      await dispatchNotification({
+        title: reminder.title,
+        body: reminder.message,
+        channel: "CUSTOM",
+        linkUrl: "/",
+        tag: `lumo-custom-${reminder.id}`,
+      });
+
+      customRemindersSent += 1;
     }
 
     return NextResponse.json({
@@ -285,6 +335,7 @@ export async function GET(req: Request) {
       executedSlots,
       skippedSlots,
       taskRemindersSent,
+      customRemindersSent,
     });
   } catch (error) {
     const errName = error instanceof Error ? error.name : "UnknownError";

@@ -19,6 +19,8 @@ export async function sendWebPushToAllDevices(payload: {
   title: string;
   body: string;
   url?: string;
+  tag?: string;
+  renotify?: boolean;
 }): Promise<{ sent: number; removed: number }> {
   if (!configureVapid()) {
     return { sent: 0, removed: 0 };
@@ -33,6 +35,9 @@ export async function sendWebPushToAllDevices(payload: {
     title: payload.title,
     body: payload.body,
     url: payload.url || "/",
+    tag: payload.tag || "lumo-general",
+    renotify: payload.renotify ?? true,
+    silent: false,
     icon: "/icons/icon-192x192.png",
     badge: "/icons/lumo-badge-96.png",
   });

@@ -9,7 +9,8 @@ export type SfxKind =
   | "questWin"
   | "levelUp"
   | "bubblePop"
-  | "sandStone";
+  | "sandStone"
+  | "notificationChime";
 
 export interface SfxOptions {
   step?: number;
@@ -300,6 +301,25 @@ class LumoAudioEngine {
           duration: 0.055,
           peakGain: v * 0.34,
           cutoffHz: 950,
+        });
+        break;
+      }
+
+      case "notificationChime": {
+        this.playWarmTone(ctx, {
+          freq: 880,
+          type: "sine",
+          duration: 0.24,
+          peakGain: v * 0.72,
+          cutoffHz: 3200,
+        });
+        this.playWarmTone(ctx, {
+          freq: 1318.51,
+          type: "sine",
+          startOffset: 0.11,
+          duration: 0.34,
+          peakGain: v * 0.62,
+          cutoffHz: 3600,
         });
         break;
       }

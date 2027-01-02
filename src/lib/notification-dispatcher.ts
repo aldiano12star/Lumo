@@ -7,15 +7,17 @@ export type NotificationChannelType =
   | "TASK_REMINDER"
   | "CHECKIN"
   | "HABIT"
-  | "WEEKLY_WRAP";
+  | "WEEKLY_WRAP"
+  | "CUSTOM";
 
 export async function dispatchNotification(params: {
   title: string;
   body: string;
   channel: NotificationChannelType;
   linkUrl?: string;
+  tag?: string;
 }) {
-  const { title, body, channel, linkUrl = "/" } = params;
+  const { title, body, channel, linkUrl = "/", tag } = params;
 
   await prisma.notificationHistory.create({
     data: {
@@ -43,6 +45,8 @@ export async function dispatchNotification(params: {
         title,
         body,
         url: linkUrl,
+        tag: tag || `lumo-${channel.toLowerCase()}`,
+        renotify: true,
       })
     );
   }
@@ -51,7 +55,7 @@ export async function dispatchNotification(params: {
     tasks.push(
       sendTelegramMessage({
         chatId: profile.telegramChatId,
-        title,
+        title: channel === "CUSTOM" ? `🔔 ${title}` : title,
         text: body,
       })
     );

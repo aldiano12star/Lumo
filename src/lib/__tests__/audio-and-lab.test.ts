@@ -88,14 +88,14 @@ describe("bgm-tracks helpers", () => {
 });
 
 describe("normalizeLabState", () => {
-  it("falls back to safe defaults with bgmVolume 0.25 on corrupt or missing input", () => {
+  it("falls back to safe defaults with balanced internal audio levels on corrupt or missing input", () => {
     expect(DEFAULT_LAB_STATE.audio).toEqual({
       muted: false,
       bgmEnabled: true,
-      bgmVolume: 0.25,
+      bgmVolume: 0.35,
       activeTrackId: "idle-1",
       sfxEnabled: true,
-      sfxVolume: 0.55,
+      sfxVolume: 0.62,
     });
     expect(normalizeLabState(null)).toEqual(DEFAULT_LAB_STATE);
     expect(normalizeLabState("corrupt-json")).toEqual(DEFAULT_LAB_STATE);

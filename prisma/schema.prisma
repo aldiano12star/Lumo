@@ -350,3 +350,20 @@ model PasskeyCredential {
   createdAt    DateTime  @default(now())
   lastUsedAt   DateTime?
 }
+
+// ==========================================
+// JADWAL PENGINGAT KUSTOM (TEKS BEBAS + CRON)
+// ==========================================
+
+model CustomReminder {
+  id              String   @id @default(cuid())
+  title           String   @default("Pengingat Lumo")
+  message         String
+  timeWib         String   // Format "HH:mm" WIB
+  enabled         Boolean  @default(true)
+  lastSentDateWib String?  // Format "YYYY-MM-DD" WIB (anti kirim ganda harian)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([enabled, timeWib])
+}

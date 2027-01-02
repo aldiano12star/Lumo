@@ -11,15 +11,31 @@ import {
   FlaskConical,
   LocateFixed,
   LogOut,
+  Pencil,
+  Plus,
   Send,
   ShieldCheck,
   Sparkles,
+  Trash2,
   User,
 } from "lucide-react";
+import { CenterModal } from "@/components/ui/CenterModal";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import { useLab } from "@/components/lab/LabProvider";
 import { ThemeStudioCard } from "@/components/lab/ThemeStudioCard";
 import PasskeySettingsCard from "@/components/lab/PasskeySettingsCard";
+import {
+  createCustomReminderAction,
+  deleteCustomReminderAction,
+  toggleCustomReminderAction,
+  updateCustomReminderAction,
+  type CustomReminderItem,
+} from "@/server/actions/custom-reminder.actions";
+import {
+  DEFAULT_CUSTOM_REMINDER_TITLE,
+  MAX_CUSTOM_REMINDERS,
+  sortCustomReminders,
+} from "@/lib/custom-reminders";
 import {
   sendTestTelegramAction,
   signOutOwnerAction,
@@ -58,6 +74,7 @@ export interface SettingsScheduleSlot {
 interface SettingsClientViewProps {
   profile: SettingsProfile;
   schedules: SettingsScheduleSlot[];
+  customReminders: CustomReminderItem[];
   vapidPublicKey: string;
 }
 
@@ -101,6 +118,7 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
 export function SettingsClientView({
   profile,
   schedules,
+  customReminders: initialCustomReminders,
   vapidPublicKey,
 }: SettingsClientViewProps) {
   const { setTheme } = useTheme();
@@ -127,6 +145,19 @@ export function SettingsClientView({
   // Schedule preview selector
   const [previewSlot, setPreviewSlot] =
     useState<ScheduleSlotTypeValue>("MORNING_BRIEFING");
+
+  // Custom WIB Reminders state & modal
+  const [customReminders, setCustomReminders] = useState<CustomReminderItem[]>(
+    () => sortCustomReminders(initialCustomReminders)
+  );
+  const [reminderModalOpen, setReminderModalOpen] = useState(false);
+  const [editingReminder, setEditingReminder] =
+    useState<CustomReminderItem | null>(null);
+  const [remTimeInput, setRemTimeInput] = useState("20:30");
+  const [remTitleInput, setRemTitleInput] = useState("");
+  const [remMessageInput, setRemMessageInput] = useState("");
+  const [deletingReminder, setDeletingReminder] =
+    useState<CustomReminderItem | null>(null);
 
   const savingsTargetPct = 100 - expenseLimitPct;
 
@@ -238,6 +269,90 @@ export function SettingsClientView({
       const res = await sendTestTelegramAction();
       if (res.success) toast.success(res.message);
       else toast.error(res.message);
+    });
+  }
+
+  function openNewReminderModal() {
+    setEditingReminder(null);
+    setRemTimeInput("20:30");
+    setRemTitleInput("");
+    setRemMessageInput("");
+    setReminderModalOpen(true);
+  }
+
+  function openEditReminderModal(item: CustomReminderItem) {
+    setEditingReminder(item);
+    setRemTimeInput(item.timeWib);
+    setRemTitleInput(
+      item.title === DEFAULT_CUSTOM_REMINDER_TITLE ? "" : item.title
+    );
+    setRemMessageInput(item.message);
+    setReminderModalOpen(true);
+  }
+
+  function handleSaveCustomReminder(e: React.FormEvent) {
+    e.preventDefault();
+    const payload = {
+      timeWib: remTimeInput,
+      title: remTitleInput.trim() || undefined,
+      message: remMessageInput.trim(),
+      enabled: editingReminder ? editingReminder.enabled : true,
+    };
+
+    startTransition(async () => {
+      const res = editingReminder
+        ? await updateCustomReminderAction(editingReminder.id, payload)
+        : await createCustomReminderAction(payload);
+
+      if (res.success && res.data) {
+        const saved = res.data;
+        setCustomReminders((prev) =>
+          sortCustomReminders(
+            editingReminder
+              ? prev.map((r) => (r.id === saved.id ? saved : r))
+              : [...prev, saved]
+          )
+        );
+        setReminderModalOpen(false);
+        playSfx("complete");
+        toast.success(res.message);
+      } else {
+        toast.error(res.message);
+      }
+    });
+  }
+
+  function handleToggleCustomReminder(item: CustomReminderItem) {
+    const nextEnabled = !item.enabled;
+    startTransition(async () => {
+      const res = await toggleCustomReminderAction(item.id, nextEnabled);
+      if (res.success) {
+        setCustomReminders((prev) =>
+          prev.map((r) =>
+            r.id === item.id ? { ...r, enabled: nextEnabled } : r
+          )
+        );
+        playSfx("toggle");
+        toast.success(res.message);
+      } else {
+        toast.error(res.message);
+      }
+    });
+  }
+
+  function handleConfirmDeleteReminder() {
+    if (!deletingReminder) return;
+    const targetId = deletingReminder.id;
+    startTransition(async () => {
+      const res = await deleteCustomReminderAction(targetId);
+      if (res.success) {
+        setCustomReminders((prev) => prev.filter((r) => r.id !== targetId));
+        setDeletingReminder(null);
+        playSfx("tap");
+        toast.success(res.message);
+      } else {
+        toast.error(res.message);
+      }
     });
   }
 
@@ -421,6 +536,10 @@ export function SettingsClientView({
               </button>
             </div>
           </div>
+
+          <p className="text-[11px] text-ink-muted leading-relaxed">
+            Bunyi notifikasi mengikuti pengaturan suara notifikasi HP untuk Chrome/Lumo (pastikan mode senyap/Jangan Ganggu tidak aktif).
+          </p>
         </div>
 
         <button
@@ -515,7 +634,214 @@ export function SettingsClientView({
             &ldquo;{SLOT_PREVIEW_COPY[previewSlot]}&rdquo;
           </p>
         </div>
+
+        {/* Sub-section: Pengingat Kustom (Teks Bebas + Cron) */}
+        <div className="pt-3 border-t border-edge/70 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <h3 className="text-sm font-bold text-ink">Pengingat Kustom</h3>
+              <p className="text-[11px] text-ink-muted tabular-nums">
+                {customReminders.length}/{MAX_CUSTOM_REMINDERS} jadwal · dikirim via Web Push &amp; Telegram
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={
+                isPending || customReminders.length >= MAX_CUSTOM_REMINDERS
+              }
+              onClick={openNewReminderModal}
+              className="min-h-[44px] px-3.5 rounded-full bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap disabled:opacity-50"
+            >
+              <Plus className="h-4 w-4 shrink-0" />
+              <span>Tambah Jadwal</span>
+            </button>
+          </div>
+
+          {customReminders.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-edge bg-surface-container-low/60 px-4 py-5 text-center text-xs text-ink-muted">
+              Belum ada pengingat kustom. Tambah pengingat harian dengan teks bebasmu sendiri.
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {customReminders.map((item) => (
+                <li
+                  key={item.id}
+                  className="rounded-2xl border border-edge bg-surface-container-low p-3 space-y-2"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-xs font-extrabold text-primary tabular-nums whitespace-nowrap shrink-0">
+                          {item.timeWib} WIB
+                        </span>
+                        <span className="text-xs font-bold text-ink truncate">
+                          {item.title}
+                        </span>
+                      </div>
+                      <p className="text-xs text-ink-secondary leading-snug line-clamp-2">
+                        {item.message}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      role="switch"
+                      data-sfx="custom"
+                      aria-checked={item.enabled}
+                      aria-label={`Aktifkan pengingat ${item.title}`}
+                      disabled={isPending}
+                      onClick={() => handleToggleCustomReminder(item)}
+                      className="min-h-[44px] min-w-[44px] -my-1 flex items-center justify-end cursor-pointer shrink-0 disabled:opacity-50"
+                    >
+                      <span
+                        className={`block w-11 h-6 rounded-full transition-colors ${
+                          item.enabled ? "bg-primary" : "bg-edge"
+                        }`}
+                      >
+                        <span
+                          className={`block w-5 h-5 rounded-full bg-card shadow-xs transform transition-transform mt-0.5 ${
+                            item.enabled ? "translate-x-5.5" : "translate-x-0.5"
+                          }`}
+                        />
+                      </span>
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-1 pt-1 border-t border-edge/50">
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => openEditReminderModal(item)}
+                      aria-label={`Edit pengingat ${item.title}`}
+                      className="min-h-[44px] px-3 rounded-xl text-xs font-semibold text-ink-secondary hover:text-ink hover:bg-card flex items-center gap-1 cursor-pointer"
+                    >
+                      <Pencil className="h-3.5 w-3.5 shrink-0" />
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => setDeletingReminder(item)}
+                      aria-label={`Hapus pengingat ${item.title}`}
+                      className="min-h-[44px] px-3 rounded-xl text-xs font-semibold text-ink-muted hover:text-danger hover:bg-danger/10 flex items-center gap-1 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                      <span>Hapus</span>
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </section>
+
+      {/* Modal Tambah / Edit Pengingat Kustom */}
+      <CenterModal
+        isOpen={reminderModalOpen}
+        title={
+          editingReminder ? "Edit Pengingat Kustom" : "Tambah Pengingat Kustom"
+        }
+        onClose={() => setReminderModalOpen(false)}
+        closeLabel="Tutup form pengingat kustom"
+        maxWidthClass="max-w-sm"
+        headerIcon={<Bell className="h-5 w-5 text-primary shrink-0" />}
+        footer={
+          <button
+            type="submit"
+            form="custom-reminder-form"
+            disabled={isPending}
+            className="w-full min-h-[46px] rounded-full bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-sm disabled:opacity-50 cursor-pointer"
+          >
+            {isPending ? "Menyimpan..." : "Simpan Jadwal"}
+          </button>
+        }
+      >
+        <form
+          id="custom-reminder-form"
+          onSubmit={handleSaveCustomReminder}
+          className="space-y-3.5"
+        >
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-ink-secondary">
+              Jam (WIB)
+            </label>
+            <input
+              type="time"
+              required
+              value={remTimeInput}
+              onChange={(e) => setRemTimeInput(e.target.value)}
+              className="w-full min-h-[44px] rounded-2xl border border-edge bg-surface-container-low px-3.5 text-sm text-ink tabular-nums"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-ink-secondary">
+              Judul Singkat (opsional)
+            </label>
+            <input
+              type="text"
+              maxLength={60}
+              value={remTitleInput}
+              onChange={(e) => setRemTitleInput(e.target.value)}
+              placeholder={DEFAULT_CUSTOM_REMINDER_TITLE}
+              className="w-full min-h-[44px] rounded-2xl border border-edge bg-surface-container-low px-3.5 text-sm text-ink"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-xs">
+              <label className="font-medium text-ink-secondary">
+                Teks Notifikasi
+              </label>
+              <span className="text-ink-muted tabular-nums">
+                {remMessageInput.length}/240
+              </span>
+            </div>
+            <textarea
+              rows={3}
+              required
+              maxLength={240}
+              value={remMessageInput}
+              onChange={(e) => setRemMessageInput(e.target.value)}
+              placeholder="Contoh: Jangan lupa minum air & cek tugas besok!"
+              className="w-full px-3.5 py-2.5 rounded-2xl border border-edge bg-surface-container-low text-sm text-ink leading-relaxed focus:outline-none focus:ring-2 focus:ring-primary resize-none"
+            />
+          </div>
+        </form>
+      </CenterModal>
+
+      {/* Modal Konfirmasi Hapus Pengingat Kustom */}
+      <CenterModal
+        isOpen={Boolean(deletingReminder)}
+        title="Hapus Pengingat?"
+        onClose={() => setDeletingReminder(null)}
+        closeLabel="Batal hapus pengingat"
+        maxWidthClass="max-w-sm"
+        footer={
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setDeletingReminder(null)}
+              className="min-h-[44px] px-3 rounded-full border border-edge bg-surface-container-low text-xs font-semibold text-ink cursor-pointer"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={handleConfirmDeleteReminder}
+              className="min-h-[44px] px-3 rounded-full bg-danger text-primary-foreground text-xs font-semibold cursor-pointer disabled:opacity-50"
+            >
+              {isPending ? "Menghapus..." : "Ya, Hapus"}
+            </button>
+          </div>
+        }
+      >
+        <p className="text-xs text-ink-secondary leading-relaxed">
+          Pengingat <strong className="text-ink">{deletingReminder?.title}</strong> ({deletingReminder?.timeWib} WIB) akan dihapus permanen.
+        </p>
+      </CenterModal>
 
       {/* 5. Cadangkan Data (JSON & CSV) */}
       <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-3">
