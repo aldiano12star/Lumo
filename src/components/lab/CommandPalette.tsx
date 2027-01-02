@@ -12,14 +12,15 @@ import {
   Compass,
   FlaskConical,
   Gamepad2,
-  Headphones,
   Home,
   Monitor,
   Moon,
   Receipt,
   ScrollText,
   Search,
+  Send,
   Settings,
+  SkipForward,
   Sparkles,
   Sun,
   Trees,
@@ -68,14 +69,15 @@ function getItemIcon(id: string) {
       return Trees;
     case "lab-visual":
       return Compass;
-    case "lab-audio":
-      return Headphones;
+    case "lab-bot":
+      return Send;
     case "audio-mute":
       return VolumeX;
-    case "audio-toggle":
-    case "preset-idle-cozy":
-    case "preset-rain-focus":
-    case "preset-night-calm":
+    case "audio-next-track":
+      return SkipForward;
+    case "bgm-idle-1":
+    case "bgm-idle-2":
+    case "bgm-focus-1":
       return Volume2;
     case "theme-light":
       return Sun;
@@ -99,11 +101,12 @@ export default function CommandPalette() {
   const { setTheme } = useTheme();
   const {
     state,
+    availableBgmTracks,
     isCommandPaletteOpen,
     closeCommandPalette,
-    toggleAmbient,
-    applyPreset,
-    setMuted,
+    toggleMuted,
+    setBgmTrack,
+    cycleBgmTrack,
     refreshWeather,
     playSfx,
   } = useLab();
@@ -133,24 +136,35 @@ export default function CommandPalette() {
     }
 
     switch (item.id) {
-      case "audio-toggle":
-        toggleAmbient();
-        break;
-      case "preset-idle-cozy":
-        applyPreset("idle_cozy", true);
-        toast.info("Preset Idle Santai aktif.");
-        break;
-      case "preset-rain-focus":
-        applyPreset("rain_focus", true);
-        toast.info("Preset Hujan Fokus aktif.");
-        break;
-      case "preset-night-calm":
-        applyPreset("night_calm", true);
-        toast.info("Preset Malam Tenang aktif.");
-        break;
       case "audio-mute":
-        setMuted(!state.audio.muted);
+        toggleMuted();
         break;
+      case "audio-next-track": {
+        const next = cycleBgmTrack();
+        if (next) toast.info(`Memutar musik: ${next.label}`);
+        else toast.info("Belum ada file musik di public/audio/.");
+        break;
+      }
+      case "bgm-idle-1":
+      case "bgm-idle-2":
+      case "bgm-focus-1": {
+        const targetId =
+          item.id === "bgm-idle-1"
+            ? "idle-1"
+            : item.id === "bgm-idle-2"
+            ? "idle-2"
+            : "focus-1";
+        const slot = availableBgmTracks.find((t) => t.id === targetId);
+        if (!slot?.available) {
+          toast.info(
+            `Slot ${slot?.label ?? targetId} belum diisi di public/audio/.`
+          );
+        } else {
+          setBgmTrack(targetId, true);
+          toast.info(`Memutar musik: ${slot.label}`);
+        }
+        break;
+      }
       case "theme-light":
         setTheme("light");
         break;

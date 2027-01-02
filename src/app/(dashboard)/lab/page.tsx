@@ -157,7 +157,7 @@ export default async function LabPage({
             Lab Eksperimen Lumo
           </h1>
           <p className="text-xs text-ink-muted truncate">
-            Sound Studio, Flashcard, Fisika &amp; Heatmap 365 hari
+            Flashcard, Rumus, Fisika &amp; Heatmap 365 hari
           </p>
         </div>
       </header>

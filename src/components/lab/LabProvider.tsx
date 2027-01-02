@@ -10,16 +10,21 @@ import {
   useState,
 } from "react";
 import {
-  AMBIENT_PRESETS,
   DEFAULT_LAB_STATE,
   loadLabState,
   saveLabState,
-  type AmbientChannelKey,
-  type AmbientPresetId,
   type LabFlagKey,
   type LabState,
   type WeatherLocation,
 } from "@/lib/lab-flags";
+import {
+  DEFAULT_BGM_TRACKS,
+  getNextAvailableBgmTrack,
+  resolveActiveBgmTrack,
+  type AvailableBgmTrack,
+  type BgmTrackId,
+} from "@/lib/bgm-tracks";
+import { bgmPlayer, type BgmPlaybackStatus } from "@/lib/bgm-player";
 import type { WeatherApiPayload } from "@/lib/weather-sky";
 import type { TreeSpecies } from "@/lib/lab-memories";
 import {
@@ -52,6 +57,9 @@ interface LabContextValue {
   state: LabState;
   isReady: boolean;
   hasBundledMascotRiv: boolean;
+  availableBgmTracks: readonly AvailableBgmTrack[];
+  activeBgmTrack: AvailableBgmTrack | null;
+  bgmStatus: BgmPlaybackStatus;
   isCommandPaletteOpen: boolean;
   openCommandPalette: () => void;
   closeCommandPalette: () => void;
@@ -60,9 +68,13 @@ interface LabContextValue {
   weatherLoading: boolean;
   setFlag: (key: LabFlagKey, value: boolean) => void;
   setMuted: (muted: boolean) => void;
+  toggleMuted: () => void;
+  setBgmEnabled: (enabled: boolean) => void;
+  setBgmTrack: (trackId: BgmTrackId, autoEnable?: boolean) => void;
+  cycleBgmTrack: () => AvailableBgmTrack | null;
+  setBgmVolume: (volume: number) => void;
+  setSfxEnabled: (enabled: boolean) => void;
   setSfxVolume: (volume: number) => void;
-  setAmbientVolume: (volume: number) => void;
-  setChannelVolume: (channel: AmbientChannelKey, volume: number) => void;
   setWeatherLocation: (location: WeatherLocation | null) => void;
   setMonthlySeed: (monthKey: string, species: TreeSpecies) => void;
   rpgBuyItem: (
@@ -78,8 +90,6 @@ interface LabContextValue {
   updateThemeStudio: (patch: Partial<ThemeStudioConfig>) => void;
   resetThemeStudio: () => void;
   refreshWeather: (force?: boolean) => Promise<void>;
-  applyPreset: (presetId: AmbientPresetId, autoPlay?: boolean) => void;
-  toggleAmbient: () => void;
   playSfx: (kind: SfxKind, options?: SfxOptions) => void;
 }
 
@@ -90,6 +100,9 @@ const LabContext = createContext<LabContextValue>({
   state: DEFAULT_LAB_STATE,
   isReady: false,
   hasBundledMascotRiv: false,
+  availableBgmTracks: DEFAULT_BGM_TRACKS,
+  activeBgmTrack: null,
+  bgmStatus: "unavailable",
   isCommandPaletteOpen: false,
   openCommandPalette: noop,
   closeCommandPalette: noop,
@@ -98,9 +111,13 @@ const LabContext = createContext<LabContextValue>({
   weatherLoading: false,
   setFlag: noop,
   setMuted: noop,
+  toggleMuted: noop,
+  setBgmEnabled: noop,
+  setBgmTrack: noop,
+  cycleBgmTrack: () => null,
+  setBgmVolume: noop,
+  setSfxEnabled: noop,
   setSfxVolume: noop,
-  setAmbientVolume: noop,
-  setChannelVolume: noop,
   setWeatherLocation: noop,
   setMonthlySeed: noop,
   rpgBuyItem: () => ({ ok: false, reason: "INVALID" }),
@@ -110,8 +127,6 @@ const LabContext = createContext<LabContextValue>({
   updateThemeStudio: noop,
   resetThemeStudio: noop,
   refreshWeather: noopAsync,
-  applyPreset: noop,
-  toggleAmbient: noop,
   playSfx: noop,
 });
 
@@ -140,35 +155,108 @@ function writeWeatherCache(locKey: string, data: WeatherApiPayload): void {
 export function LabProvider({
   children,
   hasBundledMascotRiv = false,
+  availableBgmTracks = DEFAULT_BGM_TRACKS,
 }: {
   children: React.ReactNode;
   hasBundledMascotRiv?: boolean;
+  availableBgmTracks?: readonly AvailableBgmTrack[];
 }) {
   const { resolvedTheme } = useTheme();
   const [state, setState] = useState<LabState>(DEFAULT_LAB_STATE);
   const [isReady, setIsReady] = useState(false);
+  const [bgmStatus, setBgmStatus] = useState<BgmPlaybackStatus>("paused");
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [weatherData, setWeatherData] = useState<WeatherApiPayload | null>(null);
   const [weatherLoading, setWeatherLoading] = useState(false);
   const inFlightRef = useRef<AbortController | null>(null);
   const rpgRef = useRef(state.rpg);
+  const audioRef = useRef(state.audio);
+  const tracksRef = useRef(availableBgmTracks);
+  const unlockCleanupRef = useRef<(() => void) | null>(null);
+
+  const activeBgmTrack = useMemo(
+    () => resolveActiveBgmTrack(state.audio.activeTrackId, availableBgmTracks),
+    [state.audio.activeTrackId, availableBgmTracks]
+  );
+  const activeTrackRef = useRef<AvailableBgmTrack | null>(activeBgmTrack);
 
   useEffect(() => {
     rpgRef.current = state.rpg;
   }, [state.rpg]);
 
+  useEffect(() => {
+    audioRef.current = state.audio;
+  }, [state.audio]);
+
+  useEffect(() => {
+    tracksRef.current = availableBgmTracks;
+  }, [availableBgmTracks]);
+
+  useEffect(() => {
+    activeTrackRef.current = activeBgmTrack;
+  }, [activeBgmTrack]);
+
+  const clearUnlockListeners = useCallback(() => {
+    unlockCleanupRef.current?.();
+    unlockCleanupRef.current = null;
+  }, []);
+
+  const attachUnlockListeners = useCallback(() => {
+    if (typeof window === "undefined" || unlockCleanupRef.current) return;
+
+    const handleFirstGesture = () => {
+      clearUnlockListeners();
+      const prefs = audioRef.current;
+      const track = activeTrackRef.current;
+      if (
+        !track?.src ||
+        prefs.muted ||
+        !prefs.bgmEnabled ||
+        (typeof document !== "undefined" && document.hidden)
+      ) {
+        return;
+      }
+      void bgmPlayer.play(track.src, prefs.bgmVolume, 350).then((status) => {
+        setBgmStatus(status);
+        if (status === "blocked") {
+          attachUnlockListeners();
+        }
+      });
+    };
+
+    window.addEventListener("pointerdown", handleFirstGesture, {
+      passive: true,
+      capture: true,
+    });
+    window.addEventListener("keydown", handleFirstGesture, {
+      passive: true,
+      capture: true,
+    });
+
+    unlockCleanupRef.current = () => {
+      window.removeEventListener("pointerdown", handleFirstGesture, {
+        capture: true,
+      });
+      window.removeEventListener("keydown", handleFirstGesture, {
+        capture: true,
+      });
+    };
+  }, [clearUnlockListeners]);
+
   // Hydrate safely from localStorage on client mount (prevents SSR mismatch)
   useEffect(() => {
     const loaded = loadLabState();
     rpgRef.current = loaded.rpg;
+    audioRef.current = loaded.audio;
     setState(loaded);
     setIsReady(true);
 
     return () => {
-      audioEngine.fadeOutAndStopAmbient();
+      clearUnlockListeners();
+      bgmPlayer.dispose();
       inFlightRef.current?.abort();
     };
-  }, []);
+  }, [clearUnlockListeners]);
 
   // Global Ctrl+K / Cmd+K listener (disabled when commandPalette flag is off)
   useEffect(() => {
@@ -203,7 +291,7 @@ export function LabProvider({
     setIsCommandPaletteOpen((prev) => !prev);
   }, [state.flags.commandPalette]);
 
-  // Persist user preferences (excluding ambientPlaying)
+  // Persist user preferences cleanly
   useEffect(() => {
     if (!isReady) return;
     saveLabState(state);
@@ -219,23 +307,95 @@ export function LabProvider({
     applyThemeStudioToDom(state.themeStudio, resolvedTheme === "dark");
   }, [isReady, state.flags.themeStudio, state.themeStudio, resolvedTheme]);
 
-  // Synchronize ambient audio mixer smoothly whenever state changes
+  // Synchronize BGM playback (auto-play with first-gesture unlock on browser block)
+  const activeSrc = activeBgmTrack?.src ?? null;
   useEffect(() => {
     if (!isReady) return;
-    audioEngine.startOrUpdateAmbient({
-      playing: state.audio.ambientPlaying && state.flags.idleAmbient,
-      muted: state.audio.muted,
-      ambientVolume: state.audio.ambientVolume,
-      channels: state.audio.channels,
-    });
+
+    let cancelled = false;
+    clearUnlockListeners();
+
+    if (!activeSrc) {
+      bgmPlayer.pause(150);
+      setBgmStatus("unavailable");
+      return;
+    }
+
+    if (
+      state.audio.muted ||
+      !state.audio.bgmEnabled ||
+      (typeof document !== "undefined" && document.hidden)
+    ) {
+      bgmPlayer.pause(200);
+      setBgmStatus("paused");
+      return;
+    }
+
+    void bgmPlayer
+      .play(activeSrc, audioRef.current.bgmVolume, 350)
+      .then((status) => {
+        if (cancelled) return;
+        setBgmStatus(status);
+        if (status === "blocked") {
+          attachUnlockListeners();
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      clearUnlockListeners();
+    };
   }, [
     isReady,
-    state.flags.idleAmbient,
-    state.audio.ambientPlaying,
+    activeSrc,
     state.audio.muted,
-    state.audio.ambientVolume,
-    state.audio.channels,
+    state.audio.bgmEnabled,
+    attachUnlockListeners,
+    clearUnlockListeners,
   ]);
+
+  // Smooth volume glide without restarting playback when dragging the slider
+  useEffect(() => {
+    if (!isReady || state.audio.muted || !state.audio.bgmEnabled) return;
+    bgmPlayer.setVolume(state.audio.bgmVolume, 80);
+  }, [isReady, state.audio.bgmVolume, state.audio.muted, state.audio.bgmEnabled]);
+
+  // Pause BGM when switching apps/locking screen; resume smoothly on return
+  useEffect(() => {
+    if (!isReady || typeof document === "undefined") return;
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        clearUnlockListeners();
+        bgmPlayer.pause(180);
+        setBgmStatus((prev) => (prev === "unavailable" ? prev : "paused"));
+        return;
+      }
+
+      const prefs = audioRef.current;
+      const track = activeTrackRef.current;
+      if (!track?.src) {
+        setBgmStatus("unavailable");
+        return;
+      }
+      if (prefs.muted || !prefs.bgmEnabled) {
+        setBgmStatus("paused");
+        return;
+      }
+
+      void bgmPlayer.play(track.src, prefs.bgmVolume, 350).then((status) => {
+        setBgmStatus(status);
+        if (status === "blocked") {
+          attachUnlockListeners();
+        }
+      });
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [isReady, attachUnlockListeners, clearUnlockListeners]);
 
   const locKey = state.weatherLocation
     ? `${state.weatherLocation.lat.toFixed(3)},${state.weatherLocation.lon.toFixed(3)}`
@@ -302,10 +462,6 @@ export function LabProvider({
     setState((prev) => ({
       ...prev,
       flags: { ...prev.flags, [key]: value },
-      audio:
-        key === "idleAmbient" && !value
-          ? { ...prev.audio, ambientPlaying: false }
-          : prev.audio,
     }));
   }, []);
 
@@ -316,6 +472,85 @@ export function LabProvider({
     }));
   }, []);
 
+  const toggleMuted = useCallback(() => {
+    const nextMuted = !audioRef.current.muted;
+    const track = activeTrackRef.current;
+    if (!nextMuted && audioRef.current.bgmEnabled && track?.src) {
+      void bgmPlayer.play(track.src, audioRef.current.bgmVolume, 300).then((status) => {
+        setBgmStatus(status);
+      });
+    }
+    setState((prev) => ({
+      ...prev,
+      audio: { ...prev.audio, muted: nextMuted },
+    }));
+  }, []);
+
+  const setBgmEnabled = useCallback((bgmEnabled: boolean) => {
+    setState((prev) => ({
+      ...prev,
+      audio: { ...prev.audio, bgmEnabled },
+    }));
+  }, []);
+
+  const setBgmTrack = useCallback((trackId: BgmTrackId, autoEnable = true) => {
+    const resolved = resolveActiveBgmTrack(trackId, tracksRef.current);
+    if (!resolved?.src) return;
+    const vol = audioRef.current.bgmVolume;
+    if (autoEnable) {
+      void bgmPlayer.play(resolved.src, vol, 320).then((status) => {
+        setBgmStatus(status);
+      });
+    }
+    setState((prev) => ({
+      ...prev,
+      audio: {
+        ...prev.audio,
+        activeTrackId: resolved.id,
+        bgmEnabled: autoEnable ? true : prev.audio.bgmEnabled,
+        muted: autoEnable ? false : prev.audio.muted,
+      },
+    }));
+  }, []);
+
+  const cycleBgmTrack = useCallback((): AvailableBgmTrack | null => {
+    const nextTrack = getNextAvailableBgmTrack(
+      activeTrackRef.current?.id ?? audioRef.current.activeTrackId,
+      tracksRef.current
+    );
+    if (!nextTrack?.src) return null;
+    void bgmPlayer
+      .play(nextTrack.src, audioRef.current.bgmVolume, 320)
+      .then((status) => {
+        setBgmStatus(status);
+      });
+    setState((prev) => ({
+      ...prev,
+      audio: {
+        ...prev.audio,
+        activeTrackId: nextTrack.id,
+        bgmEnabled: true,
+        muted: false,
+      },
+    }));
+    return nextTrack;
+  }, []);
+
+  const setBgmVolume = useCallback((volume: number) => {
+    const clamped = Math.max(0, Math.min(1, volume));
+    setState((prev) => ({
+      ...prev,
+      audio: { ...prev.audio, bgmVolume: clamped },
+    }));
+  }, []);
+
+  const setSfxEnabled = useCallback((sfxEnabled: boolean) => {
+    setState((prev) => ({
+      ...prev,
+      audio: { ...prev.audio, sfxEnabled },
+    }));
+  }, []);
+
   const setSfxVolume = useCallback((volume: number) => {
     const clamped = Math.max(0, Math.min(1, volume));
     setState((prev) => ({
@@ -323,31 +558,6 @@ export function LabProvider({
       audio: { ...prev.audio, sfxVolume: clamped },
     }));
   }, []);
-
-  const setAmbientVolume = useCallback((volume: number) => {
-    const clamped = Math.max(0, Math.min(1, volume));
-    setState((prev) => ({
-      ...prev,
-      audio: { ...prev.audio, ambientVolume: clamped },
-    }));
-  }, []);
-
-  const setChannelVolume = useCallback(
-    (channel: AmbientChannelKey, volume: number) => {
-      const clamped = Math.max(0, Math.min(1, volume));
-      setState((prev) => ({
-        ...prev,
-        audio: {
-          ...prev.audio,
-          channels: {
-            ...prev.audio.channels,
-            [channel]: clamped,
-          },
-        },
-      }));
-    },
-    []
-  );
 
   const setWeatherLocation = useCallback((location: WeatherLocation | null) => {
     if (!location) {
@@ -451,48 +661,15 @@ export function LabProvider({
     }));
   }, []);
 
-  const applyPreset = useCallback(
-    (presetId: AmbientPresetId, autoPlay = false) => {
-      const preset = AMBIENT_PRESETS.find((p) => p.id === presetId);
-      if (!preset) return;
-      setState((prev) => ({
-        ...prev,
-        audio: {
-          ...prev.audio,
-          channels: { ...preset.channels },
-          ambientPlaying:
-            autoPlay && prev.flags.idleAmbient
-              ? true
-              : prev.audio.ambientPlaying,
-        },
-      }));
-    },
-    []
-  );
-
-  const toggleAmbient = useCallback(() => {
-    setState((prev) => {
-      if (!prev.flags.idleAmbient) return prev;
-      return {
-        ...prev,
-        audio: {
-          ...prev.audio,
-          muted: !prev.audio.ambientPlaying ? false : prev.audio.muted,
-          ambientPlaying: !prev.audio.ambientPlaying,
-        },
-      };
-    });
-  }, []);
-
   const playSfx = useCallback(
     (kind: SfxKind, options?: SfxOptions) => {
-      if (!state.flags.uiSfx || state.audio.muted) return;
+      if (!state.audio.sfxEnabled || state.audio.muted) return;
       audioEngine.playSfx(kind, {
         ...options,
         volume: options?.volume ?? state.audio.sfxVolume,
       });
     },
-    [state.flags.uiSfx, state.audio.muted, state.audio.sfxVolume]
+    [state.audio.sfxEnabled, state.audio.muted, state.audio.sfxVolume]
   );
 
   const value = useMemo<LabContextValue>(
@@ -500,6 +677,9 @@ export function LabProvider({
       state,
       isReady,
       hasBundledMascotRiv,
+      availableBgmTracks,
+      activeBgmTrack,
+      bgmStatus,
       isCommandPaletteOpen,
       openCommandPalette,
       closeCommandPalette,
@@ -508,9 +688,13 @@ export function LabProvider({
       weatherLoading,
       setFlag,
       setMuted,
+      toggleMuted,
+      setBgmEnabled,
+      setBgmTrack,
+      cycleBgmTrack,
+      setBgmVolume,
+      setSfxEnabled,
       setSfxVolume,
-      setAmbientVolume,
-      setChannelVolume,
       setWeatherLocation,
       setMonthlySeed,
       rpgBuyItem,
@@ -520,14 +704,15 @@ export function LabProvider({
       updateThemeStudio,
       resetThemeStudio,
       refreshWeather,
-      applyPreset,
-      toggleAmbient,
       playSfx,
     }),
     [
       state,
       isReady,
       hasBundledMascotRiv,
+      availableBgmTracks,
+      activeBgmTrack,
+      bgmStatus,
       isCommandPaletteOpen,
       openCommandPalette,
       closeCommandPalette,
@@ -536,9 +721,13 @@ export function LabProvider({
       weatherLoading,
       setFlag,
       setMuted,
+      toggleMuted,
+      setBgmEnabled,
+      setBgmTrack,
+      cycleBgmTrack,
+      setBgmVolume,
+      setSfxEnabled,
       setSfxVolume,
-      setAmbientVolume,
-      setChannelVolume,
       setWeatherLocation,
       setMonthlySeed,
       rpgBuyItem,
@@ -548,8 +737,6 @@ export function LabProvider({
       updateThemeStudio,
       resetThemeStudio,
       refreshWeather,
-      applyPreset,
-      toggleAmbient,
       playSfx,
     ]
   );

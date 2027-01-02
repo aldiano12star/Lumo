@@ -1,9 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { Headphones, Pause, Play, Square, Sparkles } from "lucide-react";
+import { Headphones, Play, Square, Sparkles, VolumeX } from "lucide-react";
 import { useLab } from "@/components/lab/LabProvider";
-import { AMBIENT_PRESETS } from "@/lib/lab-flags";
 import { CenterModal } from "@/components/ui/CenterModal";
 import { LumoAvatar } from "@/components/lumo/LumoAvatar";
 import { completeFocusSessionAction } from "@/server/actions/habit.actions";
@@ -39,11 +38,26 @@ export function FocusTimerModal({
   initialTaskId = null,
   onClose,
 }: FocusTimerModalProps) {
-  const { state: labState, toggleAmbient, applyPreset, playSfx } = useLab();
-  const isAmbientOn =
-    labState.flags.idleAmbient &&
-    labState.audio.ambientPlaying &&
-    !labState.audio.muted;
+  const {
+    state: labState,
+    availableBgmTracks,
+    activeBgmTrack,
+    setBgmTrack,
+    toggleMuted,
+    playSfx,
+  } = useLab();
+  const focusTrack = availableBgmTracks.find((t) => t.id === "focus-1");
+  const idleTrack = availableBgmTracks.find((t) => t.id === "idle-1");
+  const isFocusSelected =
+    Boolean(focusTrack?.available) &&
+    activeBgmTrack?.id === "focus-1" &&
+    !labState.audio.muted &&
+    labState.audio.bgmEnabled;
+  const isIdleSelected =
+    Boolean(idleTrack?.available) &&
+    activeBgmTrack?.id === "idle-1" &&
+    !labState.audio.muted &&
+    labState.audio.bgmEnabled;
 
   const [durationMinutes, setDurationMinutes] = useState<number>(25);
   const [selectedHabitId, setSelectedHabitId] = useState<string>(
@@ -182,53 +196,80 @@ export function FocusTimerModal({
           {formatMmSs(secondsLeft)}
         </p>
 
-        {/* Compact Ambient Soundscape Toggle inside Focus Timer */}
-        {labState.flags.idleAmbient && (
-          <div className="rounded-2xl border border-edge bg-surface-container-low p-2.5 space-y-2 text-left">
-            <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-1.5 text-xs font-semibold text-ink">
-                <Headphones className="h-4 w-4 text-primary shrink-0" />
-                <span>Suara Latar Fokus</span>
+        {/* Compact BGM Selector inside Focus Timer */}
+        <div className="rounded-2xl border border-edge bg-surface-container-low p-2.5 space-y-2 text-left">
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+              <Headphones className="h-4 w-4 text-primary shrink-0" />
+              <span>Musik Fokus</span>
+            </span>
+            {labState.audio.muted && (
+              <span className="text-[10px] font-medium text-ink-muted">
+                Sedang bisu
               </span>
-              <button
-                type="button"
-                onClick={toggleAmbient}
-                className={`min-h-[44px] px-3 rounded-full text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors ${
-                  isAmbientOn
-                    ? "bg-success text-primary-foreground"
-                    : "bg-card border border-edge text-ink-secondary hover:text-ink"
-                }`}
-              >
-                {isAmbientOn ? (
-                  <>
-                    <Pause className="h-3.5 w-3.5 shrink-0" />
-                    <span>Jeda</span>
-                  </>
-                ) : (
-                  <>
-                    <Play className="h-3.5 w-3.5 shrink-0" />
-                    <span>Putar</span>
-                  </>
-                )}
-              </button>
-            </div>
-            <div className="grid grid-cols-3 gap-1.5">
-              {AMBIENT_PRESETS.map((preset) => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => {
-                    applyPreset(preset.id, true);
-                    playSfx("toggle");
-                  }}
-                  className="min-h-[44px] px-2 rounded-xl border border-edge bg-card hover:bg-surface-container text-[11px] font-medium text-ink cursor-pointer leading-tight"
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </div>
+            )}
           </div>
-        )}
+          <div className="grid grid-cols-3 gap-1.5">
+            <button
+              type="button"
+              disabled={!focusTrack?.available}
+              aria-pressed={isFocusSelected}
+              onClick={() => {
+                setBgmTrack("focus-1", true);
+                playSfx("toggle");
+              }}
+              className={`min-h-[44px] px-2 rounded-xl border text-[11px] font-semibold leading-tight transition-colors ${
+                !focusTrack?.available
+                  ? "border-edge/60 bg-card/50 text-ink-muted cursor-not-allowed opacity-70"
+                  : isFocusSelected
+                  ? "border-primary bg-primary text-primary-foreground cursor-pointer"
+                  : "border-edge bg-card hover:bg-surface-container text-ink cursor-pointer"
+              }`}
+            >
+              Fokus
+            </button>
+            <button
+              type="button"
+              disabled={!idleTrack?.available}
+              aria-pressed={isIdleSelected}
+              onClick={() => {
+                setBgmTrack("idle-1", true);
+                playSfx("toggle");
+              }}
+              className={`min-h-[44px] px-2 rounded-xl border text-[11px] font-semibold leading-tight transition-colors ${
+                !idleTrack?.available
+                  ? "border-edge/60 bg-card/50 text-ink-muted cursor-not-allowed opacity-70"
+                  : isIdleSelected
+                  ? "border-primary bg-primary text-primary-foreground cursor-pointer"
+                  : "border-edge bg-card hover:bg-surface-container text-ink cursor-pointer"
+              }`}
+            >
+              Idle 1
+            </button>
+            <button
+              type="button"
+              aria-pressed={labState.audio.muted}
+              onClick={() => {
+                const willUnmute = labState.audio.muted;
+                toggleMuted();
+                if (willUnmute) playSfx("toggle");
+              }}
+              className={`min-h-[44px] px-2 rounded-xl border text-[11px] font-semibold leading-tight flex items-center justify-center gap-1 cursor-pointer transition-colors ${
+                labState.audio.muted
+                  ? "border-danger/40 bg-danger/10 text-danger"
+                  : "border-edge bg-card hover:bg-surface-container text-ink-secondary"
+              }`}
+            >
+              <VolumeX className="h-3.5 w-3.5 shrink-0" />
+              <span>{labState.audio.muted ? "Bunyikan" : "Mute"}</span>
+            </button>
+          </div>
+          {!focusTrack?.available && (
+            <p className="text-[11px] text-ink-muted leading-snug">
+              Slot <code>focus-1</code> belum diisi di <code>public/audio/</code>.
+            </p>
+          )}
+        </div>
 
         {rewardMessage && (
           <div className="rounded-2xl border border-success/30 bg-success/10 text-success px-4 py-3 text-xs font-semibold flex items-center justify-center gap-1.5">

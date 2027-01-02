@@ -782,7 +782,7 @@ export function SettingsClientView({
                 Lab Eksperimen Lumo
               </h2>
               <p className="text-xs text-ink-muted truncate">
-                Sound Studio, Flashcard, Fisika &amp; Heatmap 365 hari
+                Flashcard, Rumus, Fisika &amp; Heatmap 365 hari
               </p>
             </div>
           </div>

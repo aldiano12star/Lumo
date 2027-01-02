@@ -3,14 +3,14 @@ export type LabTabId =
   | "visual"
   | "study"
   | "data"
-  | "audio";
+  | "bot";
 
 export const VALID_LAB_TABS: readonly LabTabId[] = [
   "all",
   "visual",
   "study",
   "data",
-  "audio",
+  "bot",
 ] as const;
 
 export function parseLabTabParam(
@@ -19,7 +19,7 @@ export function parseLabTabParam(
   const val = Array.isArray(raw) ? raw[0] : raw;
   if (val === "belajar") return "study";
   if (val === "memories" || val === "kenangan") return "data";
-  if (val === "integration" || val === "bot") return "audio";
+  if (val === "integration" || val === "audio" || val === "telegram") return "bot";
   if (val === "system" || val === "sistem" || val === "games" || val === "permainan") {
     return "all";
   }
@@ -214,53 +214,50 @@ export const COMMAND_PALETTE_ITEMS: readonly CommandPaletteItem[] = [
     href: "/lab?tab=data",
   },
   {
-    id: "lab-audio",
+    id: "lab-bot",
     group: "lab",
-    label: "Audio Studio & Bot Telegram 2-Arah",
-    hint: "Tab Audio & Bot",
+    label: "Bot Telegram 2-Arah",
+    hint: "Tab Bot",
     keywords: [
-      "suara",
-      "soundscape",
-      "mixer",
-      "sfx",
-      "musik",
       "telegram",
       "bot",
       "webhook",
+      "chat",
+      "perintah",
     ],
-    href: "/lab?tab=audio",
+    href: "/lab?tab=bot",
   },
 
-  // 3. Kontrol Audio & Suasana Instan
-  {
-    id: "audio-toggle",
-    group: "audio",
-    label: "Putar / Jeda Soundscape",
-    keywords: ["audio", "musik", "putar", "jeda", "ambient", "play", "pause"],
-  },
-  {
-    id: "preset-idle-cozy",
-    group: "audio",
-    label: "Preset Audio: Idle Santai",
-    keywords: ["santai", "cozy", "pad", "musik", "preset"],
-  },
-  {
-    id: "preset-rain-focus",
-    group: "audio",
-    label: "Preset Audio: Hujan Fokus",
-    keywords: ["hujan", "rain", "fokus", "brown noise", "musik", "belajar"],
-  },
-  {
-    id: "preset-night-calm",
-    group: "audio",
-    label: "Preset Audio: Malam Tenang",
-    keywords: ["malam", "angin", "tidur", "tenang", "musik"],
-  },
+  // 3. Kontrol Audio & Musik Latar Instan
   {
     id: "audio-mute",
     group: "audio",
     label: "Bisukan / Bunyikan Semua Audio",
-    keywords: ["mute", "bisu", "hening", "unmute", "suara"],
+    keywords: ["mute", "bisu", "hening", "unmute", "suara", "audio"],
+  },
+  {
+    id: "audio-next-track",
+    group: "audio",
+    label: "Ganti Musik Latar (Track Berikutnya)",
+    keywords: ["ganti", "next", "skip", "musik", "bgm", "track", "lagu"],
+  },
+  {
+    id: "bgm-idle-1",
+    group: "audio",
+    label: "Putar Musik: Idle 1",
+    keywords: ["idle", "idle 1", "santai", "musik", "bgm", "putar"],
+  },
+  {
+    id: "bgm-idle-2",
+    group: "audio",
+    label: "Putar Musik: Idle 2",
+    keywords: ["idle", "idle 2", "alternatif", "musik", "bgm", "putar"],
+  },
+  {
+    id: "bgm-focus-1",
+    group: "audio",
+    label: "Putar Musik: Fokus",
+    keywords: ["fokus", "belajar", "musik", "bgm", "putar", "focus"],
   },
 
   // 4. Tema & Aksi Cepat

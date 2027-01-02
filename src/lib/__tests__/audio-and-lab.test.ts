@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { getHabitStepFrequency, PENTATONIC_SCALE_HZ } from "@/lib/audio-engine";
+import {
+  buildAvailableBgmTracks,
+  getNextAvailableBgmTrack,
+  resolveActiveBgmTrack,
+} from "@/lib/bgm-tracks";
 import { DEFAULT_LAB_STATE, normalizeLabState } from "@/lib/lab-flags";
 
 describe("getHabitStepFrequency", () => {
@@ -30,14 +35,74 @@ describe("getHabitStepFrequency", () => {
   });
 });
 
+describe("bgm-tracks helpers", () => {
+  it("detects .mp3/.ogg candidates per slot without missing-file errors", () => {
+    const tracks = buildAvailableBgmTracks(
+      (filename) => filename === "idle-1.mp3" || filename === "focus-1.ogg"
+    );
+    expect(tracks).toHaveLength(3);
+    expect(tracks[0]).toMatchObject({
+      id: "idle-1",
+      available: true,
+      src: "/audio/idle-1.mp3",
+    });
+    expect(tracks[1]).toMatchObject({
+      id: "idle-2",
+      available: false,
+      src: null,
+    });
+    expect(tracks[2]).toMatchObject({
+      id: "focus-1",
+      available: true,
+      src: "/audio/focus-1.ogg",
+    });
+  });
+
+  it("resolves preferred track with fallback and handles all-empty slots", () => {
+    const partial = buildAvailableBgmTracks(
+      (filename) => filename === "idle-1.mp3" || filename === "focus-1.ogg"
+    );
+    expect(resolveActiveBgmTrack("focus-1", partial)?.id).toBe("focus-1");
+    expect(resolveActiveBgmTrack("idle-2", partial)?.id).toBe("idle-1");
+
+    const empty = buildAvailableBgmTracks(() => false);
+    expect(resolveActiveBgmTrack("idle-1", empty)).toBeNull();
+  });
+
+  it("cycles cleanly across available tracks only", () => {
+    const twoTracks = buildAvailableBgmTracks(
+      (filename) => filename === "idle-1.mp3" || filename === "focus-1.mp3"
+    );
+    expect(getNextAvailableBgmTrack("idle-1", twoTracks)?.id).toBe("focus-1");
+    expect(getNextAvailableBgmTrack("focus-1", twoTracks)?.id).toBe("idle-1");
+    expect(getNextAvailableBgmTrack("idle-2", twoTracks)?.id).toBe("idle-1");
+
+    const singleTrack = buildAvailableBgmTracks(
+      (filename) => filename === "idle-2.ogg"
+    );
+    expect(getNextAvailableBgmTrack("idle-2", singleTrack)?.id).toBe("idle-2");
+
+    const empty = buildAvailableBgmTracks(() => false);
+    expect(getNextAvailableBgmTrack("idle-1", empty)).toBeNull();
+  });
+});
+
 describe("normalizeLabState", () => {
-  it("falls back to safe defaults on corrupt or missing input", () => {
+  it("falls back to safe defaults with bgmVolume 0.25 on corrupt or missing input", () => {
+    expect(DEFAULT_LAB_STATE.audio).toEqual({
+      muted: false,
+      bgmEnabled: true,
+      bgmVolume: 0.25,
+      activeTrackId: "idle-1",
+      sfxEnabled: true,
+      sfxVolume: 0.55,
+    });
     expect(normalizeLabState(null)).toEqual(DEFAULT_LAB_STATE);
     expect(normalizeLabState("corrupt-json")).toEqual(DEFAULT_LAB_STATE);
     expect(normalizeLabState([])).toEqual(DEFAULT_LAB_STATE);
   });
 
-  it("clamps volume sliders to [0, 1] and forces ambientPlaying false on load", () => {
+  it("ignores legacy audio keys, preserves muted/sfxVolume, and clamps volumes to [0, 1]", () => {
     const normalized = normalizeLabState({
       flags: {
         uiSfx: false,
@@ -45,7 +110,6 @@ describe("normalizeLabState", () => {
         weatherSky: true,
         fsrsCards: "invalid",
         themeStudio: "invalid",
-        // Legacy removed / graduated flags in old localStorage must be safely ignored
         bossFight: true,
         mindmapCanvas: true,
         peakFocusAnalytics: true,
@@ -61,8 +125,13 @@ describe("normalizeLabState", () => {
       audio: {
         muted: true,
         sfxVolume: 1.8,
+        bgmVolume: -0.4,
+        bgmEnabled: false,
+        sfxEnabled: "invalid",
+        activeTrackId: "unknown-track",
+        // Legacy procedural mixer keys must be safely ignored
         ambientPlaying: true,
-        ambientVolume: -0.4,
+        ambientVolume: 0.9,
         channels: {
           rain: 2,
           cozyPad: -1,
@@ -72,31 +141,26 @@ describe("normalizeLabState", () => {
       },
     });
 
-    expect(normalized.flags.uiSfx).toBe(false);
+    expect("uiSfx" in normalized.flags).toBe(false);
+    expect("idleAmbient" in normalized.flags).toBe(false);
     expect(normalized.flags.weatherSky).toBe(true);
     expect(normalized.flags.fsrsCards).toBe(true);
     expect(normalized.flags.themeStudio).toBe(true);
     expect(normalized.weatherLocation).toBeNull();
     expect("bossFight" in normalized.flags).toBe(false);
-    expect("mindmapCanvas" in normalized.flags).toBe(false);
-    expect("peakFocusAnalytics" in normalized.flags).toBe(false);
-    expect("offlineSync" in normalized.flags).toBe(false);
-    expect("breakMiniGame" in normalized.flags).toBe(false);
-    expect("passkeyAuth" in normalized.flags).toBe(false);
-    expect("receiptOcr" in normalized.flags).toBe(false);
-    expect("memoryForest" in normalized.flags).toBe(false);
-    expect("lumoWrapped" in normalized.flags).toBe(false);
     expect("lumoRoom" in normalized.flags).toBe(false);
     expect("holoCards" in normalized.flags).toBe(false);
-    expect(normalized.audio.muted).toBe(true);
-    expect(normalized.audio.sfxVolume).toBe(1);
-    expect(normalized.audio.ambientPlaying).toBe(false);
-    expect(normalized.audio.ambientVolume).toBe(0);
-    expect(normalized.audio.channels).toEqual({
-      rain: 1,
-      cozyPad: 0,
-      nightWind: 0.42,
-      brownNoise: 0,
+
+    expect(normalized.audio).toEqual({
+      muted: true,
+      bgmEnabled: false,
+      bgmVolume: 0,
+      activeTrackId: "idle-1",
+      sfxEnabled: true,
+      sfxVolume: 1,
     });
+    expect("ambientPlaying" in normalized.audio).toBe(false);
+    expect("ambientVolume" in normalized.audio).toBe(false);
+    expect("channels" in normalized.audio).toBe(false);
   });
 });

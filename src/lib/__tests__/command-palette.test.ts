@@ -31,11 +31,25 @@ describe("command-palette catalog", () => {
     expect(parseLabTabParam(["games", "study"])).toBe("all");
     expect(parseLabTabParam("belajar")).toBe("study");
     expect(parseLabTabParam("memories")).toBe("data");
-    expect(parseLabTabParam("integration")).toBe("audio");
+    expect(parseLabTabParam("integration")).toBe("bot");
+    expect(parseLabTabParam("audio")).toBe("bot");
+    expect(parseLabTabParam("telegram")).toBe("bot");
     expect(parseLabTabParam("sistem")).toBe("all");
     expect(parseLabTabParam("permainan")).toBe("all");
     expect(parseLabTabParam("hacker-tab")).toBe("all");
     expect(parseLabTabParam(undefined)).toBe("all");
     expect(parseLabTabParam(null)).toBe("all");
+  });
+
+  it("exposes the 3-slot BGM and mute commands without legacy noise presets", () => {
+    const ids = COMMAND_PALETTE_ITEMS.map((item) => item.id);
+    expect(ids).toContain("audio-mute");
+    expect(ids).toContain("audio-next-track");
+    expect(ids).toContain("bgm-idle-1");
+    expect(ids).toContain("bgm-idle-2");
+    expect(ids).toContain("bgm-focus-1");
+    expect(ids).not.toContain("preset-idle-cozy");
+    expect(ids).not.toContain("preset-rain-focus");
+    expect(ids).not.toContain("preset-night-calm");
   });
 });

@@ -1,3 +1,4 @@
+import { isBgmTrackId, type BgmTrackId } from "@/lib/bgm-tracks";
 import { isTreeSpecies, type TreeSpecies } from "@/lib/lab-memories";
 import {
   DEFAULT_LAB_RPG_STATE,
@@ -13,8 +14,6 @@ import {
 export const LAB_STORAGE_KEY = "lumo:lab:v1";
 
 export type LabFlagKey =
-  | "uiSfx"
-  | "idleAmbient"
   | "weatherSky"
   | "telegramTwoWay"
   | "riveMascot"
@@ -25,17 +24,7 @@ export type LabFlagKey =
   | "formulaNotes"
   | "themeStudio";
 
-export type AmbientChannelKey =
-  | "rain"
-  | "cozyPad"
-  | "nightWind"
-  | "brownNoise";
-
-export type AmbientPresetId = "idle_cozy" | "rain_focus" | "night_calm";
-
 export interface LabFlags {
-  uiSfx: boolean;
-  idleAmbient: boolean;
   weatherSky: boolean;
   telegramTwoWay: boolean;
   riveMascot: boolean;
@@ -47,19 +36,13 @@ export interface LabFlags {
   themeStudio: boolean;
 }
 
-export interface AmbientChannels {
-  rain: number;
-  cozyPad: number;
-  nightWind: number;
-  brownNoise: number;
-}
-
 export interface LabAudioState {
   muted: boolean;
+  bgmEnabled: boolean;
+  bgmVolume: number;
+  activeTrackId: BgmTrackId;
+  sfxEnabled: boolean;
   sfxVolume: number;
-  ambientPlaying: boolean;
-  ambientVolume: number;
-  channels: AmbientChannels;
 }
 
 export interface WeatherLocation {
@@ -79,8 +62,6 @@ export interface LabState {
 
 export const DEFAULT_LAB_STATE: LabState = {
   flags: {
-    uiSfx: true,
-    idleAmbient: true,
     weatherSky: true,
     telegramTwoWay: false,
     riveMascot: true,
@@ -93,64 +74,17 @@ export const DEFAULT_LAB_STATE: LabState = {
   },
   audio: {
     muted: false,
+    bgmEnabled: true,
+    bgmVolume: 0.25,
+    activeTrackId: "idle-1",
+    sfxEnabled: true,
     sfxVolume: 0.55,
-    ambientPlaying: false,
-    ambientVolume: 0.35,
-    channels: {
-      rain: 0.6,
-      cozyPad: 0.45,
-      nightWind: 0.0,
-      brownNoise: 0.0,
-    },
   },
   weatherLocation: null,
   monthlySeeds: {},
   rpg: { ...DEFAULT_LAB_RPG_STATE },
   themeStudio: { ...DEFAULT_THEME_STUDIO_CONFIG },
 };
-
-export interface AmbientPreset {
-  id: AmbientPresetId;
-  label: string;
-  description: string;
-  channels: AmbientChannels;
-}
-
-export const AMBIENT_PRESETS: readonly AmbientPreset[] = [
-  {
-    id: "idle_cozy",
-    label: "Idle Santai",
-    description: "Cozy Pad hangat + hujan tipis",
-    channels: {
-      rain: 0.35,
-      cozyPad: 0.65,
-      nightWind: 0.0,
-      brownNoise: 0.0,
-    },
-  },
-  {
-    id: "rain_focus",
-    label: "Hujan Fokus",
-    description: "Hujan rintik + brown noise dalam",
-    channels: {
-      rain: 0.72,
-      cozyPad: 0.0,
-      nightWind: 0.0,
-      brownNoise: 0.55,
-    },
-  },
-  {
-    id: "night_calm",
-    label: "Malam Tenang",
-    description: "Angin malam + pad lembut",
-    channels: {
-      rain: 0.0,
-      cozyPad: 0.32,
-      nightWind: 0.62,
-      brownNoise: 0.0,
-    },
-  },
-] as const;
 
 export interface LabRoadmapItem {
   key: string;
@@ -162,18 +96,12 @@ export interface LabRoadmapItem {
 
 export const LAB_ROADMAP: readonly LabRoadmapItem[] = [
   {
-    key: "uiSfx",
-    title: "UI Sound Effect (Cozy SFX)",
+    key: "coreAudio",
+    title: "Audio Latar & Efek Suara Game",
     wave: "1A",
-    status: "ACTIVE",
-    summary: "Suara tap, pentatonik habit +1, tetes air, poke Lumo & selebrasi quest.",
-  },
-  {
-    key: "idleAmbient",
-    title: "Global Ambient Soundscape",
-    wave: "1A",
-    status: "ACTIVE",
-    summary: "Mixer 4 kanal prosedural (Hujan, Cozy Pad, Angin Malam, Brown Noise).",
+    status: "MAIN_APP",
+    summary:
+      "BGM 3 slot offline (public/audio) dengan auto-resume + 8 efek suara Web Audio API.",
   },
   {
     key: "telegramTwoWay",
@@ -338,10 +266,7 @@ export function normalizeLabState(raw: unknown): LabState {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return {
       flags: { ...DEFAULT_LAB_STATE.flags },
-      audio: {
-        ...DEFAULT_LAB_STATE.audio,
-        channels: { ...DEFAULT_LAB_STATE.audio.channels },
-      },
+      audio: { ...DEFAULT_LAB_STATE.audio },
       weatherLocation: null,
       monthlySeeds: {},
       rpg: normalizeLabRpgState(null),
@@ -358,20 +283,10 @@ export function normalizeLabState(raw: unknown): LabState {
     obj.audio && typeof obj.audio === "object" && !Array.isArray(obj.audio)
       ? (obj.audio as Record<string, unknown>)
       : {};
-  const rawChannels =
-    rawAudio.channels &&
-    typeof rawAudio.channels === "object" &&
-    !Array.isArray(rawAudio.channels)
-      ? (rawAudio.channels as Record<string, unknown>)
-      : {};
 
+  // Safely ignores legacy audio keys (channels, ambientPlaying, ambientVolume, uiSfx, idleAmbient)
   return {
     flags: {
-      uiSfx: asBool(rawFlags.uiSfx, DEFAULT_LAB_STATE.flags.uiSfx),
-      idleAmbient: asBool(
-        rawFlags.idleAmbient,
-        DEFAULT_LAB_STATE.flags.idleAmbient
-      ),
       weatherSky: asBool(
         rawFlags.weatherSky,
         DEFAULT_LAB_STATE.flags.weatherSky
@@ -408,34 +323,25 @@ export function normalizeLabState(raw: unknown): LabState {
     },
     audio: {
       muted: asBool(rawAudio.muted, DEFAULT_LAB_STATE.audio.muted),
+      bgmEnabled: asBool(
+        rawAudio.bgmEnabled,
+        DEFAULT_LAB_STATE.audio.bgmEnabled
+      ),
+      bgmVolume: clampUnit(
+        rawAudio.bgmVolume,
+        DEFAULT_LAB_STATE.audio.bgmVolume
+      ),
+      activeTrackId: isBgmTrackId(rawAudio.activeTrackId)
+        ? rawAudio.activeTrackId
+        : DEFAULT_LAB_STATE.audio.activeTrackId,
+      sfxEnabled: asBool(
+        rawAudio.sfxEnabled,
+        DEFAULT_LAB_STATE.audio.sfxEnabled
+      ),
       sfxVolume: clampUnit(
         rawAudio.sfxVolume,
         DEFAULT_LAB_STATE.audio.sfxVolume
       ),
-      // Never auto-start ambient sound on page reload without an explicit user tap
-      ambientPlaying: false,
-      ambientVolume: clampUnit(
-        rawAudio.ambientVolume,
-        DEFAULT_LAB_STATE.audio.ambientVolume
-      ),
-      channels: {
-        rain: clampUnit(
-          rawChannels.rain,
-          DEFAULT_LAB_STATE.audio.channels.rain
-        ),
-        cozyPad: clampUnit(
-          rawChannels.cozyPad,
-          DEFAULT_LAB_STATE.audio.channels.cozyPad
-        ),
-        nightWind: clampUnit(
-          rawChannels.nightWind,
-          DEFAULT_LAB_STATE.audio.channels.nightWind
-        ),
-        brownNoise: clampUnit(
-          rawChannels.brownNoise,
-          DEFAULT_LAB_STATE.audio.channels.brownNoise
-        ),
-      },
     },
     weatherLocation: normalizeWeatherLocation(obj.weatherLocation),
     monthlySeeds: normalizeMonthlySeeds(obj.monthlySeeds),
@@ -462,10 +368,7 @@ export function saveLabState(state: LabState): void {
   try {
     const toPersist: LabState = {
       flags: state.flags,
-      audio: {
-        ...state.audio,
-        ambientPlaying: false,
-      },
+      audio: { ...state.audio },
       weatherLocation: state.weatherLocation,
       monthlySeeds: state.monthlySeeds,
       rpg: state.rpg,

@@ -109,7 +109,6 @@ export function SkyWeatherPill() {
     isReady,
     weatherData,
     setWeatherLocation,
-    applyPreset,
     playSfx,
   } = useLab();
   const [locating, setLocating] = useState(false);
@@ -124,16 +123,6 @@ export function SkyWeatherPill() {
     typeof weatherData.weatherCode === "number"
       ? mapWmoWeatherCode(weatherData.weatherCode)
       : null;
-
-  const isAmbientOn =
-    state.flags.idleAmbient &&
-    state.audio.ambientPlaying &&
-    !state.audio.muted;
-
-  const showRainButton =
-    Boolean(weatherInfo?.suggestRainAudio) &&
-    state.flags.idleAmbient &&
-    !isAmbientOn;
 
   function handleActivateWeather() {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -183,7 +172,7 @@ export function SkyWeatherPill() {
         </span>
       </div>
 
-      {!location ? (
+      {!location && (
         <button
           type="button"
           disabled={locating}
@@ -193,20 +182,6 @@ export function SkyWeatherPill() {
           <MapPin className="h-3.5 w-3.5 text-primary shrink-0" />
           <span>{locating ? "Mencari..." : "Aktifkan Cuaca"}</span>
         </button>
-      ) : (
-        showRainButton && (
-          <button
-            type="button"
-            onClick={() => {
-              applyPreset("rain_focus", true);
-              playSfx("toggle");
-            }}
-            className="min-h-[44px] -my-1.5 px-3 rounded-full bg-primary/12 hover:bg-primary/20 text-primary text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 whitespace-nowrap cursor-pointer transition-colors"
-          >
-            <CloudRain className="h-3.5 w-3.5 shrink-0" />
-            <span>Putar Hujan</span>
-          </button>
-        )
       )}
     </div>
   );
