@@ -43,10 +43,14 @@ describe("normalizeLabState", () => {
         uiSfx: false,
         idleAmbient: true,
         weatherSky: true,
-        bossFight: "invalid",
         fsrsCards: "invalid",
-        mindmapCanvas: "invalid",
         themeStudio: "invalid",
+        // Legacy removed flags in old localStorage must be safely ignored
+        bossFight: true,
+        mindmapCanvas: true,
+        peakFocusAnalytics: true,
+        offlineSync: true,
+        breakMiniGame: true,
       },
       audio: {
         muted: true,
@@ -64,10 +68,13 @@ describe("normalizeLabState", () => {
 
     expect(normalized.flags.uiSfx).toBe(false);
     expect(normalized.flags.weatherSky).toBe(true);
-    expect(normalized.flags.bossFight).toBe(true);
     expect(normalized.flags.fsrsCards).toBe(true);
-    expect(normalized.flags.mindmapCanvas).toBe(true);
     expect(normalized.flags.themeStudio).toBe(true);
+    expect("bossFight" in normalized.flags).toBe(false);
+    expect("mindmapCanvas" in normalized.flags).toBe(false);
+    expect("peakFocusAnalytics" in normalized.flags).toBe(false);
+    expect("offlineSync" in normalized.flags).toBe(false);
+    expect("breakMiniGame" in normalized.flags).toBe(false);
     expect(normalized.audio.muted).toBe(true);
     expect(normalized.audio.sfxVolume).toBe(1);
     expect(normalized.audio.ambientPlaying).toBe(false);

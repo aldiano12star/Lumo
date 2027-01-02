@@ -24,14 +24,9 @@ export type LabFlagKey =
   | "heatmap365"
   | "lumoWrapped"
   | "lumoRoom"
-  | "bossFight"
   | "fsrsCards"
   | "commandPalette"
-  | "mindmapCanvas"
   | "formulaNotes"
-  | "peakFocusAnalytics"
-  | "offlineSync"
-  | "breakMiniGame"
   | "themeStudio"
   | "passkeyAuth"
   | "receiptOcr";
@@ -56,14 +51,9 @@ export interface LabFlags {
   heatmap365: boolean;
   lumoWrapped: boolean;
   lumoRoom: boolean;
-  bossFight: boolean;
   fsrsCards: boolean;
   commandPalette: boolean;
-  mindmapCanvas: boolean;
   formulaNotes: boolean;
-  peakFocusAnalytics: boolean;
-  offlineSync: boolean;
-  breakMiniGame: boolean;
   themeStudio: boolean;
   passkeyAuth: boolean;
   receiptOcr: boolean;
@@ -118,14 +108,9 @@ export const DEFAULT_LAB_STATE: LabState = {
     heatmap365: true,
     lumoWrapped: true,
     lumoRoom: true,
-    bossFight: true,
     fsrsCards: true,
     commandPalette: true,
-    mindmapCanvas: true,
     formulaNotes: true,
-    peakFocusAnalytics: true,
-    offlineSync: true,
-    breakMiniGame: true,
     themeStudio: true,
     passkeyAuth: true,
     receiptOcr: true,
@@ -278,13 +263,6 @@ export const LAB_ROADMAP: readonly LabRoadmapItem[] = [
     summary: "Kamar Canvas 2D interaktif dengan 8 dekorasi, 3 suasana & jendela WIB.",
   },
   {
-    key: "bossFight",
-    title: "Boss Fight Ulangan (RPG)",
-    wave: "2D",
-    status: "ACTIVE",
-    summary: "Ubah tugas, habit & sesi fokus jadi serangan mengalahkan Boss ujian.",
-  },
-  {
     key: "fsrsCards",
     title: "Flashcard Pintar (FSRS)",
     wave: "3A",
@@ -299,39 +277,11 @@ export const LAB_ROADMAP: readonly LabRoadmapItem[] = [
     summary: "Lompat cepat ke halaman, modul /lab, audio preset, dan tema lewat 1 pintasan.",
   },
   {
-    key: "mindmapCanvas",
-    title: "Kanvas Mindmap Materi",
-    wave: "3B",
-    status: "ACTIVE",
-    summary: "Peta konsep interaktif (@xyflow/react) dengan Auto-Tata & ekspor JSON.",
-  },
-  {
     key: "formulaNotes",
     title: "Catatan Rumus & Diagram",
     wave: "3B",
     status: "ACTIVE",
     summary: "Editor catatan KaTeX + Mermaid strict bebas XSS & 100% offline.",
-  },
-  {
-    key: "peakFocusAnalytics",
-    title: "Analitik Peak Focus Hours",
-    wave: "3B",
-    status: "ACTIVE",
-    summary: "Peta distribusi 24 jam WIB & jam emas fokus dari Mode Fokus.",
-  },
-  {
-    key: "offlineSync",
-    title: "Offline-First Sync (Dexie.js)",
-    wave: "3C",
-    status: "ACTIVE",
-    summary: "Catat tugas & jajan saat offline di IndexedDB lalu sinkronkan otomatis.",
-  },
-  {
-    key: "breakMiniGame",
-    title: "Mini-Game Jeda Fokus",
-    wave: "3C",
-    status: "ACTIVE",
-    summary: "Kuis 60 detik English, B. Jawa & Rumus sebagai hadiah jeda fokus.",
   },
   {
     key: "themeStudio",
@@ -472,31 +422,14 @@ export function normalizeLabState(raw: unknown): LabState {
         DEFAULT_LAB_STATE.flags.lumoWrapped
       ),
       lumoRoom: asBool(rawFlags.lumoRoom, DEFAULT_LAB_STATE.flags.lumoRoom),
-      bossFight: asBool(rawFlags.bossFight, DEFAULT_LAB_STATE.flags.bossFight),
       fsrsCards: asBool(rawFlags.fsrsCards, DEFAULT_LAB_STATE.flags.fsrsCards),
       commandPalette: asBool(
         rawFlags.commandPalette,
         DEFAULT_LAB_STATE.flags.commandPalette
       ),
-      mindmapCanvas: asBool(
-        rawFlags.mindmapCanvas,
-        DEFAULT_LAB_STATE.flags.mindmapCanvas
-      ),
       formulaNotes: asBool(
         rawFlags.formulaNotes,
         DEFAULT_LAB_STATE.flags.formulaNotes
-      ),
-      peakFocusAnalytics: asBool(
-        rawFlags.peakFocusAnalytics,
-        DEFAULT_LAB_STATE.flags.peakFocusAnalytics
-      ),
-      offlineSync: asBool(
-        rawFlags.offlineSync,
-        DEFAULT_LAB_STATE.flags.offlineSync
-      ),
-      breakMiniGame: asBool(
-        rawFlags.breakMiniGame,
-        DEFAULT_LAB_STATE.flags.breakMiniGame
       ),
       themeStudio: asBool(
         rawFlags.themeStudio,

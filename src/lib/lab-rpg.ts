@@ -1,8 +1,7 @@
 export const STARTER_LAB_COINS = 60;
-export const MAX_DEFEATED_BOSSES = 20;
 
 // ==========================================
-// 1. TOKO KOIN & KAMAR LUMO
+// TOKO KOIN & KAMAR LUMO
 // ==========================================
 
 export type RoomItemId =
@@ -197,13 +196,10 @@ export interface CoinWalletSummary {
 
 export function computeCoinWallet(params: {
   serverEarnedCoins: number;
-  bossRewardCoins: number;
   ownedItemIds: RoomItemId[];
   ownedThemeIds?: RoomThemeId[];
 }): CoinWalletSummary {
-  const safeServer = Math.max(0, Math.floor(params.serverEarnedCoins || 0));
-  const safeBoss = Math.max(0, Math.floor(params.bossRewardCoins || 0));
-  const totalEarned = safeServer + safeBoss;
+  const totalEarned = Math.max(0, Math.floor(params.serverEarnedCoins || 0));
 
   const uniqueItems = Array.from(new Set(params.ownedItemIds));
   const uniqueThemes = Array.from(new Set(params.ownedThemeIds ?? []));
@@ -225,182 +221,12 @@ export function computeCoinWallet(params: {
   };
 }
 
-// ==========================================
-// 2. BOSS FIGHT ULANGAN (RPG STUDY TRACKER)
-// ==========================================
-
-export type BossDifficultyId = "quiz" | "chapter" | "exam";
-
-export type BossArchetype =
-  | "formula_golem"
-  | "memory_dragon"
-  | "sloth_shadow"
-  | "exam_guardian";
-
-export type BossAttackId = "focus_session" | "practice_drill" | "summary_notes";
-
-export interface BossDifficultyMeta {
-  id: BossDifficultyId;
-  label: string;
-  maxHp: number;
-  rewardCoins: number;
-  hint: string;
-}
-
-export const BOSS_DIFFICULTIES: readonly BossDifficultyMeta[] = [
-  {
-    id: "quiz",
-    label: "Kuis Harian",
-    maxHp: 150,
-    rewardCoins: 45,
-    hint: "150 HP · +45 Koin",
-  },
-  {
-    id: "chapter",
-    label: "Ulangan Bab",
-    maxHp: 300,
-    rewardCoins: 90,
-    hint: "300 HP · +90 Koin",
-  },
-  {
-    id: "exam",
-    label: "Ujian Besar",
-    maxHp: 500,
-    rewardCoins: 160,
-    hint: "500 HP · +160 Koin",
-  },
-] as const;
-
-export interface BossArchetypeMeta {
-  id: BossArchetype;
-  label: string;
-  accentHex: string;
-  description: string;
-}
-
-export const BOSS_ARCHETYPES: readonly BossArchetypeMeta[] = [
-  {
-    id: "formula_golem",
-    label: "Golem Rumus",
-    accentHex: "#D86A4C",
-    description: "Bongkahan batu logika berukir π dan Σ.",
-  },
-  {
-    id: "memory_dragon",
-    label: "Naga Hafalan",
-    accentHex: "#2E7D5B",
-    description: "Naga kecil bersayap penjaga lembaran catatan.",
-  },
-  {
-    id: "sloth_shadow",
-    label: "Bayangan Malas",
-    accentHex: "#5C809E",
-    description: "Awan kantuk lembut yang suka mengajak menunda.",
-  },
-  {
-    id: "exam_guardian",
-    label: "Penjaga Ujian",
-    accentHex: "#D98A2B",
-    description: "Burung hantu berbaju besi kertas dan mahkota emas.",
-  },
-] as const;
-
-export interface BossPreset {
-  id: string;
-  name: string;
-  difficulty: BossDifficultyId;
-  archetype: BossArchetype;
-}
-
-export const BOSS_PRESETS: readonly BossPreset[] = [
-  {
-    id: "pts-mtk",
-    name: "PTS Matematika",
-    difficulty: "exam",
-    archetype: "formula_golem",
-  },
-  {
-    id: "uh-bjawa",
-    name: "Ulangan Bahasa Jawa",
-    difficulty: "chapter",
-    archetype: "memory_dragon",
-  },
-  {
-    id: "proyek-coding",
-    name: "Proyek Coding",
-    difficulty: "quiz",
-    archetype: "sloth_shadow",
-  },
-] as const;
-
-export interface BossAttackMeta {
-  id: BossAttackId;
-  label: string;
-  shortLabel: string;
-  damage: number;
-}
-
-export const BOSS_ATTACKS: readonly BossAttackMeta[] = [
-  {
-    id: "focus_session",
-    label: "Sesi Fokus 25m",
-    shortLabel: "Fokus",
-    damage: 45,
-  },
-  {
-    id: "practice_drill",
-    label: "Latihan Soal",
-    shortLabel: "Latihan",
-    damage: 30,
-  },
-  {
-    id: "summary_notes",
-    label: "Rangkum Materi",
-    shortLabel: "Rangkum",
-    damage: 20,
-  },
-] as const;
-
-export interface BossProgressBaseline {
-  tasksDone: number;
-  habitTicks: number;
-  questsDone: number;
-}
-
-export interface ActiveBossRecord {
-  id: string;
-  name: string;
-  difficulty: BossDifficultyId;
-  archetype: BossArchetype;
-  maxHp: number;
-  rewardCoins: number;
-  createdDateKey: string;
-  baseline: BossProgressBaseline;
-  manualDamage: number;
-  attackCount: number;
-  rewardClaimed: boolean;
-}
-
-export interface DefeatedBossRecord {
-  id: string;
-  name: string;
-  difficulty: BossDifficultyId;
-  archetype: BossArchetype;
-  maxHp: number;
-  rewardCoins: number;
-  defeatedDateKey: string;
-  attackCount: number;
-}
-
 export interface LabRpgState {
   ownedItems: RoomItemId[];
   equippedItems: RoomItemId[];
   ownedThemes: RoomThemeId[];
   roomTheme: RoomThemeId;
   lampDimmed: boolean;
-  activeBoss: ActiveBossRecord | null;
-  defeatedBosses: DefeatedBossRecord[];
-  bossRewardCoins: number;
 }
 
 export const DEFAULT_LAB_RPG_STATE: LabRpgState = {
@@ -409,106 +235,11 @@ export const DEFAULT_LAB_RPG_STATE: LabRpgState = {
   ownedThemes: ["warm_cream"],
   roomTheme: "warm_cream",
   lampDimmed: false,
-  activeBoss: null,
-  defeatedBosses: [],
-  bossRewardCoins: 0,
 };
 
-const VALID_DIFFICULTIES = new Set<string>(BOSS_DIFFICULTIES.map((d) => d.id));
-const VALID_ARCHETYPES = new Set<string>(BOSS_ARCHETYPES.map((a) => a.id));
-
-function nonNegInt(val: unknown, fallback = 0): number {
-  if (typeof val !== "number" || !Number.isFinite(val)) return fallback;
-  return Math.max(0, Math.floor(val));
-}
-
-function normalizeActiveBoss(raw: unknown): ActiveBossRecord | null {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const obj = raw as Record<string, unknown>;
-  const id = typeof obj.id === "string" && obj.id.trim() ? obj.id.trim() : null;
-  const name =
-    typeof obj.name === "string" && obj.name.trim()
-      ? obj.name.trim().slice(0, 60)
-      : null;
-  const difficulty =
-    typeof obj.difficulty === "string" && VALID_DIFFICULTIES.has(obj.difficulty)
-      ? (obj.difficulty as BossDifficultyId)
-      : null;
-  const archetype =
-    typeof obj.archetype === "string" && VALID_ARCHETYPES.has(obj.archetype)
-      ? (obj.archetype as BossArchetype)
-      : null;
-
-  if (!id || !name || !difficulty || !archetype) return null;
-
-  const diffMeta = BOSS_DIFFICULTIES.find((d) => d.id === difficulty)!;
-  const rawBase =
-    obj.baseline &&
-    typeof obj.baseline === "object" &&
-    !Array.isArray(obj.baseline)
-      ? (obj.baseline as Record<string, unknown>)
-      : {};
-
-  return {
-    id,
-    name,
-    difficulty,
-    archetype,
-    maxHp: diffMeta.maxHp,
-    rewardCoins: diffMeta.rewardCoins,
-    createdDateKey:
-      typeof obj.createdDateKey === "string" &&
-      /^\d{4}-\d{2}-\d{2}$/.test(obj.createdDateKey)
-        ? obj.createdDateKey
-        : "2027-01-01",
-    baseline: {
-      tasksDone: nonNegInt(rawBase.tasksDone),
-      habitTicks: nonNegInt(rawBase.habitTicks),
-      questsDone: nonNegInt(rawBase.questsDone),
-    },
-    manualDamage: nonNegInt(obj.manualDamage),
-    attackCount: nonNegInt(obj.attackCount),
-    rewardClaimed: Boolean(obj.rewardClaimed),
-  };
-}
-
-function normalizeDefeatedBosses(raw: unknown): DefeatedBossRecord[] {
-  if (!Array.isArray(raw)) return [];
-  const out: DefeatedBossRecord[] = [];
-  for (const item of raw) {
-    if (out.length >= MAX_DEFEATED_BOSSES) break;
-    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
-    const obj = item as Record<string, unknown>;
-    if (
-      typeof obj.id !== "string" ||
-      typeof obj.name !== "string" ||
-      !obj.name.trim() ||
-      typeof obj.difficulty !== "string" ||
-      !VALID_DIFFICULTIES.has(obj.difficulty) ||
-      typeof obj.archetype !== "string" ||
-      !VALID_ARCHETYPES.has(obj.archetype)
-    ) {
-      continue;
-    }
-    const diffMeta = BOSS_DIFFICULTIES.find((d) => d.id === obj.difficulty)!;
-    out.push({
-      id: obj.id,
-      name: obj.name.trim().slice(0, 60),
-      difficulty: obj.difficulty as BossDifficultyId,
-      archetype: obj.archetype as BossArchetype,
-      maxHp: diffMeta.maxHp,
-      rewardCoins: diffMeta.rewardCoins,
-      defeatedDateKey:
-        typeof obj.defeatedDateKey === "string" &&
-        /^\d{4}-\d{2}-\d{2}$/.test(obj.defeatedDateKey)
-          ? obj.defeatedDateKey
-          : "2027-01-01",
-      attackCount: nonNegInt(obj.attackCount),
-    });
-  }
-  return out;
-}
-
+/**
+ * Safely normalizes RPG room state while ignoring legacy Boss Fight keys in localStorage.
+ */
 export function normalizeLabRpgState(raw: unknown): LabRpgState {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return {
@@ -517,9 +248,6 @@ export function normalizeLabRpgState(raw: unknown): LabRpgState {
       ownedThemes: ["warm_cream"],
       roomTheme: "warm_cream",
       lampDimmed: false,
-      activeBoss: null,
-      defeatedBosses: [],
-      bossRewardCoins: 0,
     };
   }
   const obj = raw as Record<string, unknown>;
@@ -550,22 +278,17 @@ export function normalizeLabRpgState(raw: unknown): LabRpgState {
       ? obj.roomTheme
       : "warm_cream";
 
-  const defeatedBosses = normalizeDefeatedBosses(obj.defeatedBosses);
-
   return {
     ownedItems,
     equippedItems,
     ownedThemes,
     roomTheme,
     lampDimmed: Boolean(obj.lampDimmed),
-    activeBoss: normalizeActiveBoss(obj.activeBoss),
-    defeatedBosses,
-    bossRewardCoins: nonNegInt(obj.bossRewardCoins),
   };
 }
 
 // ==========================================
-// 3. PURE PURCHASE / EQUIP / BOSS TRANSITIONS
+// PURE PURCHASE / EQUIP TRANSITIONS
 // ==========================================
 
 export function canBuyItem(
@@ -584,7 +307,11 @@ export function purchaseRoomItem(
   state: LabRpgState,
   wallet: CoinWalletSummary,
   itemId: RoomItemId
-): { state: LabRpgState; ok: boolean; reason?: "OWNED" | "INSUFFICIENT" | "INVALID" } {
+): {
+  state: LabRpgState;
+  ok: boolean;
+  reason?: "OWNED" | "INSUFFICIENT" | "INVALID";
+} {
   const check = canBuyItem(wallet.balance, state.ownedItems, itemId);
   if (!check.ok) return { state, ok: false, reason: check.reason };
 
@@ -618,7 +345,12 @@ export function purchaseOrSelectRoomTheme(
   state: LabRpgState,
   wallet: CoinWalletSummary,
   themeId: RoomThemeId
-): { state: LabRpgState; ok: boolean; purchased: boolean; reason?: "INSUFFICIENT" | "INVALID" } {
+): {
+  state: LabRpgState;
+  ok: boolean;
+  purchased: boolean;
+  reason?: "INSUFFICIENT" | "INVALID";
+} {
   const theme = ROOM_THEMES.find((t) => t.id === themeId);
   if (!theme) return { state, ok: false, purchased: false, reason: "INVALID" };
 
@@ -647,148 +379,6 @@ export function purchaseOrSelectRoomTheme(
       ...state,
       ownedThemes: [...state.ownedThemes, themeId],
       roomTheme: themeId,
-    },
-  };
-}
-
-export function createActiveBoss(params: {
-  id: string;
-  name: string;
-  difficulty: BossDifficultyId;
-  archetype: BossArchetype;
-  createdDateKey: string;
-  baseline: BossProgressBaseline;
-}): ActiveBossRecord {
-  const diffMeta =
-    BOSS_DIFFICULTIES.find((d) => d.id === params.difficulty) ??
-    BOSS_DIFFICULTIES[0];
-  return {
-    id: params.id,
-    name: params.name.trim().slice(0, 60) || "Ulangan Baru",
-    difficulty: diffMeta.id,
-    archetype: params.archetype,
-    maxHp: diffMeta.maxHp,
-    rewardCoins: diffMeta.rewardCoins,
-    createdDateKey: params.createdDateKey,
-    baseline: {
-      tasksDone: Math.max(0, Math.floor(params.baseline.tasksDone || 0)),
-      habitTicks: Math.max(0, Math.floor(params.baseline.habitTicks || 0)),
-      questsDone: Math.max(0, Math.floor(params.baseline.questsDone || 0)),
-    },
-    manualDamage: 0,
-    attackCount: 0,
-    rewardClaimed: false,
-  };
-}
-
-export interface BossSnapshot {
-  currentHp: number;
-  maxHp: number;
-  hpPct: number;
-  autoDamage: number;
-  manualDamage: number;
-  deltaTasks: number;
-  deltaHabits: number;
-  deltaQuests: number;
-  isDefeated: boolean;
-}
-
-export function computeBossSnapshot(
-  boss: ActiveBossRecord,
-  currentProgress: BossProgressBaseline
-): BossSnapshot {
-  const deltaTasks = Math.max(
-    0,
-    Math.floor(currentProgress.tasksDone || 0) - boss.baseline.tasksDone
-  );
-  const deltaHabits = Math.max(
-    0,
-    Math.floor(currentProgress.habitTicks || 0) - boss.baseline.habitTicks
-  );
-  const deltaQuests = Math.max(
-    0,
-    Math.floor(currentProgress.questsDone || 0) - boss.baseline.questsDone
-  );
-
-  const autoDamage = deltaTasks * 25 + deltaHabits * 12 + deltaQuests * 40;
-  const manualDamage = Math.max(0, Math.floor(boss.manualDamage || 0));
-  const totalDamage = autoDamage + manualDamage;
-  const currentHp = Math.max(0, boss.maxHp - totalDamage);
-  const hpPct =
-    boss.maxHp > 0
-      ? Math.max(0, Math.min(100, Math.round((currentHp / boss.maxHp) * 100)))
-      : 0;
-
-  return {
-    currentHp,
-    maxHp: boss.maxHp,
-    hpPct,
-    autoDamage,
-    manualDamage,
-    deltaTasks,
-    deltaHabits,
-    deltaQuests,
-    isDefeated: currentHp <= 0,
-  };
-}
-
-export function applyBossAttack(
-  boss: ActiveBossRecord,
-  attackId: BossAttackId
-): { boss: ActiveBossRecord; damageDealt: number; isCritical: boolean } {
-  const meta =
-    BOSS_ATTACKS.find((a) => a.id === attackId) ?? BOSS_ATTACKS[2];
-  const nextCount = boss.attackCount + 1;
-  const isCritical = nextCount % 3 === 0;
-  const damageDealt = meta.damage + (isCritical ? 10 : 0);
-
-  return {
-    boss: {
-      ...boss,
-      manualDamage: boss.manualDamage + damageDealt,
-      attackCount: nextCount,
-    },
-    damageDealt,
-    isCritical,
-  };
-}
-
-export function claimBossVictory(
-  state: LabRpgState,
-  currentProgress: BossProgressBaseline,
-  defeatedDateKey: string
-): { state: LabRpgState; ok: boolean; rewardGranted: number } {
-  const boss = state.activeBoss;
-  if (!boss || boss.rewardClaimed) {
-    return { state, ok: false, rewardGranted: 0 };
-  }
-  const snap = computeBossSnapshot(boss, currentProgress);
-  if (!snap.isDefeated) {
-    return { state, ok: false, rewardGranted: 0 };
-  }
-
-  const record: DefeatedBossRecord = {
-    id: boss.id,
-    name: boss.name,
-    difficulty: boss.difficulty,
-    archetype: boss.archetype,
-    maxHp: boss.maxHp,
-    rewardCoins: boss.rewardCoins,
-    defeatedDateKey,
-    attackCount: boss.attackCount,
-  };
-
-  return {
-    ok: true,
-    rewardGranted: boss.rewardCoins,
-    state: {
-      ...state,
-      bossRewardCoins: state.bossRewardCoins + boss.rewardCoins,
-      activeBoss: null,
-      defeatedBosses: [record, ...state.defeatedBosses].slice(
-        0,
-        MAX_DEFEATED_BOSSES
-      ),
     },
   };
 }

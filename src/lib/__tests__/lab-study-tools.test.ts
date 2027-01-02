@@ -1,55 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  computeRadialTreeLayout,
-  createStarterMindmaps,
-  exportMindmapJson,
-  parseImportMindmapJson,
+  createStarterStudyNotes,
   parseRichStudyBlocks,
 } from "@/lib/lab-study-tools";
-import {
-  computePeakFocusAnalytics,
-  type FocusSessionLog,
-} from "@/lib/lab-focus-analytics";
-
-describe("Mindmap layout & JSON import", () => {
-  it("computes finite non-overlapping coordinates via computeRadialTreeLayout", () => {
-    const [doc] = createStarterMindmaps("2027-01-02T00:00:00.000Z");
-    const laidOut = computeRadialTreeLayout(doc.nodes, doc.edges);
-
-    expect(laidOut.length).toBe(doc.nodes.length);
-    const coords = new Set<string>();
-    for (const n of laidOut) {
-      expect(Number.isFinite(n.x)).toBe(true);
-      expect(Number.isFinite(n.y)).toBe(true);
-      coords.add(`${n.x},${n.y}`);
-    }
-    expect(coords.size).toBe(laidOut.length);
-  });
-
-  it("validates mindmap JSON imports and rejects corrupt or oversized docs", () => {
-    const [doc] = createStarterMindmaps("2027-01-02T00:00:00.000Z");
-    const exported = exportMindmapJson(doc);
-    const ok = parseImportMindmapJson(exported);
-    expect(ok.ok).toBe(true);
-
-    expect(parseImportMindmapJson("{broken").ok).toBe(false);
-    expect(parseImportMindmapJson('{"title":"No nodes"}').ok).toBe(false);
-
-    const tooMany = {
-      id: "big",
-      title: "Too Big",
-      nodes: Array.from({ length: 125 }, (_, i) => ({
-        id: `n-${i}`,
-        label: `Node ${i}`,
-        color: "sage",
-        x: 0,
-        y: 0,
-      })),
-      edges: [],
-    };
-    expect(parseImportMindmapJson(JSON.stringify(tooMany)).ok).toBe(false);
-  });
-});
 
 describe("parseRichStudyBlocks", () => {
   it("separates headings, bullets, inline math, display math, and mermaid blocks safely", () => {
@@ -82,56 +35,15 @@ flowchart LR
       code: "flowchart LR\n  A --> B",
     });
   });
-});
 
-describe("computePeakFocusAnalytics", () => {
-  it("returns clean empty state with no sessions", () => {
-    const res = computePeakFocusAnalytics([]);
-    expect(res.goldenHour).toBeNull();
-    expect(res.goldenBlock).toBeNull();
-    expect(res.totalCompletedSessions).toBe(0);
-    expect(res.totalFocusMinutes).toBe(0);
-    expect(res.overallCompletionRate).toBe(0);
-  });
-
-  it("identifies golden WIB hour and calculates completion rate accurately", () => {
-    const sessions: FocusSessionLog[] = [
-      {
-        id: "s1",
-        startedAtIso: "2027-01-01T12:00:00Z",
-        endedAtIso: "2027-01-01T12:25:00Z",
-        wibHour: 19,
-        durationMinutes: 25,
-        plannedMinutes: 25,
-        status: "completed",
-      },
-      {
-        id: "s2",
-        startedAtIso: "2027-01-02T12:00:00Z",
-        endedAtIso: "2027-01-02T12:30:00Z",
-        wibHour: 19,
-        durationMinutes: 30,
-        plannedMinutes: 30,
-        status: "completed",
-      },
-      {
-        id: "s3",
-        startedAtIso: "2027-01-02T01:00:00Z",
-        endedAtIso: "2027-01-02T01:05:00Z",
-        wibHour: 8,
-        durationMinutes: 5,
-        plannedMinutes: 25,
-        status: "aborted",
-      },
-    ];
-
-    const res = computePeakFocusAnalytics(sessions);
-    expect(res.goldenHour?.hour).toBe(19);
-    expect(res.goldenHour?.totalMinutes).toBe(55);
-    expect(res.goldenBlock?.id).toBe("night");
-    expect(res.totalCompletedSessions).toBe(2);
-    expect(res.totalAbortedSessions).toBe(1);
-    expect(res.overallCompletionRate).toBe(67);
-    expect(res.insightText).toContain("19:00–20:00 WIB");
+  it("provides valid starter study notes with math and mermaid blocks", () => {
+    const notes = createStarterStudyNotes("2027-01-02T00:00:00.000Z");
+    expect(notes.length).toBeGreaterThanOrEqual(2);
+    for (const note of notes) {
+      expect(note.title.trim().length).toBeGreaterThan(0);
+      const blocks = parseRichStudyBlocks(note.content);
+      expect(blocks.some((b) => b.type === "mathBlock")).toBe(true);
+      expect(blocks.some((b) => b.type === "mermaid")).toBe(true);
+    }
   });
 });

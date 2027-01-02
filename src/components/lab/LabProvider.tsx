@@ -23,17 +23,10 @@ import {
 import type { WeatherApiPayload } from "@/lib/weather-sky";
 import type { TreeSpecies } from "@/lib/lab-memories";
 import {
-  applyBossAttack,
-  claimBossVictory,
   computeCoinWallet,
-  createActiveBoss,
   purchaseOrSelectRoomTheme,
   purchaseRoomItem,
   toggleEquipRoomItem,
-  type BossArchetype,
-  type BossAttackId,
-  type BossDifficultyId,
-  type BossProgressBaseline,
   type RoomItemId,
   type RoomThemeId,
 } from "@/lib/lab-rpg";
@@ -82,21 +75,6 @@ interface LabContextValue {
     serverEarnedCoins: number
   ) => { ok: boolean; purchased: boolean; reason?: "INSUFFICIENT" | "INVALID" };
   rpgToggleLamp: () => void;
-  rpgCreateBoss: (params: {
-    name: string;
-    difficulty: BossDifficultyId;
-    archetype: BossArchetype;
-    createdDateKey: string;
-    baseline: BossProgressBaseline;
-  }) => void;
-  rpgAttackBoss: (
-    attackId: BossAttackId
-  ) => { damageDealt: number; isCritical: boolean } | null;
-  rpgClaimBossVictory: (
-    currentProgress: BossProgressBaseline,
-    defeatedDateKey: string
-  ) => { ok: boolean; rewardGranted: number };
-  rpgCancelBoss: () => void;
   updateThemeStudio: (patch: Partial<ThemeStudioConfig>) => void;
   resetThemeStudio: () => void;
   refreshWeather: (force?: boolean) => Promise<void>;
@@ -129,10 +107,6 @@ const LabContext = createContext<LabContextValue>({
   rpgToggleEquipItem: noop,
   rpgSelectOrBuyTheme: () => ({ ok: false, purchased: false, reason: "INVALID" }),
   rpgToggleLamp: noop,
-  rpgCreateBoss: noop,
-  rpgAttackBoss: () => null,
-  rpgClaimBossVictory: () => ({ ok: false, rewardGranted: 0 }),
-  rpgCancelBoss: noop,
   updateThemeStudio: noop,
   resetThemeStudio: noop,
   refreshWeather: noopAsync,
@@ -397,7 +371,6 @@ export function LabProvider({
       const currentRpg = rpgRef.current;
       const wallet = computeCoinWallet({
         serverEarnedCoins,
-        bossRewardCoins: currentRpg.bossRewardCoins,
         ownedItemIds: currentRpg.ownedItems,
         ownedThemeIds: currentRpg.ownedThemes,
       });
@@ -422,7 +395,6 @@ export function LabProvider({
       const currentRpg = rpgRef.current;
       const wallet = computeCoinWallet({
         serverEarnedCoins,
-        bossRewardCoins: currentRpg.bossRewardCoins,
         ownedItemIds: currentRpg.ownedItems,
         ownedThemeIds: currentRpg.ownedThemes,
       });
@@ -441,57 +413,6 @@ export function LabProvider({
       ...rpgRef.current,
       lampDimmed: !rpgRef.current.lampDimmed,
     };
-    rpgRef.current = nextRpg;
-    setState((prev) => ({ ...prev, rpg: nextRpg }));
-  }, []);
-
-  const rpgCreateBoss = useCallback(
-    (params: {
-      name: string;
-      difficulty: BossDifficultyId;
-      archetype: BossArchetype;
-      createdDateKey: string;
-      baseline: BossProgressBaseline;
-    }) => {
-      const boss = createActiveBoss({
-        id: `boss-${Date.now()}`,
-        ...params,
-      });
-      const nextRpg = { ...rpgRef.current, activeBoss: boss };
-      rpgRef.current = nextRpg;
-      setState((prev) => ({ ...prev, rpg: nextRpg }));
-    },
-    []
-  );
-
-  const rpgAttackBoss = useCallback((attackId: BossAttackId) => {
-    const current = rpgRef.current.activeBoss;
-    if (!current) return null;
-    const res = applyBossAttack(current, attackId);
-    const nextRpg = { ...rpgRef.current, activeBoss: res.boss };
-    rpgRef.current = nextRpg;
-    setState((prev) => ({ ...prev, rpg: nextRpg }));
-    return { damageDealt: res.damageDealt, isCritical: res.isCritical };
-  }, []);
-
-  const rpgClaimBossVictory = useCallback(
-    (currentProgress: BossProgressBaseline, defeatedDateKey: string) => {
-      const res = claimBossVictory(
-        rpgRef.current,
-        currentProgress,
-        defeatedDateKey
-      );
-      if (res.ok) {
-        rpgRef.current = res.state;
-        setState((prev) => ({ ...prev, rpg: res.state }));
-      }
-      return { ok: res.ok, rewardGranted: res.rewardGranted };
-    },
-    []
-  );
-
-  const rpgCancelBoss = useCallback(() => {
-    const nextRpg = { ...rpgRef.current, activeBoss: null };
     rpgRef.current = nextRpg;
     setState((prev) => ({ ...prev, rpg: nextRpg }));
   }, []);
@@ -577,10 +498,6 @@ export function LabProvider({
       rpgToggleEquipItem,
       rpgSelectOrBuyTheme,
       rpgToggleLamp,
-      rpgCreateBoss,
-      rpgAttackBoss,
-      rpgClaimBossVictory,
-      rpgCancelBoss,
       updateThemeStudio,
       resetThemeStudio,
       refreshWeather,
@@ -609,10 +526,6 @@ export function LabProvider({
       rpgToggleEquipItem,
       rpgSelectOrBuyTheme,
       rpgToggleLamp,
-      rpgCreateBoss,
-      rpgAttackBoss,
-      rpgClaimBossVictory,
-      rpgCancelBoss,
       updateThemeStudio,
       resetThemeStudio,
       refreshWeather,

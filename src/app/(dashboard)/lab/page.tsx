@@ -447,7 +447,7 @@ export default async function LabPage({
             Lab Eksperimen Lumo
           </h1>
           <p className="text-xs text-ink-muted truncate">
-            Kamar, boss ujian, fisika, kartu 3D &amp; kenangan
+            Kamar, belajar, fisika, kartu 3D &amp; kenangan
           </p>
         </div>
       </header>

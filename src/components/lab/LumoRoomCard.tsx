@@ -83,7 +83,6 @@ export function LumoRoomCard({ rpgProgress }: LumoRoomCardProps) {
 
   const wallet = computeCoinWallet({
     serverEarnedCoins: rpgProgress.serverEarnedCoins,
-    bossRewardCoins: state.rpg.bossRewardCoins,
     ownedItemIds: state.rpg.ownedItems,
     ownedThemeIds: state.rpg.ownedThemes,
   });
@@ -132,10 +131,7 @@ export function LumoRoomCard({ rpgProgress }: LumoRoomCardProps) {
         </div>
         <div className="text-right text-[10px] text-ink-muted tabular-nums shrink-0 leading-snug">
           <p>XP: +{rpgProgress.totalXp}</p>
-          <p>
-            Quest: +{rpgProgress.totalQuestsDone * 25} · Boss: +
-            {state.rpg.bossRewardCoins}
-          </p>
+          <p>Quest: +{rpgProgress.totalQuestsDone * 25}</p>
         </div>
       </div>
 

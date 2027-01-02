@@ -28,23 +28,9 @@ import { MemoryForestCard } from "@/components/lab/MemoryForestCard";
 import { YearHeatmapCard } from "@/components/lab/YearHeatmapCard";
 import { LumoWrappedCard } from "@/components/lab/LumoWrappedCard";
 import { LumoRoomCard } from "@/components/lab/LumoRoomCard";
-import { BossFightCard } from "@/components/lab/BossFightCard";
 import { FsrsFlashcardCard } from "@/components/lab/FsrsFlashcardCard";
-import { PeakFocusCard } from "@/components/lab/PeakFocusCard";
 import { ThemeStudioCard } from "@/components/lab/ThemeStudioCard";
 import type { LabTabId } from "@/lib/command-palette";
-
-const OfflineSyncCard = dynamic(
-  () => import("@/components/lab/OfflineSyncCard"),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="rounded-3xl border border-edge bg-card p-6 text-center text-xs text-ink-muted">
-        Memuat Antrean Offline...
-      </div>
-    ),
-  }
-);
 
 const PasskeySettingsCard = dynamic(
   () => import("@/components/lab/PasskeySettingsCard"),
@@ -70,31 +56,7 @@ const ReceiptOcrCard = dynamic(
   }
 );
 
-const BreakMiniGameCard = dynamic(
-  () =>
-    import("@/components/lab/BreakMiniGameCard").then(
-      (mod) => mod.BreakMiniGameCard
-    ),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="rounded-3xl border border-edge bg-card p-6 text-center text-xs text-ink-muted">
-        Memuat Mini-Game...
-      </div>
-    ),
-  }
-);
-
-// Strict lazy code-splitting: @xyflow/react, katex & mermaid stay out of initial bundles
-const MindmapCard = dynamic(() => import("@/components/lab/MindmapCard"), {
-  ssr: false,
-  loading: () => (
-    <div className="rounded-3xl border border-edge bg-card p-6 text-center text-xs text-ink-muted">
-      Memuat Kanvas Mindmap...
-    </div>
-  ),
-});
-
+// Strict lazy code-splitting: katex & mermaid stay out of initial bundles
 const FormulaNotesCard = dynamic(
   () => import("@/components/lab/FormulaNotesCard"),
   {
@@ -107,14 +69,12 @@ const FormulaNotesCard = dynamic(
   }
 );
 
-type StudySubTab = "all" | "flashcard" | "mindmap" | "notes" | "focus";
+type StudySubTab = "all" | "flashcard" | "notes";
 
 const STUDY_SUB_TABS: Array<{ id: StudySubTab; label: string }> = [
   { id: "all", label: "Semua Belajar" },
   { id: "flashcard", label: "Flashcard" },
-  { id: "mindmap", label: "Mindmap" },
   { id: "notes", label: "Rumus & Diagram" },
-  { id: "focus", label: "Peak Focus" },
 ];
 import type {
   AchievementCard,
@@ -424,14 +384,8 @@ export function LabHubClient({
           {(studySubTab === "all" || studySubTab === "flashcard") && (
             <FsrsFlashcardCard />
           )}
-          {(studySubTab === "all" || studySubTab === "mindmap") && (
-            <MindmapCard />
-          )}
           {(studySubTab === "all" || studySubTab === "notes") && (
             <FormulaNotesCard />
-          )}
-          {(studySubTab === "all" || studySubTab === "focus") && (
-            <PeakFocusCard />
           )}
 
           {state.flags.commandPalette && (
@@ -462,19 +416,16 @@ export function LabHubClient({
         </>
       )}
 
-      {/* 0a. Permainan RPG & Mini-Game (Gelombang 2D & 3C) */}
+      {/* 0a. Permainan & Kamar Lumo (Gelombang 2D) */}
       {showGames && (
         <>
           <LumoRoomCard rpgProgress={rpgProgress} />
-          <BossFightCard rpgProgress={rpgProgress} />
-          <BreakMiniGameCard />
         </>
       )}
 
       {/* 0a-sys. Sistem & Tema (Gelombang 3C & 3C Final) */}
       {showSystem && (
         <>
-          <OfflineSyncCard />
           <PasskeySettingsCard />
           <ReceiptOcrCard />
           <ThemeStudioCard />
@@ -955,16 +906,6 @@ export function LabHubClient({
                 desc: "Pindai foto struk belanja lokal dengan Tesseract.js (lazy).",
               },
               {
-                key: "offlineSync",
-                title: "Antrean Offline (Dexie.js)",
-                desc: "Simpan tugas & jajan saat offline di IndexedDB dan sinkronkan otomatis.",
-              },
-              {
-                key: "breakMiniGame",
-                title: "Mini-Game Jeda Fokus",
-                desc: "Tampilkan hadiah kuis 60 detik di Tab Permainan & setelah Mode Fokus.",
-              },
-              {
                 key: "themeStudio",
                 title: "Live Theme Studio",
                 desc: "Aktifkan kustomisasi warna WCAG, sudut kartu, teks, grain & kaca.",
@@ -975,19 +916,9 @@ export function LabHubClient({
                 desc: "Tampilkan studio kartu hafalan anti-lupa dengan jadwal otomatis.",
               },
               {
-                key: "mindmapCanvas",
-                title: "Kanvas Mindmap Materi",
-                desc: "Aktifkan peta konsep interaktif (@xyflow/react) di tab Belajar.",
-              },
-              {
                 key: "formulaNotes",
                 title: "Catatan Rumus & Diagram",
                 desc: "Aktifkan editor KaTeX + Mermaid strict bebas XSS di tab Belajar.",
-              },
-              {
-                key: "peakFocusAnalytics",
-                title: "Analitik Peak Focus Hours",
-                desc: "Lacak jam emas fokus 24 jam WIB dari Mode Fokus Lumo.",
               },
               {
                 key: "commandPalette",
@@ -998,11 +929,6 @@ export function LabHubClient({
                 key: "lumoRoom",
                 title: "Toko Koin & Kamar Lumo",
                 desc: "Tampilkan kamar Canvas 2D interaktif dan toko dekorasi koin.",
-              },
-              {
-                key: "bossFight",
-                title: "Boss Fight Ulangan",
-                desc: "Tampilkan arena RPG ujian dengan auto-damage progres belajar.",
               },
               {
                 key: "physicsJar",
