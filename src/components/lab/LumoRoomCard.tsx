@@ -2,13 +2,20 @@
 
 import { useState } from "react";
 import {
+  Armchair,
+  Award,
   BookOpen,
+  Cat,
+  Clock,
   CloudSun,
+  Coffee,
   Coins,
   Flame,
+  Footprints,
   LampDesk,
   Laptop,
   Layers,
+  Leaf,
   Lightbulb,
   Sparkles,
   Sprout,
@@ -20,8 +27,10 @@ import { toast } from "@/components/ui/Toast";
 import {
   computeCoinWallet,
   ROOM_CATALOG,
+  ROOM_CATEGORIES,
   ROOM_THEMES,
   type RoomCatalogItem,
+  type RoomItemCategory,
   type RpgProgressSummary,
 } from "@/lib/lab-rpg";
 import { getWibSkyPhase, mapWmoWeatherCode } from "@/lib/weather-sky";
@@ -35,6 +44,13 @@ const ITEM_ICON: Record<RoomCatalogItem["icon"], typeof LampDesk> = {
   CloudSun,
   Laptop,
   Flame,
+  Footprints,
+  Coffee,
+  Clock,
+  Leaf,
+  Armchair,
+  Award,
+  Cat,
 };
 
 export interface LumoRoomCardProps {
@@ -45,7 +61,6 @@ export function LumoRoomCard({ rpgProgress }: LumoRoomCardProps) {
   const {
     state,
     weatherData,
-    setFlag,
     playSfx,
     rpgBuyItem,
     rpgToggleEquipItem,
@@ -54,32 +69,10 @@ export function LumoRoomCard({ rpgProgress }: LumoRoomCardProps) {
   } = useLab();
 
   const [subTab, setSubTab] = useState<"shop" | "themes">("shop");
+  const [categoryFilter, setCategoryFilter] = useState<
+    "ALL" | RoomItemCategory
+  >("ALL");
   const [pokeToken, setPokeToken] = useState(0);
-
-  if (!state.flags.lumoRoom) {
-    return (
-      <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs flex items-center justify-between gap-3">
-        <div className="min-w-0 flex-1 space-y-0.5">
-          <h2 className="text-base font-bold text-ink truncate">
-            Toko Koin &amp; Kamar Lumo
-          </h2>
-          <p className="text-xs text-ink-muted">
-            Sedang dinonaktifkan lewat saklar sandbox.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setFlag("lumoRoom", true);
-            playSfx("toggle");
-          }}
-          className="min-h-[44px] px-4 rounded-full bg-primary text-primary-foreground text-xs font-semibold cursor-pointer shrink-0"
-        >
-          Aktifkan
-        </button>
-      </section>
-    );
-  }
 
   const wallet = computeCoinWallet({
     serverEarnedCoins: rpgProgress.serverEarnedCoins,
@@ -90,12 +83,17 @@ export function LumoRoomCard({ rpgProgress }: LumoRoomCardProps) {
   const skyPhase = getWibSkyPhase().phase;
   const weatherGroup =
     state.flags.weatherSky &&
+    state.weatherLocation &&
     weatherData?.ok &&
     typeof weatherData.weatherCode === "number"
       ? mapWmoWeatherCode(weatherData.weatherCode).group
       : null;
 
   const hasLampEquipped = state.rpg.equippedItems.includes("desk_lamp");
+  const visibleCatalog =
+    categoryFilter === "ALL"
+      ? ROOM_CATALOG
+      : ROOM_CATALOG.filter((item) => item.category === categoryFilter);
 
   return (
     <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-4">
@@ -104,19 +102,16 @@ export function LumoRoomCard({ rpgProgress }: LumoRoomCardProps) {
           <Store className="h-5 w-5 text-primary shrink-0" />
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-bold text-ink truncate">
-              Toko Koin &amp; Kamar Lumo
+              Kamar Lumo &amp; Toko Koin
             </h2>
             <p className="text-xs text-ink-muted truncate">
               {state.rpg.ownedItems.length}/{ROOM_CATALOG.length} dekorasi dimiliki
             </p>
           </div>
         </div>
-        <span className="px-2.5 py-1 rounded-full bg-success/15 text-success text-[10px] font-semibold whitespace-nowrap shrink-0">
-          Gel. 2D
-        </span>
       </div>
 
-      {/* Prominent Coin Wallet Banner */}
+      {/* Transparent Coin Wallet Banner */}
       <div className="rounded-2xl border border-edge bg-surface-container-low px-4 py-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <Coins className="h-5 w-5 text-accent-amber shrink-0" />
@@ -130,8 +125,8 @@ export function LumoRoomCard({ rpgProgress }: LumoRoomCardProps) {
           </div>
         </div>
         <div className="text-right text-[10px] text-ink-muted tabular-nums shrink-0 leading-snug">
-          <p>XP: +{rpgProgress.totalXp}</p>
-          <p>Quest: +{rpgProgress.totalQuestsDone * 25}</p>
+          <p>Habit +2 · Tugas +4 · Quest +12</p>
+          <p>Total didapat: {wallet.totalEarned}</p>
         </div>
       </div>
 
@@ -189,7 +184,7 @@ export function LumoRoomCard({ rpgProgress }: LumoRoomCardProps) {
               : "border-edge bg-surface-container-low text-ink-secondary hover:text-ink"
           }`}
         >
-          Dekorasi &amp; Toko
+          Dekorasi ({ROOM_CATALOG.length})
         </button>
         <button
           type="button"
@@ -204,77 +199,104 @@ export function LumoRoomCard({ rpgProgress }: LumoRoomCardProps) {
               : "border-edge bg-surface-container-low text-ink-secondary hover:text-ink"
           }`}
         >
-          Suasana Kamar
+          Suasana ({ROOM_THEMES.length})
         </button>
       </div>
 
       {subTab === "shop" ? (
-        <div className="grid grid-cols-2 gap-2.5">
-          {ROOM_CATALOG.map((item) => {
-            const Icon = ITEM_ICON[item.icon];
-            const owned = state.rpg.ownedItems.includes(item.id);
-            const equipped = state.rpg.equippedItems.includes(item.id);
-            const affordable = wallet.balance >= item.price;
-
-            return (
-              <div
-                key={item.id}
-                className="rounded-2xl border border-edge bg-surface-container-low/80 p-3 flex flex-col justify-between gap-2.5"
+        <div className="space-y-3">
+          {/* Category Filters */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            {(["ALL", ...ROOM_CATEGORIES] as const).map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                aria-pressed={categoryFilter === cat}
+                onClick={() => {
+                  setCategoryFilter(cat);
+                  playSfx("tap");
+                }}
+                className={`min-h-[44px] px-3 rounded-full border text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                  categoryFilter === cat
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "border-edge bg-surface-container-low text-ink-secondary hover:text-ink"
+                }`}
               >
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between gap-1.5">
-                    <Icon className="h-4.5 w-4.5 text-primary shrink-0" />
-                    <span className="text-[10px] font-bold text-ink-muted tabular-nums">
-                      {item.price} Koin
-                    </span>
-                  </div>
-                  <p className="text-xs font-bold text-ink leading-tight">
-                    {item.name}
-                  </p>
-                  <p className="text-[10px] text-ink-muted leading-snug">
-                    {item.description}
-                  </p>
-                </div>
+                {cat === "ALL" ? "Semua" : cat}
+              </button>
+            ))}
+          </div>
 
-                {owned ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      rpgToggleEquipItem(item.id);
-                      playSfx("toggle");
-                    }}
-                    className={`w-full min-h-[44px] px-2 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
-                      equipped
-                        ? "border-success/40 bg-success/15 text-success"
-                        : "border-edge bg-card text-ink"
-                    }`}
-                  >
-                    {equipped ? "Terpasang" : "Pasang"}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={!affordable}
-                    onClick={() => {
-                      const res = rpgBuyItem(
-                        item.id,
-                        rpgProgress.serverEarnedCoins
-                      );
-                      if (res.ok) {
-                        playSfx("questWin");
-                        toast.success(`${item.name} berhasil dibeli & dipasang!`);
-                      } else if (res.reason === "INSUFFICIENT") {
-                        toast.info("Koin belum cukup. Selesaikan tugas/quest dulu!");
-                      }
-                    }}
-                    className="w-full min-h-[44px] px-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-semibold cursor-pointer disabled:opacity-45 tabular-nums"
-                  >
-                    Beli ({item.price})
-                  </button>
-                )}
-              </div>
-            );
-          })}
+          <div className="grid grid-cols-2 gap-2.5">
+            {visibleCatalog.map((item) => {
+              const Icon = ITEM_ICON[item.icon];
+              const owned = state.rpg.ownedItems.includes(item.id);
+              const equipped = state.rpg.equippedItems.includes(item.id);
+              const affordable = wallet.balance >= item.price;
+
+              return (
+                <div
+                  key={item.id}
+                  className="rounded-2xl border border-edge bg-surface-container-low/80 p-3 flex flex-col justify-between gap-2.5"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-1.5">
+                      <Icon className="h-4.5 w-4.5 text-primary shrink-0" />
+                      <span className="text-[10px] font-bold text-ink-muted tabular-nums">
+                        {item.price} Koin
+                      </span>
+                    </div>
+                    <p className="text-[10px] font-medium text-ink-muted">
+                      {item.category}
+                    </p>
+                    <p className="text-xs font-bold text-ink leading-tight">
+                      {item.name}
+                    </p>
+                    <p className="text-[10px] text-ink-muted leading-snug">
+                      {item.description}
+                    </p>
+                  </div>
+
+                  {owned ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        rpgToggleEquipItem(item.id);
+                        playSfx("toggle");
+                      }}
+                      className={`w-full min-h-[44px] px-2 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+                        equipped
+                          ? "border-success/40 bg-success/15 text-success"
+                          : "border-edge bg-card text-ink"
+                      }`}
+                    >
+                      {equipped ? "Terpasang" : "Pasang"}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={!affordable}
+                      onClick={() => {
+                        const res = rpgBuyItem(
+                          item.id,
+                          rpgProgress.serverEarnedCoins
+                        );
+                        if (res.ok) {
+                          playSfx("questWin");
+                          toast.success(`${item.name} berhasil dibeli & dipasang!`);
+                        } else if (res.reason === "INSUFFICIENT") {
+                          toast.info("Koin belum cukup. Selesaikan habit/tugas dulu!");
+                        }
+                      }}
+                      className="w-full min-h-[44px] px-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-semibold cursor-pointer disabled:opacity-45 tabular-nums"
+                    >
+                      Beli ({item.price})
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
       ) : (
         <div className="space-y-2">

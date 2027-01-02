@@ -20,17 +20,11 @@ import {
 import { useLab } from "@/components/lab/LabProvider";
 import { MascotLabCard } from "@/components/lab/MascotLabCard";
 import { LightJarCard } from "@/components/lab/LightJarCard";
-import { HoloAchievementGallery } from "@/components/lab/HoloAchievementGallery";
 import { YearHeatmapCard } from "@/components/lab/YearHeatmapCard";
-import { LumoRoomCard } from "@/components/lab/LumoRoomCard";
 import { FsrsFlashcardCard } from "@/components/lab/FsrsFlashcardCard";
 import type { LabTabId } from "@/lib/command-palette";
-import type {
-  AchievementCard,
-  LightJarOrbsSummary,
-} from "@/lib/lab-visuals";
+import type { LightJarOrbsSummary } from "@/lib/lab-visuals";
 import type { YearHeatmapSummary } from "@/lib/lab-memories";
-import type { RpgProgressSummary } from "@/lib/lab-rpg";
 import {
   AMBIENT_PRESETS,
   LAB_ROADMAP,
@@ -125,7 +119,6 @@ const COMMAND_LIST = [
 const LAB_TABS: Array<{ id: LabTabId; label: string }> = [
   { id: "all", label: "Semua" },
   { id: "visual", label: "Visual & Fisika" },
-  { id: "games", label: "Permainan" },
   { id: "study", label: "Belajar" },
   { id: "data", label: "Data" },
   { id: "audio", label: "Audio & Bot" },
@@ -134,17 +127,13 @@ const LAB_TABS: Array<{ id: LabTabId; label: string }> = [
 export interface LabHubClientProps {
   initialTab?: LabTabId;
   jarOrbsSummary: LightJarOrbsSummary;
-  achievementCards: AchievementCard[];
   yearHeatmap: YearHeatmapSummary;
-  rpgProgress: RpgProgressSummary;
 }
 
 export function LabHubClient({
   initialTab = "all",
   jarOrbsSummary,
-  achievementCards,
   yearHeatmap,
-  rpgProgress,
 }: LabHubClientProps) {
   const {
     state,
@@ -232,7 +221,6 @@ export function LabHubClient({
     : { label: "Siap Diaktifkan", className: "bg-primary/10 text-primary" };
 
   const showVisual = activeTab === "all" || activeTab === "visual";
-  const showGames = activeTab === "all" || activeTab === "games";
   const showStudy = activeTab === "all" || activeTab === "study";
   const showData = activeTab === "all" || activeTab === "data";
   const showAudio = activeTab === "all" || activeTab === "audio";
@@ -272,14 +260,10 @@ export function LabHubClient({
         <>
           <MascotLabCard />
           <LightJarCard summary={jarOrbsSummary} />
-          <HoloAchievementGallery cards={achievementCards} />
         </>
       )}
 
-      {/* 2. Permainan & Kamar Lumo */}
-      {showGames && <LumoRoomCard rpgProgress={rpgProgress} />}
-
-      {/* 3. Belajar */}
+      {/* 2. Belajar */}
       {showStudy && (
         <>
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
@@ -683,19 +667,9 @@ export function LabHubClient({
                 desc: "Aktifkan pintasan global Ctrl+K dan tombol cari cepat di Beranda.",
               },
               {
-                key: "lumoRoom",
-                title: "Toko Koin & Kamar Lumo",
-                desc: "Tampilkan kamar Canvas 2D interaktif dan toko dekorasi koin.",
-              },
-              {
                 key: "physicsJar",
                 title: "Toples Bola Cahaya (Fisika)",
                 desc: "Aktifkan simulasi fisika 2D matter-js khusus di halaman /lab.",
-              },
-              {
-                key: "holoCards",
-                title: "Kartu Pencapaian 3D",
-                desc: "Tampilkan galeri kartu holografik dan modal inspeksi 3D.",
               },
               {
                 key: "heatmap365",

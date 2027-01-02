@@ -2,13 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { Timer } from "lucide-react";
+import Link from "next/link";
+import { Coins, Sparkles, Store, Timer } from "lucide-react";
 import { LumoAvatar } from "@/components/lumo/LumoAvatar";
 import {
   SkyBackdropEffects,
   SkyWeatherPill,
 } from "@/components/lumo/SkyBackdrop";
 import { getWibSkyPhase, mapWmoWeatherCode } from "@/lib/weather-sky";
+import { computeCoinWallet } from "@/lib/lab-rpg";
+import { recordSecretFlag } from "@/lib/lab-visuals";
 import type { FocusOptionItem } from "@/components/lumo/FocusTimerModal";
 import { CenterModal } from "@/components/ui/CenterModal";
 import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
@@ -43,6 +46,7 @@ interface LumoCompanionCardProps {
   wibHour?: number;
   safeRemainingExpense?: number;
   totalXp: number;
+  serverEarnedCoins?: number;
   focusHabits?: FocusOptionItem[];
   focusTasks?: FocusOptionItem[];
 }
@@ -55,6 +59,7 @@ export function LumoCompanionCard({
   wibHour = 12,
   safeRemainingExpense = 0,
   totalXp,
+  serverEarnedCoins = 0,
   focusHabits = [],
   focusTasks = [],
 }: LumoCompanionCardProps) {
@@ -101,6 +106,10 @@ export function LumoCompanionCard({
   // Rotate greeting after mount (avoids SSR hydration mismatch)
   useEffect(() => {
     try {
+      if (wibHour >= 23 || wibHour < 5) {
+        recordSecretFlag("alpha");
+      }
+
       const tapped = localStorage.getItem(TAPPED_ONCE_KEY);
       if (!tapped) {
         setShowTapHint(true);
@@ -123,7 +132,7 @@ export function LumoCompanionCard({
     return () => {
       if (dizzyTimerRef.current) clearTimeout(dizzyTimerRef.current);
     };
-  }, [category, safeRemainingExpense, initialEntryId]);
+  }, [category, safeRemainingExpense, initialEntryId, wibHour]);
 
   function handleTapLumo() {
     triggerHaptic("light");
@@ -149,6 +158,7 @@ export function LumoCompanionCard({
     const isDizzy = tapTimestampsRef.current.length >= 5;
     if (isDizzy) {
       tapTimestampsRef.current = [];
+      recordSecretFlag("beta");
       triggerHaptic("medium");
     }
 
@@ -281,6 +291,39 @@ export function LumoCompanionCard({
           <Timer className="h-4 w-4 text-primary shrink-0" />
           <span>Mode Fokus</span>
         </button>
+
+        {/* 1-Tap Shortcuts to Kamar Lumo & Kartu 3D */}
+        <div className="grid grid-cols-2 gap-2 pt-0.5">
+          <Link
+            href="/kamar"
+            className="min-h-[44px] px-3 rounded-2xl border border-edge bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-ink flex items-center justify-between gap-1.5 transition-colors"
+          >
+            <span className="flex items-center gap-1.5 min-w-0">
+              <Store className="h-4 w-4 text-primary shrink-0" />
+              <span className="truncate">Kamar Lumo</span>
+            </span>
+            <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-accent-amber tabular-nums shrink-0">
+              <Coins className="h-3.5 w-3.5 shrink-0" />
+              <span>
+                {labReady
+                  ? computeCoinWallet({
+                      serverEarnedCoins,
+                      ownedItemIds: labState.rpg.ownedItems,
+                      ownedThemeIds: labState.rpg.ownedThemes,
+                    }).balance
+                  : serverEarnedCoins}
+              </span>
+            </span>
+          </Link>
+
+          <Link
+            href="/kamar?tab=kartu"
+            className="min-h-[44px] px-3 rounded-2xl border border-edge bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-ink flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+          >
+            <Sparkles className="h-4 w-4 text-primary shrink-0" />
+            <span>Kartu 3D</span>
+          </Link>
+        </div>
       </div>
 
       {/* Perjalanan Level Lumo CenterModal */}

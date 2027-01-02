@@ -56,12 +56,14 @@ function getItemIcon(id: string) {
       return Sparkles;
     case "open-ocr-capture":
       return Receipt;
+    case "open-kamar-lumo":
+      return Gamepad2;
+    case "open-kartu-3d":
+      return Sparkles;
     case "nav-lab":
       return FlaskConical;
     case "lab-study":
       return BookMarked;
-    case "lab-games":
-      return Gamepad2;
     case "lab-data":
       return Trees;
     case "lab-visual":

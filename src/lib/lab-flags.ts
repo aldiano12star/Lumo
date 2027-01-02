@@ -19,9 +19,7 @@ export type LabFlagKey =
   | "telegramTwoWay"
   | "riveMascot"
   | "physicsJar"
-  | "holoCards"
   | "heatmap365"
-  | "lumoRoom"
   | "fsrsCards"
   | "commandPalette"
   | "formulaNotes"
@@ -42,9 +40,7 @@ export interface LabFlags {
   telegramTwoWay: boolean;
   riveMascot: boolean;
   physicsJar: boolean;
-  holoCards: boolean;
   heatmap365: boolean;
-  lumoRoom: boolean;
   fsrsCards: boolean;
   commandPalette: boolean;
   formulaNotes: boolean;
@@ -89,9 +85,7 @@ export const DEFAULT_LAB_STATE: LabState = {
     telegramTwoWay: false,
     riveMascot: true,
     physicsJar: true,
-    holoCards: true,
     heatmap365: true,
-    lumoRoom: true,
     fsrsCards: true,
     commandPalette: true,
     formulaNotes: true,
@@ -211,10 +205,10 @@ export const LAB_ROADMAP: readonly LabRoadmapItem[] = [
   },
   {
     key: "holoCards",
-    title: "Kartu 3D Holografik",
+    title: "Kartu Pencapaian 3D",
     wave: "2B",
-    status: "ACTIVE",
-    summary: "Koleksi kartu pencapaian dengan kilau pelangi miring & flip 3D 180°.",
+    status: "MAIN_APP",
+    summary: "Kini ada di /kamar?tab=kartu dengan 18 kartu berjenjang + 2 misterius.",
   },
   {
     key: "memoryForest",
@@ -241,8 +235,8 @@ export const LAB_ROADMAP: readonly LabRoadmapItem[] = [
     key: "lumoRoom",
     title: "Toko Koin & Kamar Lumo",
     wave: "2D",
-    status: "ACTIVE",
-    summary: "Kamar Canvas 2D interaktif dengan 8 dekorasi, 3 suasana & jendela WIB.",
+    status: "MAIN_APP",
+    summary: "Kini jadi halaman utama /kamar dengan 15 dekorasi & 4 tema suasana.",
   },
   {
     key: "fsrsCards",
@@ -394,12 +388,10 @@ export function normalizeLabState(raw: unknown): LabState {
         rawFlags.physicsJar,
         DEFAULT_LAB_STATE.flags.physicsJar
       ),
-      holoCards: asBool(rawFlags.holoCards, DEFAULT_LAB_STATE.flags.holoCards),
       heatmap365: asBool(
         rawFlags.heatmap365,
         DEFAULT_LAB_STATE.flags.heatmap365
       ),
-      lumoRoom: asBool(rawFlags.lumoRoom, DEFAULT_LAB_STATE.flags.lumoRoom),
       fsrsCards: asBool(rawFlags.fsrsCards, DEFAULT_LAB_STATE.flags.fsrsCards),
       commandPalette: asBool(
         rawFlags.commandPalette,

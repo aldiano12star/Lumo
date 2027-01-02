@@ -22,6 +22,7 @@ import {
 } from "@/lib/date-wib";
 import { buildLumoDialogue } from "@/lib/lumo-dialogue";
 import { calculateMonthlyFinanceMetrics } from "@/lib/finance-metrics";
+import { getHomeKamarTeaser } from "@/server/queries/kamar-summary";
 import { TopUtilityBar } from "@/components/navigation/TopUtilityBar";
 import { LumoCompanionCard } from "@/components/lumo/LumoCompanionCard";
 import {
@@ -67,6 +68,7 @@ export default async function TodayHomePage() {
     gradeCount,
     countdownCandidates,
     dailyQuestLog,
+    kamarTeaser,
   ] = await Promise.all([
     prisma.userProfile.findUnique({
       where: { id: "fauzan-primary" },
@@ -136,6 +138,7 @@ export default async function TodayHomePage() {
       },
       select: { status: true },
     }),
+    getHomeKamarTeaser(),
   ]);
 
   const financeMetrics = calculateMonthlyFinanceMetrics({
@@ -280,6 +283,7 @@ export default async function TodayHomePage() {
         wibHour={wibHour}
         safeRemainingExpense={safeRemainingExpense}
         totalXp={profile?.totalXp ?? 0}
+        serverEarnedCoins={kamarTeaser.serverEarnedCoins}
         focusHabits={activeHabits.map((h) => ({ id: h.id, title: h.title }))}
         focusTasks={nearestTasks.map((t) => ({ id: t.id, title: t.title }))}
       />

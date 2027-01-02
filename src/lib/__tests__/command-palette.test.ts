@@ -28,11 +28,12 @@ describe("command-palette catalog", () => {
     for (const tab of VALID_LAB_TABS) {
       expect(parseLabTabParam(tab)).toBe(tab);
     }
-    expect(parseLabTabParam(["games", "study"])).toBe("games");
+    expect(parseLabTabParam(["games", "study"])).toBe("all");
     expect(parseLabTabParam("belajar")).toBe("study");
     expect(parseLabTabParam("memories")).toBe("data");
     expect(parseLabTabParam("integration")).toBe("audio");
     expect(parseLabTabParam("sistem")).toBe("all");
+    expect(parseLabTabParam("permainan")).toBe("all");
     expect(parseLabTabParam("hacker-tab")).toBe("all");
     expect(parseLabTabParam(undefined)).toBe("all");
     expect(parseLabTabParam(null)).toBe("all");

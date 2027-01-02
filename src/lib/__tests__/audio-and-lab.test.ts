@@ -55,6 +55,8 @@ describe("normalizeLabState", () => {
         receiptOcr: true,
         memoryForest: true,
         lumoWrapped: true,
+        lumoRoom: true,
+        holoCards: true,
       },
       audio: {
         muted: true,
@@ -84,6 +86,8 @@ describe("normalizeLabState", () => {
     expect("receiptOcr" in normalized.flags).toBe(false);
     expect("memoryForest" in normalized.flags).toBe(false);
     expect("lumoWrapped" in normalized.flags).toBe(false);
+    expect("lumoRoom" in normalized.flags).toBe(false);
+    expect("holoCards" in normalized.flags).toBe(false);
     expect(normalized.audio.muted).toBe(true);
     expect(normalized.audio.sfxVolume).toBe(1);
     expect(normalized.audio.ambientPlaying).toBe(false);

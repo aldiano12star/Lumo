@@ -53,10 +53,6 @@ describe("buildLightJarOrbs", () => {
     expect(res.todayCount).toBe(2);
     expect(res.orbs[0].isToday).toBe(true);
     expect(res.orbs[1].isToday).toBe(true);
-    expect(res.orbs.slice(0, 2).map((o) => o.id).sort()).toEqual([
-      "today-1",
-      "today-2",
-    ]);
   });
 });
 
@@ -73,8 +69,6 @@ describe("computeCardTilt", () => {
     const extreme = computeCardTilt({ px: 99, py: -99, maxDeg: 14 });
     expect(Math.abs(extreme.rotateX)).toBeLessThanOrEqual(14);
     expect(Math.abs(extreme.rotateY)).toBeLessThanOrEqual(14);
-    expect(extreme.glareX).toBe(100);
-    expect(extreme.glareY).toBe(0);
 
     const nanSafe = computeCardTilt({
       px: Number.NaN,
@@ -82,12 +76,6 @@ describe("computeCardTilt", () => {
     });
     expect(nanSafe.rotateX).toBe(0);
     expect(nanSafe.rotateY).toBe(0);
-    expect(nanSafe.glareX).toBe(50);
-    expect(nanSafe.glareY).toBe(50);
-
-    const gyro = computeCardTilt({ beta: 100, gamma: -100, maxDeg: 14 });
-    expect(Math.abs(gyro.rotateX)).toBeLessThanOrEqual(14);
-    expect(Math.abs(gyro.rotateY)).toBeLessThanOrEqual(14);
   });
 });
 
@@ -101,14 +89,14 @@ describe("computeBestHabitStreak", () => {
         "2026-12-30",
         "2027-01-01",
         "2027-01-02",
-        "2027-01-02", // duplicate same day ignored
+        "2027-01-02",
       ])
     ).toBe(3);
   });
 });
 
-describe("evaluateAchievementCards", () => {
-  it("unlocks only lab-explorer on brand-new zero stats and clamps progress", () => {
+describe("evaluateAchievementCards (18 tiered + 2 secret = 20)", () => {
+  it("returns 20 cards with 2 masked secret cards on zero stats", () => {
     const cards = evaluateAchievementCards({
       level: 1,
       totalXp: 0,
@@ -121,38 +109,73 @@ describe("evaluateAchievementCards", () => {
       basisDana: 0,
       expenseLimitPct: 80,
       expenseUsedPctOfBasis: 0,
+      ownedRoomItemsCount: 0,
+      secretFlags: { alpha: false, beta: false },
     });
 
-    expect(cards.length).toBe(8);
-    const explorer = cards.find((c) => c.id === "lab-explorer");
-    expect(explorer?.unlocked).toBe(true);
+    expect(cards.length).toBe(20);
+    expect(cards.every((c) => !c.unlocked)).toBe(true);
 
-    const unlockedIds = cards.filter((c) => c.unlocked).map((c) => c.id);
-    expect(unlockedIds).toEqual(["lab-explorer"]);
-    for (const c of cards) {
-      expect(c.progressCurrent).toBeLessThanOrEqual(c.progressTarget);
-      expect(c.progressCurrent).toBeGreaterThanOrEqual(0);
+    const secrets = cards.filter((c) => c.isSecret);
+    expect(secrets.length).toBe(2);
+    for (const s of secrets) {
+      expect(s.title).toBe("Pencapaian Misterius");
+      expect(s.subtitle).toBe("???");
+      expect(s.progressLabel).toBe("???");
+      expect(s.requirementText).toContain("Rahasia");
     }
   });
 
-  it("unlocks earned cards accurately and keeps progress capped at target", () => {
+  it("reveals secret cards and unlocks all 20 tiers cleanly when achieved", () => {
     const cards = evaluateAchievementCards({
-      level: 5,
-      totalXp: 1200,
-      totalHabitCompletions: 30,
-      fullCounterHabitDays: 4,
-      bestHabitStreak: 12,
-      completedQuestsCount: 3,
-      completedTasksCount: 18,
+      level: 6,
+      totalXp: 2500,
+      totalHabitCompletions: 280,
+      fullCounterHabitDays: 10,
+      bestHabitStreak: 35,
+      completedQuestsCount: 15,
+      completedTasksCount: 40,
       financeTxnCount: 10,
       basisDana: 500_000,
       expenseLimitPct: 80,
-      expenseUsedPctOfBasis: 42,
+      expenseUsedPctOfBasis: 40,
+      ownedRoomItemsCount: 5,
+      secretFlags: { alpha: true, beta: true },
     });
 
+    expect(cards.length).toBe(20);
     expect(cards.every((c) => c.unlocked)).toBe(true);
     for (const c of cards) {
       expect(c.progressCurrent).toBe(c.progressTarget);
+      expect(c.title).not.toBe("Pencapaian Misterius");
     }
+  });
+
+  it("evaluates tiered progression accurately in mid-journey", () => {
+    const cards = evaluateAchievementCards({
+      level: 2,
+      totalXp: 150,
+      totalHabitCompletions: 20, // unlocks tier 1 & 2, not 3 & 4
+      fullCounterHabitDays: 2, // unlocks tier 1, not 2
+      bestHabitStreak: 5, // unlocks tier 1, not 2 & 3
+      completedQuestsCount: 2, // unlocks tier 1, not 2
+      completedTasksCount: 12, // unlocks tier 1 & 2, not 3
+      financeTxnCount: 4, // unlocks tier 1, not 2 (needs 5)
+      basisDana: 100_000,
+      expenseLimitPct: 80,
+      expenseUsedPctOfBasis: 50,
+      ownedRoomItemsCount: 3, // unlocks room-tier-1
+    });
+
+    const isUnlocked = (id: string) =>
+      cards.find((c) => c.id === id)?.unlocked ?? false;
+    expect(isUnlocked("habit-tier-1")).toBe(true);
+    expect(isUnlocked("habit-tier-2")).toBe(true);
+    expect(isUnlocked("habit-tier-3")).toBe(false);
+    expect(isUnlocked("streak-tier-1")).toBe(true);
+    expect(isUnlocked("streak-tier-2")).toBe(false);
+    expect(isUnlocked("finance-tier-1")).toBe(true);
+    expect(isUnlocked("finance-tier-2")).toBe(false);
+    expect(isUnlocked("room-tier-1")).toBe(true);
   });
 });

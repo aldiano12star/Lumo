@@ -1,4 +1,5 @@
 export const LIGHT_JAR_MAX_ORBS = 48;
+export const SECRETS_STORAGE_KEY = "lumo:secrets:v1";
 
 export type OrbCategoryKey =
   | "spiritual"
@@ -145,10 +146,6 @@ export function classifyHabitOrbCategory(title: string): OrbCategoryStyle {
   return ORB_CATEGORY_STYLES.general;
 }
 
-/**
- * Maps habit completions into physics orbs capped safely for smooth 60fps Android rendering.
- * Today's orbs are prioritized first, followed by newest dateKeys.
- */
 export function buildLightJarOrbs(
   activities: LightJarOrbActivity[],
   maxOrbs: number = LIGHT_JAR_MAX_ORBS
@@ -180,7 +177,7 @@ export function buildLightJarOrbs(
   const orbs: LightJarOrb[] = selected.map((act) => {
     const style = classifyHabitOrbCategory(act.habitTitle);
     const seed = hashString(act.id);
-    const baseRadius = 10.5 + (seed % 4) * 0.85; // 10.5 .. 13.05
+    const baseRadius = 10.5 + (seed % 4) * 0.85;
     const radius = act.isToday ? Math.min(14.5, baseRadius + 1.2) : baseRadius;
 
     if (act.isToday) todayCount += 1;
@@ -245,10 +242,6 @@ function round2(val: number): number {
   return Math.round(val * 100) / 100;
 }
 
-/**
- * Computes clamped 3D card tilt and holographic glare coordinates.
- * Safe against NaN, Infinity, or missing inputs.
- */
 export function computeCardTilt(input: CardTiltInput): CardTiltState {
   const maxDeg =
     typeof input.maxDeg === "number" &&
@@ -267,7 +260,6 @@ export function computeCardTilt(input: CardTiltInput): CardTiltState {
   let ny = 0.5;
 
   if (hasGyro) {
-    // Comfortable phone tilt centered at beta=45deg, gamma=0deg
     nx = clamp(0.5 + (input.gamma as number) / 56, 0, 1);
     ny = clamp(0.5 + ((input.beta as number) - 45) / 56, 0, 1);
   } else {
@@ -296,9 +288,6 @@ function addDaysUtc(dateKey: string, delta: number): string {
   return dt.toISOString().slice(0, 10);
 }
 
-/**
- * Computes longest consecutive-day streak from unique completed WIB dateKeys ("YYYY-MM-DD").
- */
 export function computeBestHabitStreak(dateKeys: string[]): number {
   const unique = Array.from(
     new Set(dateKeys.filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k)))
@@ -321,7 +310,49 @@ export function computeBestHabitStreak(dateKeys: string[]): number {
   return best;
 }
 
-export type AchievementRarity = "Biasa" | "Langka" | "Epik" | "Legendaris";
+// Local persistent flags for client-discovered secret unlocks (zero DB changes)
+export interface SecretUnlockFlags {
+  alpha: boolean;
+  beta: boolean;
+}
+
+export function loadSecretFlags(): SecretUnlockFlags {
+  if (typeof window === "undefined") {
+    return { alpha: false, beta: false };
+  }
+  try {
+    const raw = window.localStorage.getItem(SECRETS_STORAGE_KEY);
+    if (!raw) return { alpha: false, beta: false };
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    return {
+      alpha: Boolean(parsed?.alpha),
+      beta: Boolean(parsed?.beta),
+    };
+  } catch {
+    return { alpha: false, beta: false };
+  }
+}
+
+export function recordSecretFlag(key: keyof SecretUnlockFlags): void {
+  if (typeof window === "undefined") return;
+  try {
+    const current = loadSecretFlags();
+    if (current[key]) return;
+    window.localStorage.setItem(
+      SECRETS_STORAGE_KEY,
+      JSON.stringify({ ...current, [key]: true })
+    );
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export type AchievementRarity =
+  | "Biasa"
+  | "Langka"
+  | "Epik"
+  | "Legendaris"
+  | "Rahasia";
 
 export type AchievementEmblem =
   | "Sprout"
@@ -331,7 +362,11 @@ export type AchievementEmblem =
   | "CheckCircle2"
   | "Wallet"
   | "Sparkles"
-  | "FlaskConical";
+  | "Store"
+  | "Award"
+  | "HelpCircle"
+  | "Moon"
+  | "HeartHandshake";
 
 export interface AchievementStatsInput {
   level: number;
@@ -345,14 +380,18 @@ export interface AchievementStatsInput {
   basisDana: number;
   expenseLimitPct: number;
   expenseUsedPctOfBasis: number;
+  ownedRoomItemsCount?: number;
+  secretFlags?: SecretUnlockFlags;
 }
 
 export interface AchievementCard {
   id: string;
+  seriesLabel: string;
   title: string;
   subtitle: string;
   rarity: AchievementRarity;
   unlocked: boolean;
+  isSecret?: boolean;
   progressCurrent: number;
   progressTarget: number;
   progressLabel: string;
@@ -361,8 +400,27 @@ export interface AchievementCard {
   flavorQuote: string;
 }
 
+function buildMaskedSecretCard(id: string): AchievementCard {
+  return {
+    id,
+    seriesLabel: "Misterius",
+    title: "Pencapaian Misterius",
+    subtitle: "???",
+    rarity: "Rahasia",
+    unlocked: false,
+    isSecret: true,
+    progressCurrent: 0,
+    progressTarget: 1,
+    progressLabel: "???",
+    emblem: "HelpCircle",
+    requirementText: "Rahasia — terus jelajahi Lumo untuk menemukannya.",
+    flavorQuote: "Ada kejutan kecil yang hanya terbuka di momen tak terduga.",
+  };
+}
+
 /**
- * Evaluates 8 collectible holographic achievement cards from live read-only DB metrics.
+ * Evaluates 20 collectible holographic achievement cards:
+ * 18 tiered progression cards + 2 secret cards (masked when locked).
  */
 export function evaluateAchievementCards(
   stats: AchievementStatsInput
@@ -374,139 +432,326 @@ export function evaluateAchievementCards(
   const safeQuests = Math.max(0, Math.floor(stats.completedQuestsCount || 0));
   const safeTasks = Math.max(0, Math.floor(stats.completedTasksCount || 0));
   const safeTxns = Math.max(0, Math.floor(stats.financeTxnCount || 0));
+  const safeRoomItems = Math.max(0, Math.floor(stats.ownedRoomItemsCount || 0));
   const safeLimitPct = Math.max(1, stats.expenseLimitPct || 80);
   const safeUsedPct = Math.max(0, stats.expenseUsedPctOfBasis || 0);
+  const secrets = stats.secretFlags ?? { alpha: false, beta: false };
 
-  const firstSeedUnlocked = safeHabits >= 1;
-  const counterUnlocked = safeCounterDays >= 1;
-  const streakUnlocked = safeStreak >= 3;
-  const questUnlocked = safeQuests >= 1;
-  const taskUnlocked = safeTasks >= 5;
-  const financeUnlocked =
-    safeTxns >= 3 && stats.basisDana > 0 && safeUsedPct <= safeLimitPct;
-  const levelUnlocked = safeLevel >= 3;
+  const financeRuleUnlocked =
+    safeTxns >= 5 && stats.basisDana > 0 && safeUsedPct <= safeLimitPct;
+
+  const secretAlphaCard: AchievementCard = secrets.alpha
+    ? {
+        id: "secret-night-whisper",
+        seriesLabel: "Misterius",
+        title: "Sahabat Larut Malam",
+        subtitle: "Sunyi malam ditemani Lumo",
+        rarity: "Rahasia",
+        unlocked: true,
+        isSecret: true,
+        progressCurrent: 1,
+        progressTarget: 1,
+        progressLabel: "Terungkap",
+        emblem: "Moon",
+        requirementText: "Sapa atau buka Lumo di antara pukul 23:00–04:59 WIB.",
+        flavorQuote:
+          "Saat dunia sudah sunyi, jangan lupa istirahat cukup juga ya.",
+      }
+    : buildMaskedSecretCard("secret-night-whisper");
+
+  const secretBetaCard: AchievementCard = secrets.beta
+    ? {
+        id: "secret-dizzy-friend",
+        seriesLabel: "Misterius",
+        title: "Penggoda Lumo",
+        subtitle: "Bikin Lumo pusing gemas",
+        rarity: "Rahasia",
+        unlocked: true,
+        isSecret: true,
+        progressCurrent: 1,
+        progressTarget: 1,
+        progressLabel: "Terungkap",
+        emblem: "HeartHandshake",
+        requirementText: "Ketuk Lumo 5 kali cepat berturut-turut di Beranda.",
+        flavorQuote: "Hehe, pelan-pelan! Lumo langsung ikut senyum karenamu.",
+      }
+    : buildMaskedSecretCard("secret-dizzy-friend");
 
   return [
+    // 1. Jalur Kebiasaan (4 jenjang)
     {
-      id: "first-seed",
+      id: "habit-tier-1",
+      seriesLabel: "Kebiasaan · I",
       title: "Benih Pertama",
       subtitle: "Langkah kecil yang nyata",
       rarity: "Biasa",
-      unlocked: firstSeedUnlocked,
+      unlocked: safeHabits >= 1,
       progressCurrent: Math.min(1, safeHabits),
       progressTarget: 1,
-      progressLabel: firstSeedUnlocked ? "1/1 habit" : "0/1 habit",
+      progressLabel: `${Math.min(1, safeHabits)}/1 langkah`,
       emblem: "Sprout",
-      requirementText: "Selesaikan minimal 1 habit harian.",
-      flavorQuote:
-        "Setiap hutan tenang selalu dimulai dari satu tunas kecil yang disiram hari ini.",
+      requirementText: "Catat minimal 1 langkah habit harian.",
+      flavorQuote: "Setiap hutan tenang selalu dimulai dari satu tunas kecil.",
     },
     {
-      id: "five-times-keeper",
-      title: "Penjaga Lima Waktu",
-      subtitle: "Penuh dari subuh ke isya",
-      rarity: "Epik",
-      unlocked: counterUnlocked,
-      progressCurrent: Math.min(1, safeCounterDays),
-      progressTarget: 1,
-      progressLabel: counterUnlocked
-        ? `${safeCounterDays} hari penuh`
-        : "0/1 hari penuh",
-      emblem: "MoonStar",
-      requirementText:
-        "Tuntaskan habit bertarget penuh (mis. Salat 5/5) minimal 1 hari.",
-      flavorQuote:
-        "Ketika hari terasa sibuk, menjaga ritme ibadah jadi jangkar paling teduh.",
-    },
-    {
-      id: "consistency-flame",
-      title: "Api Konsistensi",
-      subtitle: "Tiga hari tak terputus",
+      id: "habit-tier-2",
+      seriesLabel: "Kebiasaan · II",
+      title: "Langkah Konsisten",
+      subtitle: "Ritme mulai terasa nyaman",
       rarity: "Langka",
-      unlocked: streakUnlocked,
+      unlocked: safeHabits >= 15,
+      progressCurrent: Math.min(15, safeHabits),
+      progressTarget: 15,
+      progressLabel: `${Math.min(15, safeHabits)}/15 langkah`,
+      emblem: "Sprout",
+      requirementText: "Kumpulkan total 15 langkah habit.",
+      flavorQuote: "Tangan yang terbiasa merawat hal kecil akan mudah menjaga hal besar.",
+    },
+    {
+      id: "habit-tier-3",
+      seriesLabel: "Kebiasaan · III",
+      title: "Pengumpul Cahaya",
+      subtitle: "Tujuh puluh lima jejak hangat",
+      rarity: "Epik",
+      unlocked: safeHabits >= 75,
+      progressCurrent: Math.min(75, safeHabits),
+      progressTarget: 75,
+      progressLabel: `${Math.min(75, safeHabits)}/75 langkah`,
+      emblem: "Sparkles",
+      requirementText: "Kumpulkan total 75 langkah habit.",
+      flavorQuote: "Konsistensimu diam-diam menyalakan banyak lentera di hari sibuk.",
+    },
+    {
+      id: "habit-tier-4",
+      seriesLabel: "Kebiasaan · IV",
+      title: "Penjaga Api Abadi",
+      subtitle: "Dua ratus lima puluh langkah",
+      rarity: "Legendaris",
+      unlocked: safeHabits >= 250,
+      progressCurrent: Math.min(250, safeHabits),
+      progressTarget: 250,
+      progressLabel: `${Math.min(250, safeHabits)}/250 langkah`,
+      emblem: "Flame",
+      requirementText: "Kumpulkan total 250 langkah habit.",
+      flavorQuote: "Ini bukan lagi kebetulan—ini sudah menjadi karakter baikmu.",
+    },
+
+    // 2. Jalur Streak (3 jenjang)
+    {
+      id: "streak-tier-1",
+      seriesLabel: "Streak · I",
+      title: "Percik 3 Hari",
+      subtitle: "Tiga hari tak terputus",
+      rarity: "Biasa",
+      unlocked: safeStreak >= 3,
       progressCurrent: Math.min(3, safeStreak),
       progressTarget: 3,
       progressLabel: `${Math.min(3, safeStreak)}/3 hari`,
       emblem: "Flame",
       requirementText: "Pertahankan streak habit minimal 3 hari berturut-turut.",
-      flavorQuote:
-        "Bukan soal sempurna setiap jam, tapi kembali menyalakan api kecil esok pagi.",
+      flavorQuote: "Bukan soal sempurna, tapi kembali menyalakan api kecil esok pagi.",
     },
     {
-      id: "quest-hunter",
+      id: "streak-tier-2",
+      seriesLabel: "Streak · II",
+      title: "Nyala Seminggu",
+      subtitle: "Tujuh hari penuh ritme",
+      rarity: "Langka",
+      unlocked: safeStreak >= 7,
+      progressCurrent: Math.min(7, safeStreak),
+      progressTarget: 7,
+      progressLabel: `${Math.min(7, safeStreak)}/7 hari`,
+      emblem: "Flame",
+      requirementText: "Pertahankan streak habit minimal 7 hari berturut-turut.",
+      flavorQuote: "Satu minggu utuh konsisten—tanda dirimu benar-benar bisa diandalkan.",
+    },
+    {
+      id: "streak-tier-3",
+      seriesLabel: "Streak · III",
+      title: "Purnama Konsisten",
+      subtitle: "Tiga puluh hari bersinar",
+      rarity: "Legendaris",
+      unlocked: safeStreak >= 30,
+      progressCurrent: Math.min(30, safeStreak),
+      progressTarget: 30,
+      progressLabel: `${Math.min(30, safeStreak)}/30 hari`,
+      emblem: "MoonStar",
+      requirementText: "Pertahankan streak habit minimal 30 hari berturut-turut.",
+      flavorQuote: "Dari bulan baru hingga purnama berikutnya, cahayamu tak pernah padam.",
+    },
+
+    // 3. Jalur Lima Waktu / Counter Penuh (2 jenjang)
+    {
+      id: "counter-tier-1",
+      seriesLabel: "Lima Waktu · I",
+      title: "Penjaga Lima Waktu",
+      subtitle: "Penuh dari subuh ke isya",
+      rarity: "Langka",
+      unlocked: safeCounterDays >= 1,
+      progressCurrent: Math.min(1, safeCounterDays),
+      progressTarget: 1,
+      progressLabel: `${Math.min(1, safeCounterDays)}/1 hari penuh`,
+      emblem: "MoonStar",
+      requirementText:
+        "Tuntaskan habit bertarget penuh (mis. Salat 5/5) minimal 1 hari.",
+      flavorQuote: "Ketika hari terasa sibuk, menjaga ritme ibadah jadi jangkar paling teduh.",
+    },
+    {
+      id: "counter-tier-2",
+      seriesLabel: "Lima Waktu · II",
+      title: "Istiqomah Sepekan",
+      subtitle: "Tujuh hari counter penuh",
+      rarity: "Epik",
+      unlocked: safeCounterDays >= 7,
+      progressCurrent: Math.min(7, safeCounterDays),
+      progressTarget: 7,
+      progressLabel: `${Math.min(7, safeCounterDays)}/7 hari penuh`,
+      emblem: "Award",
+      requirementText:
+        "Tuntaskan habit bertarget penuh minimal 7 hari.",
+      flavorQuote: "Ketekunan kecil yang dijaga setiap waktu membawa ketenangan panjang.",
+    },
+
+    // 4. Jalur Tugas (3 jenjang)
+    {
+      id: "task-tier-1",
+      seriesLabel: "Tugas · I",
+      title: "Tugas Pertama",
+      subtitle: "Centang akademik perdana",
+      rarity: "Biasa",
+      unlocked: safeTasks >= 1,
+      progressCurrent: Math.min(1, safeTasks),
+      progressTarget: 1,
+      progressLabel: `${Math.min(1, safeTasks)}/1 tugas`,
+      emblem: "CheckCircle2",
+      requirementText: "Selesaikan minimal 1 tugas sekolah di Lumo.",
+      flavorQuote: "Langkah paling berat sering kali adalah memulai centang pertama.",
+    },
+    {
+      id: "task-tier-2",
+      seriesLabel: "Tugas · II",
+      title: "Penakluk Tugas",
+      subtitle: "Sepuluh PR resmi tuntas",
+      rarity: "Langka",
+      unlocked: safeTasks >= 10,
+      progressCurrent: Math.min(10, safeTasks),
+      progressTarget: 10,
+      progressLabel: `${Math.min(10, safeTasks)}/10 tugas`,
+      emblem: "CheckCircle2",
+      requirementText: "Selesaikan minimal 10 tugas akademik di Lumo.",
+      flavorQuote: "Satu centang hari ini menghemat banyak rasa cemas malam nanti.",
+    },
+    {
+      id: "task-tier-3",
+      seriesLabel: "Tugas · III",
+      title: "Arsitek Target",
+      subtitle: "Tiga puluh lima tugas selesai",
+      rarity: "Epik",
+      unlocked: safeTasks >= 35,
+      progressCurrent: Math.min(35, safeTasks),
+      progressTarget: 35,
+      progressLabel: `${Math.min(35, safeTasks)}/35 tugas`,
+      emblem: "Award",
+      requirementText: "Selesaikan minimal 35 tugas akademik di Lumo.",
+      flavorQuote: "Rencana rapi dan eksekusi tenang selalu mengalahkan kebut semalam.",
+    },
+
+    // 5. Jalur Daily Quest (2 jenjang)
+    {
+      id: "quest-tier-1",
+      seriesLabel: "Quest · I",
       title: "Pemburu Quest",
       subtitle: "Berani ambil bonus harian",
-      rarity: "Langka",
-      unlocked: questUnlocked,
+      rarity: "Biasa",
+      unlocked: safeQuests >= 1,
       progressCurrent: Math.min(1, safeQuests),
       progressTarget: 1,
-      progressLabel: questUnlocked
-        ? `${safeQuests} quest tuntas`
-        : "0/1 quest",
+      progressLabel: `${Math.min(1, safeQuests)}/1 quest`,
       emblem: "Compass",
       requirementText: "Selesaikan minimal 1 Daily Quest dari Lumo.",
-      flavorQuote:
-        "Tantangan kecil membuat hari biasa terasa seperti petualangan singkat.",
+      flavorQuote: "Tantangan kecil membuat hari biasa terasa seperti petualangan singkat.",
     },
     {
-      id: "task-conqueror",
-      title: "Penakluk Tugas",
-      subtitle: "Lima PR resmi selesai",
+      id: "quest-tier-2",
+      seriesLabel: "Quest · II",
+      title: "Juara Harian",
+      subtitle: "Dua belas quest tuntas",
+      rarity: "Epik",
+      unlocked: safeQuests >= 12,
+      progressCurrent: Math.min(12, safeQuests),
+      progressTarget: 12,
+      progressLabel: `${Math.min(12, safeQuests)}/12 quest`,
+      emblem: "Compass",
+      requirementText: "Selesaikan minimal 12 Daily Quest dari Lumo.",
+      flavorQuote: "Menaklukkan hal kecil hari demi hari diam-diam membangun mental juara.",
+    },
+
+    // 6. Jalur Keuangan 80/20 (2 jenjang)
+    {
+      id: "finance-tier-1",
+      seriesLabel: "Keuangan · I",
+      title: "Pencatat Rapi",
+      subtitle: "Tiga transaksi tercatat",
       rarity: "Biasa",
-      unlocked: taskUnlocked,
-      progressCurrent: Math.min(5, safeTasks),
-      progressTarget: 5,
-      progressLabel: `${Math.min(5, safeTasks)}/5 tugas`,
-      emblem: "CheckCircle2",
-      requirementText: "Selesaikan minimal 5 tugas akademik di Lumo.",
-      flavorQuote:
-        "Satu centang tugas yang selesai hari ini menghemat banyak cemas malam nanti.",
+      unlocked: safeTxns >= 3,
+      progressCurrent: Math.min(3, safeTxns),
+      progressTarget: 3,
+      progressLabel: `${Math.min(3, safeTxns)}/3 transaksi`,
+      emblem: "Wallet",
+      requirementText: "Catat minimal 3 transaksi keuangan di Lumo.",
+      flavorQuote: "Melihat ke mana uang pergi adalah langkah pertama merasa tenang.",
     },
     {
-      id: "finance-8020",
+      id: "finance-tier-2",
+      seriesLabel: "Keuangan · II",
       title: "Pengatur 80/20",
       subtitle: "Jajan terkendali, hati tenang",
       rarity: "Epik",
-      unlocked: financeUnlocked,
-      progressCurrent: financeUnlocked ? 3 : Math.min(2, safeTxns),
-      progressTarget: 3,
-      progressLabel: financeUnlocked
+      unlocked: financeRuleUnlocked,
+      progressCurrent: financeRuleUnlocked ? 5 : Math.min(4, safeTxns),
+      progressTarget: 5,
+      progressLabel: financeRuleUnlocked
         ? `${Math.round(safeUsedPct)}% / ${safeLimitPct}%`
-        : safeTxns < 3
-        ? `${safeTxns}/3 catatan`
+        : safeTxns < 5
+        ? `${safeTxns}/5 transaksi`
         : `Melebihi ${safeLimitPct}%`,
       emblem: "Wallet",
-      requirementText: `Catat min. 3 transaksi dan jaga pengeluaran ≤ ${safeLimitPct}% batas dana.`,
-      flavorQuote:
-        "Bukan pelit pada diri sendiri—hanya memberi ruang bagi mimpi besarmu di depan.",
+      requirementText: `Catat min. 5 transaksi dan jaga pengeluaran ≤ ${safeLimitPct}% batas dana.`,
+      flavorQuote: "Bukan pelit pada diri sendiri—hanya memberi ruang bagi mimpi besarmu.",
     },
+
+    // 7. Jalur Level & Kamar (2 jenjang)
     {
-      id: "level-up-light",
+      id: "level-tier-1",
+      seriesLabel: "Level · I",
       title: "Cahaya Naik Level",
       subtitle: "Sinar Lumo kian terang",
-      rarity: "Legendaris",
-      unlocked: levelUnlocked,
+      rarity: "Langka",
+      unlocked: safeLevel >= 3,
       progressCurrent: Math.min(3, safeLevel),
       progressTarget: 3,
       progressLabel: `Lv. ${safeLevel}/3`,
       emblem: "Sparkles",
       requirementText: "Capai Level 3 melalui XP tugas, habit, fokus & quest.",
-      flavorQuote:
-        "Kamu dan Lumo tumbuh bersama. Pelan-pelan tapi pasti, cahayamu terasa jauh lebih hangat.",
+      flavorQuote: "Kamu dan Lumo tumbuh bersama—cahayamu terasa jauh lebih hangat.",
     },
     {
-      id: "lab-explorer",
-      title: "Penjelajah Lab",
-      subtitle: "Berani mencoba ide baru",
-      rarity: "Biasa",
-      unlocked: true,
-      progressCurrent: 1,
-      progressTarget: 1,
-      progressLabel: "Terbuka",
-      emblem: "FlaskConical",
-      requirementText: "Kunjungi ruang eksperimen Lab Lumo.",
-      flavorQuote:
-        "Selamat datang di bengkel kecil kita! Coba miringkan kartu ini pelan-pelan.",
+      id: "room-tier-1",
+      seriesLabel: "Kamar · I",
+      title: "Dekorator Cozy",
+      subtitle: "Kamar mulai terasa hidup",
+      rarity: "Langka",
+      unlocked: safeRoomItems >= 3,
+      progressCurrent: Math.min(3, safeRoomItems),
+      progressTarget: 3,
+      progressLabel: `${Math.min(3, safeRoomItems)}/3 dekorasi`,
+      emblem: "Store",
+      requirementText: "Miliki minimal 3 item dekorasi di Kamar Lumo.",
+      flavorQuote: "Setiap sudut kecil yang kamu tata membuat Lumo makin betah menemani.",
     },
+
+    // 8. 2 Kartu Misterius (Rahasia)
+    secretAlphaCard,
+    secretBetaCard,
   ];
 }

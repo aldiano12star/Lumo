@@ -1,93 +1,191 @@
-export const STARTER_LAB_COINS = 60;
+export const STARTER_LAB_COINS = 0;
 
 // ==========================================
-// TOKO KOIN & KAMAR LUMO
+// TOKO KOIN & KAMAR LUMO (15 DEKORASI, 4 TEMA)
 // ==========================================
 
 export type RoomItemId =
+  | "slippers_mat"
   | "desk_lamp"
   | "monstera_pot"
   | "woven_rug"
+  | "tea_table"
+  | "wall_clock"
   | "bookshelf"
   | "star_poster"
+  | "hanging_ivy"
   | "sky_window"
+  | "cozy_beanbag"
   | "coding_desk"
-  | "fairy_lanterns";
+  | "trophy_shelf"
+  | "fairy_lanterns"
+  | "sleeping_cat";
 
-export type RoomThemeId = "warm_cream" | "matcha_calm" | "midnight_cozy";
+export type RoomItemCategory =
+  | "Lantai"
+  | "Dinding"
+  | "Meja & Sudut"
+  | "Cahaya";
+
+export type RoomThemeId =
+  | "warm_cream"
+  | "matcha_calm"
+  | "midnight_cozy"
+  | "sunset_loft";
+
+export type RoomIconName =
+  | "LampDesk"
+  | "Sprout"
+  | "Layers"
+  | "BookOpen"
+  | "Sparkles"
+  | "CloudSun"
+  | "Laptop"
+  | "Flame"
+  | "Footprints"
+  | "Coffee"
+  | "Clock"
+  | "Leaf"
+  | "Armchair"
+  | "Award"
+  | "Cat";
 
 export interface RoomCatalogItem {
   id: RoomItemId;
   name: string;
   price: number;
+  category: RoomItemCategory;
   description: string;
-  icon:
-    | "LampDesk"
-    | "Sprout"
-    | "Layers"
-    | "BookOpen"
-    | "Sparkles"
-    | "CloudSun"
-    | "Laptop"
-    | "Flame";
+  icon: RoomIconName;
 }
+
+export const ROOM_CATEGORIES: readonly RoomItemCategory[] = [
+  "Lantai",
+  "Dinding",
+  "Meja & Sudut",
+  "Cahaya",
+] as const;
 
 export const ROOM_CATALOG: readonly RoomCatalogItem[] = [
   {
+    id: "slippers_mat",
+    name: "Keset & Sandal Hangat",
+    price: 55,
+    category: "Lantai",
+    description: "Keset anyam mungil dengan sepasang sandal rumah.",
+    icon: "Footprints",
+  },
+  {
     id: "desk_lamp",
     name: "Lampu Meja Hangat",
-    price: 30,
+    price: 65,
+    category: "Cahaya",
     description: "Pendar kuning hangat + tombol saklar lampu kamar.",
     icon: "LampDesk",
   },
   {
     id: "monstera_pot",
     name: "Tanaman Pot Terakota",
-    price: 40,
-    description: "Daun sage segar di sudut kiri depan kamar.",
+    price: 85,
+    category: "Meja & Sudut",
+    description: "Daun sage segar di sudut kiri ruangan.",
     icon: "Sprout",
   },
   {
     id: "woven_rug",
     name: "Karpet Rajut Krem",
-    price: 45,
+    price: 100,
+    category: "Lantai",
     description: "Alas oval rajut lembut tepat di bawah kaki Lumo.",
     icon: "Layers",
   },
   {
+    id: "tea_table",
+    name: "Meja Teh & Cangkir Hangat",
+    price: 120,
+    category: "Meja & Sudut",
+    description: "Meja kayu bundar kecil dengan uap teh lembut.",
+    icon: "Coffee",
+  },
+  {
+    id: "wall_clock",
+    name: "Jam Dinding Kayu",
+    price: 135,
+    category: "Dinding",
+    description: "Jarum jam dinding yang mengikuti waktu WIB nyata.",
+    icon: "Clock",
+  },
+  {
     id: "bookshelf",
     name: "Rak Buku Pintar",
-    price: 60,
+    price: 145,
+    category: "Meja & Sudut",
     description: "Rak kayu hangat penuh koleksi buku warna-warni.",
     icon: "BookOpen",
   },
   {
     id: "star_poster",
     name: "Poster Peta Bintang",
-    price: 65,
+    price: 160,
+    category: "Dinding",
     description: "Bingkai rasi bintang estetik di dinding kanan.",
     icon: "Sparkles",
   },
   {
+    id: "hanging_ivy",
+    name: "Tanaman Gantung Sage",
+    price: 175,
+    category: "Dinding",
+    description: "Sulur daun sage menjuntai di sudut atas kiri.",
+    icon: "Leaf",
+  },
+  {
     id: "sky_window",
     name: "Jendela Langit WIB",
-    price: 75,
+    price: 210,
+    category: "Dinding",
     description: "Memantulkan jam WIB & cuaca asli (cerah/hujan).",
     icon: "CloudSun",
   },
   {
+    id: "cozy_beanbag",
+    name: "Beanbag Santai",
+    price: 240,
+    category: "Lantai",
+    description: "Bantal duduk empuk warna terakota di sudut kanan.",
+    icon: "Armchair",
+  },
+  {
     id: "coding_desk",
-    name: "Meja & Laptop Mini",
-    price: 95,
+    name: "Meja Belajar & Laptop Mini",
+    price: 280,
+    category: "Meja & Sudut",
     description: "Meja belajar kayu dengan layar laptop berpendar.",
     icon: "Laptop",
   },
   {
+    id: "trophy_shelf",
+    name: "Rak Pajangan Lencana",
+    price: 310,
+    category: "Dinding",
+    description: "Ambalan kayu kanan atas dengan piala mini.",
+    icon: "Award",
+  },
+  {
     id: "fairy_lanterns",
     name: "Lentera Gantung Awan",
-    price: 120,
+    price: 340,
+    category: "Cahaya",
     description: "Untaian lentera cahaya emas di langit-langit kamar.",
     icon: "Flame",
+  },
+  {
+    id: "sleeping_cat",
+    name: "Kucing Tidur Cozy",
+    price: 450,
+    category: "Lantai",
+    description: "Kucing oren terlelap hangat yang bernapas pelan.",
+    icon: "Cat",
   },
 ] as const;
 
@@ -124,7 +222,7 @@ export const ROOM_THEMES: readonly RoomThemeMeta[] = [
   {
     id: "matcha_calm",
     name: "Matcha Teduh",
-    price: 50,
+    price: 140,
     description: "Nuansa sage kalem yang menenangkan mata.",
     wallTop: "#E7F0E6",
     wallBottom: "#D2E2D1",
@@ -138,7 +236,7 @@ export const ROOM_THEMES: readonly RoomThemeMeta[] = [
   {
     id: "midnight_cozy",
     name: "Malam Lentera",
-    price: 80,
+    price: 220,
     description: "Olive gelap lembut, pas buat ditemani lampu meja.",
     wallTop: "#2A302B",
     wallBottom: "#1E231F",
@@ -148,6 +246,20 @@ export const ROOM_THEMES: readonly RoomThemeMeta[] = [
     plankLine: "rgba(20, 15, 10, 0.38)",
     trim: "#464F46",
     isDarkRoom: true,
+  },
+  {
+    id: "sunset_loft",
+    name: "Loteng Senja",
+    price: 300,
+    description: "Dinding aprikot hangat berpadu lantai kayu walnut.",
+    wallTop: "#F6D5BE",
+    wallBottom: "#E8B79E",
+    wainscot: "#C99278",
+    floorTop: "#8B5E42",
+    floorBottom: "#67422D",
+    plankLine: "rgba(42, 26, 16, 0.32)",
+    trim: "#FBEBDD",
+    isDarkRoom: false,
   },
 ] as const;
 
@@ -175,17 +287,19 @@ export interface RpgProgressSummary {
 }
 
 /**
- * Transparent coin income formula tied directly to real DB progress.
+ * Rebalanced coin formula tied directly to real DB actions:
+ * +2 per habit tick/step, +4 per completed task, +12 per completed Daily Quest (0 starter coins).
  */
 export function computeServerEarnedCoins(params: {
-  totalXp: number;
+  totalXp?: number;
   totalHabitTicks?: number;
   totalTasksDone?: number;
   totalQuestsDone: number;
 }): number {
-  const safeXp = Math.max(0, Math.floor(params.totalXp || 0));
+  const safeHabits = Math.max(0, Math.floor(params.totalHabitTicks || 0));
+  const safeTasks = Math.max(0, Math.floor(params.totalTasksDone || 0));
   const safeQuests = Math.max(0, Math.floor(params.totalQuestsDone || 0));
-  return STARTER_LAB_COINS + safeXp + safeQuests * 25;
+  return STARTER_LAB_COINS + safeHabits * 2 + safeTasks * 4 + safeQuests * 12;
 }
 
 export interface CoinWalletSummary {
@@ -237,9 +351,6 @@ export const DEFAULT_LAB_RPG_STATE: LabRpgState = {
   lampDimmed: false,
 };
 
-/**
- * Safely normalizes RPG room state while ignoring legacy Boss Fight keys in localStorage.
- */
 export function normalizeLabRpgState(raw: unknown): LabRpgState {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return {
@@ -286,10 +397,6 @@ export function normalizeLabRpgState(raw: unknown): LabRpgState {
     lampDimmed: Boolean(obj.lampDimmed),
   };
 }
-
-// ==========================================
-// PURE PURCHASE / EQUIP TRANSITIONS
-// ==========================================
 
 export function canBuyItem(
   balance: number,

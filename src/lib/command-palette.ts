@@ -1,7 +1,6 @@
 export type LabTabId =
   | "all"
   | "visual"
-  | "games"
   | "study"
   | "data"
   | "audio";
@@ -9,7 +8,6 @@ export type LabTabId =
 export const VALID_LAB_TABS: readonly LabTabId[] = [
   "all",
   "visual",
-  "games",
   "study",
   "data",
   "audio",
@@ -22,7 +20,9 @@ export function parseLabTabParam(
   if (val === "belajar") return "study";
   if (val === "memories" || val === "kenangan") return "data";
   if (val === "integration" || val === "bot") return "audio";
-  if (val === "system" || val === "sistem") return "all";
+  if (val === "system" || val === "sistem" || val === "games" || val === "permainan") {
+    return "all";
+  }
   if (
     typeof val === "string" &&
     (VALID_LAB_TABS as readonly string[]).includes(val)
@@ -151,6 +151,22 @@ export const COMMAND_PALETTE_ITEMS: readonly CommandPaletteItem[] = [
     keywords: ["ocr", "struk", "nota", "scan", "belanja", "foto struk"],
   },
   {
+    id: "open-kamar-lumo",
+    group: "nav",
+    label: "Kamar Lumo & Toko Koin",
+    hint: "/kamar",
+    keywords: ["kamar", "toko", "koin", "dekorasi", "kucing", "lumo"],
+    href: "/kamar",
+  },
+  {
+    id: "open-kartu-3d",
+    group: "nav",
+    label: "Kartu Pencapaian 3D",
+    hint: "/kamar?tab=kartu",
+    keywords: ["kartu", "pencapaian", "holografik", "lencana", "rahasia", "3d"],
+    href: "/kamar?tab=kartu",
+  },
+  {
     id: "nav-lab",
     group: "nav",
     label: "Lab Eksperimen Lumo",
@@ -163,26 +179,10 @@ export const COMMAND_PALETTE_ITEMS: readonly CommandPaletteItem[] = [
   {
     id: "lab-visual",
     group: "lab",
-    label: "Visual: Maskot, Toples & Kartu 3D",
+    label: "Visual: Studio Maskot & Toples Fisika",
     hint: "Tab Visual",
-    keywords: [
-      "maskot",
-      "rive",
-      "toples",
-      "fisika",
-      "bola",
-      "holografik",
-      "pencapaian",
-    ],
+    keywords: ["maskot", "rive", "toples", "fisika", "bola"],
     href: "/lab?tab=visual",
-  },
-  {
-    id: "lab-games",
-    group: "lab",
-    label: "Kamar Lumo & Toko Koin",
-    hint: "Tab Permainan",
-    keywords: ["kamar", "toko", "koin", "dekorasi", "lumo"],
-    href: "/lab?tab=games",
   },
   {
     id: "lab-study",
