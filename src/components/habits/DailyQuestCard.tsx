@@ -191,6 +191,7 @@ export function DailyQuestCard({
 
         <button
           type="button"
+          data-sfx="custom"
           onClick={handleComplete}
           disabled={isPending}
           className="flex-1 min-h-[44px] px-4 rounded-full bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"

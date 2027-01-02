@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   computeGradesSummary,
+  computeSubjectSemesterBreakdown,
   computeTomorrowDueDate,
   computeWeeklyHighlights,
+  detectGradeSemester,
   pickCountdownTask,
 } from "@/lib/companion-helpers";
 import { getWibDateKey } from "@/lib/date-wib";
@@ -161,5 +163,64 @@ describe("computeWeeklyHighlights", () => {
     expect(items[0].tone).toBe("positive");
     expect(items[1].title).toBe("+3 centang habit");
     expect(items[2].title).toBe("4 tugas selesai (+2 vs minggu lalu)");
+  });
+});
+
+describe("detectGradeSemester & computeSubjectSemesterBreakdown", () => {
+  it("parses explicit semester tokens and falls back to WIB academic cadence", () => {
+    expect(detectGradeSemester("Rapor Sem 1 (X F)", "2025-12-19T05:00:00Z")).toBe(1);
+    expect(detectGradeSemester("Rapor Sem 3 (XI B)", "2026-12-18T05:00:00Z")).toBe(3);
+    expect(detectGradeSemester("PTS Smt 4", "2027-03-10T05:00:00Z")).toBe(4);
+    expect(detectGradeSemester("UH Termokimia", "2026-03-15T05:00:00Z")).toBe(2);
+    expect(detectGradeSemester("Ujian Akhir", "2027-10-01T05:00:00Z")).toBe(5);
+    expect(detectGradeSemester(null, "invalid-date")).toBeNull();
+  });
+
+  it("groups grades into ordered Semesters 1..5 with empty slots and accurate averages", () => {
+    const res = computeSubjectSemesterBreakdown(
+      [
+        {
+          score: 85,
+          title: "Rapor Sem 1 (X F)",
+          recordedAt: "2025-12-19T05:00:00Z",
+        },
+        {
+          score: 87,
+          title: "Rapor Sem 2 (X F)",
+          recordedAt: "2026-06-19T05:00:00Z",
+        },
+        {
+          score: 88,
+          title: "Rapor Sem 3 (XI B)",
+          recordedAt: "2026-12-18T05:00:00Z",
+        },
+        {
+          score: 92,
+          title: "UH Sem 3",
+          recordedAt: "2026-11-10T05:00:00Z",
+        },
+      ],
+      89
+    );
+
+    expect(res.semesters.map((s) => s.semester)).toEqual([1, 2, 3, 4, 5]);
+    expect(res.semesters[0]).toMatchObject({ averageScore: 85, gradeCount: 1 });
+    expect(res.semesters[1]).toMatchObject({ averageScore: 87, gradeCount: 1 });
+    expect(res.semesters[2]).toMatchObject({ averageScore: 90, gradeCount: 2 });
+    expect(res.semesters[3]).toMatchObject({ averageScore: null, gradeCount: 0 });
+    expect(res.semesters[4]).toMatchObject({ averageScore: null, gradeCount: 0 });
+    expect(res.overallAverage).toBe(88);
+    expect(res.highestScore).toBe(92);
+    expect(res.diffFromTarget).toBe(-1);
+    expect(res.isTargetMet).toBe(false);
+  });
+
+  it("handles zero grades safely without NaN", () => {
+    const empty = computeSubjectSemesterBreakdown([], null);
+    expect(empty.semesters).toHaveLength(5);
+    expect(empty.overallAverage).toBeNull();
+    expect(empty.highestScore).toBeNull();
+    expect(empty.diffFromTarget).toBeNull();
+    expect(empty.isTargetMet).toBeNull();
   });
 });

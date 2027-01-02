@@ -33,6 +33,7 @@ export function KamarHubClient({
       <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-edge bg-surface-container-low p-1">
         <button
           type="button"
+          data-sfx="custom"
           aria-pressed={activeTab === "kamar"}
           onClick={() => {
             setActiveTab("kamar");
@@ -50,6 +51,7 @@ export function KamarHubClient({
 
         <button
           type="button"
+          data-sfx="custom"
           aria-pressed={activeTab === "kartu"}
           onClick={() => {
             setActiveTab("kartu");

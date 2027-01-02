@@ -213,6 +213,7 @@ export function LumoCompanionCard({
 
           <button
             type="button"
+            data-sfx="custom"
             onClick={handleTapLumo}
             aria-label="Sapa Lumo"
             className="min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
@@ -236,6 +237,7 @@ export function LumoCompanionCard({
 
         <button
           type="button"
+          data-sfx="custom"
           onClick={handleTapLumo}
           aria-live="polite"
           aria-label="Ganti sapaan Lumo"

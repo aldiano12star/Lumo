@@ -367,8 +367,10 @@ export function buildYearHeatmap(
 }
 
 // ==========================================
-// 2. HUTAN KENANGAN 12 BULAN
+// 2. HUTAN KENANGAN DINAMIS (MULAI JANUARI 2027)
 // ==========================================
+
+export const MEMORY_FOREST_START_MONTH = "2027-01";
 
 export type ForestStage = 0 | 1 | 2 | 3 | 4 | 5;
 
@@ -425,17 +427,26 @@ export function mapGrowthScoreToStage(
 }
 
 /**
- * Generates 12 unique consecutive WIB months ordered newest → oldest (e.g. Jan 2027 .. Feb 2026).
+ * Generates dynamic WIB months from MEMORY_FOREST_START_MONTH ("2027-01") up to
+ * todayKey's month with no 12-month cap, ordered newest → oldest.
  */
 export function buildMemoryForest(
   todayKey: string,
   monthlyInputs: Record<string, Partial<MemoryMonthInput>>
 ): MemoryForestMonth[] {
   const currentMonthKey = todayKey.slice(0, 7);
-  const months: MemoryForestMonth[] = [];
+  if (currentMonthKey < MEMORY_FOREST_START_MONTH) {
+    return [];
+  }
 
-  for (let i = 0; i < 12; i++) {
-    const monthKey = shiftMonthKeySafe(currentMonthKey, -i);
+  const months: MemoryForestMonth[] = [];
+  let cursor = currentMonthKey;
+  let guard = 0;
+
+  while (cursor >= MEMORY_FOREST_START_MONTH && guard < 600) {
+    const monthKey = cursor;
+    cursor = shiftMonthKeySafe(cursor, -1);
+    guard += 1;
     const raw = monthlyInputs[monthKey] ?? {};
 
     const activeDays = Math.max(0, Math.floor(raw.activeDays ?? 0));

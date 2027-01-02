@@ -191,6 +191,7 @@ export function LabHubClient({
             <button
               key={tab.id}
               type="button"
+              data-sfx="custom"
               aria-pressed={isActive}
               onClick={() => {
                 setActiveTab(tab.id);
@@ -224,6 +225,7 @@ export function LabHubClient({
               <button
                 key={sub.id}
                 type="button"
+                data-sfx="custom"
                 aria-pressed={studySubTab === sub.id}
                 onClick={() => {
                   setStudySubTab(sub.id);
@@ -262,6 +264,7 @@ export function LabHubClient({
               </div>
               <button
                 type="button"
+                data-sfx="custom"
                 onClick={() => {
                   openCommandPalette();
                   playSfx("tap");
@@ -458,6 +461,7 @@ export function LabHubClient({
                 <button
                   type="button"
                   role="switch"
+                  data-sfx="custom"
                   aria-checked={enabled}
                   aria-label={item.title}
                   onClick={() => {

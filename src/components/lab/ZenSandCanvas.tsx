@@ -326,6 +326,7 @@ export function ZenSandCanvas() {
       <div className="grid grid-cols-2 gap-1.5">
         <button
           type="button"
+          data-sfx="custom"
           aria-pressed={tool === "rake"}
           onClick={() => {
             setTool("rake");
@@ -342,6 +343,7 @@ export function ZenSandCanvas() {
 
         <button
           type="button"
+          data-sfx="custom"
           aria-pressed={tool === "stone"}
           onClick={() => {
             setTool("stone");
@@ -362,6 +364,7 @@ export function ZenSandCanvas() {
         <div className="grid grid-cols-2 gap-1.5">
           <button
             type="button"
+            data-sfx="custom"
             aria-pressed={rakeTip === "three"}
             onClick={() => {
               setRakeTip("three");
@@ -377,6 +380,7 @@ export function ZenSandCanvas() {
           </button>
           <button
             type="button"
+            data-sfx="custom"
             aria-pressed={rakeTip === "smooth"}
             onClick={() => {
               setRakeTip("smooth");
@@ -410,6 +414,7 @@ export function ZenSandCanvas() {
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
+          data-sfx="custom"
           onClick={handleSmoothSand}
           className="min-h-[44px] px-3 rounded-full border border-edge bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-ink flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
         >
@@ -419,6 +424,7 @@ export function ZenSandCanvas() {
 
         <button
           type="button"
+          data-sfx="custom"
           disabled={stoneCount === 0}
           onClick={handleClearStones}
           className="min-h-[44px] px-3 rounded-full border border-edge bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-ink-secondary hover:text-ink flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45 whitespace-nowrap"

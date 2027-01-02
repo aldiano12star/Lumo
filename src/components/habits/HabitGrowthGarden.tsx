@@ -472,7 +472,7 @@ export function HabitGrowthGarden({
         )}
       </div>
 
-      {/* Compact trigger for 12-month Memory Forest modal */}
+      {/* Compact trigger for dynamic Memory Forest modal (starting Jan 2027) */}
       {memoryForest.length > 0 && (
         <div className="pt-2 border-t border-edge/60">
           <button
@@ -484,8 +484,8 @@ export function HabitGrowthGarden({
               <Trees className="h-4 w-4 text-success shrink-0" />
               <span className="truncate">Hutan Kenangan</span>
             </span>
-            <span className="px-2 py-0.5 rounded-full bg-success/15 text-success text-[10px] font-bold tabular-nums shrink-0">
-              {grownMonthsCount}/12
+            <span className="px-2 py-0.5 rounded-full bg-success/15 text-success text-[10px] font-bold tabular-nums whitespace-nowrap shrink-0">
+              {memoryForest.length} Bulan · {grownMonthsCount} Pohon
             </span>
           </button>
         </div>
@@ -493,7 +493,7 @@ export function HabitGrowthGarden({
 
       <CenterModal
         isOpen={forestModalOpen}
-        title="Hutan Kenangan (12 Bulan)"
+        title="Hutan Kenangan"
         onClose={() => setForestModalOpen(false)}
         closeLabel="Tutup Hutan Kenangan"
         maxWidthClass="max-w-lg"

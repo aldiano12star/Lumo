@@ -385,3 +385,121 @@ export function computeWeeklyHighlights(
 
   return highlights.slice(0, 3);
 }
+
+// ==========================================
+// SEMESTER 1-5 GRADE BREAKDOWN HELPERS
+// ==========================================
+
+export type AcademicSemester = 1 | 2 | 3 | 4 | 5;
+
+export interface SemesterGradeEntryInput {
+  score: number;
+  title?: string | null;
+  recordedAt: Date | string;
+}
+
+export interface SemesterBreakdownItem {
+  semester: AcademicSemester;
+  label: string;
+  averageScore: number | null;
+  gradeCount: number;
+}
+
+export interface SubjectSemesterBreakdown {
+  semesters: SemesterBreakdownItem[];
+  overallAverage: number | null;
+  highestScore: number | null;
+  totalCount: number;
+  targetGrade: number | null;
+  diffFromTarget: number | null;
+  isTargetMet: boolean | null;
+}
+
+/**
+ * Resolves academic semester 1..5 from an explicit title token (e.g. "Rapor Sem 3",
+ * "Semester 2", "Smt 4") with chronological WIB fallback matching SMA X–XII cadence.
+ */
+export function detectGradeSemester(
+  title: string | null | undefined,
+  recordedAt: Date | string
+): AcademicSemester | null {
+  if (typeof title === "string" && title.trim()) {
+    const match = title.match(/\b(?:sem(?:ester)?|smt)\.?\s*([1-5])\b/i);
+    if (match) {
+      return Number(match[1]) as AcademicSemester;
+    }
+  }
+
+  const dt = recordedAt instanceof Date ? recordedAt : new Date(recordedAt);
+  if (Number.isNaN(dt.getTime())) {
+    return null;
+  }
+
+  const monthKey = getWibDateKey(dt).slice(0, 7);
+  if (monthKey <= "2025-12") return 1;
+  if (monthKey <= "2026-06") return 2;
+  if (monthKey <= "2026-12") return 3;
+  if (monthKey <= "2027-06") return 4;
+  return 5;
+}
+
+export function computeSubjectSemesterBreakdown(
+  grades: readonly SemesterGradeEntryInput[],
+  targetGrade: number | null
+): SubjectSemesterBreakdown {
+  const buckets = new Map<AcademicSemester, number[]>();
+  const allScores: number[] = [];
+
+  for (const grade of grades) {
+    if (typeof grade.score !== "number" || !Number.isFinite(grade.score)) {
+      continue;
+    }
+    allScores.push(grade.score);
+    const sem = detectGradeSemester(grade.title, grade.recordedAt);
+    if (sem !== null) {
+      const list = buckets.get(sem) ?? [];
+      list.push(grade.score);
+      buckets.set(sem, list);
+    }
+  }
+
+  const semesters: SemesterBreakdownItem[] = ([1, 2, 3, 4, 5] as const).map(
+    (semester) => {
+      const list = buckets.get(semester) ?? [];
+      const averageScore =
+        list.length > 0
+          ? round1(list.reduce((acc, s) => acc + s, 0) / list.length)
+          : null;
+      return {
+        semester,
+        label: `Semester ${semester}`,
+        averageScore,
+        gradeCount: list.length,
+      };
+    }
+  );
+
+  const totalCount = allScores.length;
+  const overallAverage =
+    totalCount > 0
+      ? round1(allScores.reduce((acc, s) => acc + s, 0) / totalCount)
+      : null;
+  const highestScore = totalCount > 0 ? round1(Math.max(...allScores)) : null;
+
+  const hasTarget =
+    typeof targetGrade === "number" && Number.isFinite(targetGrade);
+  const diffFromTarget =
+    overallAverage !== null && hasTarget
+      ? round1(overallAverage - targetGrade)
+      : null;
+
+  return {
+    semesters,
+    overallAverage,
+    highestScore,
+    totalCount,
+    targetGrade: hasTarget ? targetGrade : null,
+    diffFromTarget,
+    isTargetMet: diffFromTarget !== null ? diffFromTarget >= 0 : null,
+  };
+}

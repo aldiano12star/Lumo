@@ -3,6 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import dynamic from "next/dynamic";
 import {
+  ChevronRight,
   GraduationCap,
   Minus,
   Pencil,
@@ -13,7 +14,10 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { CenterModal } from "@/components/ui/CenterModal";
-import { computeGradesSummary } from "@/lib/companion-helpers";
+import {
+  computeGradesSummary,
+  computeSubjectSemesterBreakdown,
+} from "@/lib/companion-helpers";
 import {
   createGradeAction,
   deleteGradeAction,
@@ -121,11 +125,25 @@ export function AcademicGradesPanel({
   const [scoreInput, setScoreInput] = useState("85");
   const [gradeTitle, setGradeTitle] = useState("");
 
-  // Optional PTN Target Modal
+  // Optional PTN Target Modal (single subject)
   const [targetSubject, setTargetSubject] = useState<SubjectGradeItem | null>(
     null
   );
   const [targetInput, setTargetInput] = useState("");
+
+  // All-subjects Target Rapor Modal (moved from /pengaturan)
+  const [allTargetsOpen, setAllTargetsOpen] = useState(false);
+  const [bulkTargetEdits, setBulkTargetEdits] = useState<Record<string, string>>(
+    {}
+  );
+
+  // Subject Semester 1-5 Detail Modal
+  const [detailSubject, setDetailSubject] = useState<SubjectGradeItem | null>(
+    null
+  );
+
+  // History list expansion (default 5 latest)
+  const [visibleHistoryCount, setVisibleHistoryCount] = useState(5);
 
   // Subject Management Modal (Add / Edit / Safe Delete)
   const [subjectModalOpen, setSubjectModalOpen] = useState(false);
@@ -152,6 +170,34 @@ export function AcademicGradesPanel({
     [subjects, grades, kkmDefault]
   );
   const summaries = gradeSummary.subjects;
+
+  const sortedGrades = useMemo(
+    () =>
+      [...grades].sort((a, b) =>
+        b.recordedAtIso.localeCompare(a.recordedAtIso)
+      ),
+    [grades]
+  );
+
+  const visibleGrades = useMemo(
+    () => sortedGrades.slice(0, visibleHistoryCount),
+    [sortedGrades, visibleHistoryCount]
+  );
+
+  const detailBreakdown = useMemo(() => {
+    if (!detailSubject) return null;
+    const subjectGrades = grades.filter(
+      (g) => g.subjectId === detailSubject.id
+    );
+    return computeSubjectSemesterBreakdown(
+      subjectGrades.map((g) => ({
+        score: g.score,
+        title: g.title,
+        recordedAt: g.recordedAtIso,
+      })),
+      detailSubject.targetGrade
+    );
+  }, [detailSubject, grades]);
 
   const trendPoints = useMemo<GradeTrendPoint[]>(() => {
     if (grades.length === 0) return [];
@@ -277,6 +323,36 @@ export function AcademicGradesPanel({
     });
   }
 
+  function handleSaveBulkSubjectTarget(sub: SubjectGradeItem) {
+    const raw =
+      bulkTargetEdits[sub.id] !== undefined
+        ? bulkTargetEdits[sub.id]
+        : sub.targetGrade !== null
+        ? String(sub.targetGrade)
+        : "";
+    const trimmed = raw.trim();
+    const parsedTarget = trimmed === "" ? null : Number(trimmed);
+
+    if (
+      parsedTarget !== null &&
+      (Number.isNaN(parsedTarget) || parsedTarget < 0 || parsedTarget > 100)
+    ) {
+      toast.error("Target nilai harus 0–100 atau dikosongkan.");
+      return;
+    }
+
+    startTransition(async () => {
+      const res = await upsertSubjectAction({
+        id: sub.id,
+        name: sub.name,
+        colorTag: sub.colorTag,
+        targetGrade: parsedTarget,
+      });
+      if (res.success) toast.success(`Target ${sub.name} disimpan.`);
+      else toast.error(res.message);
+    });
+  }
+
   function openNewSubjectModal() {
     setEditingSubject(null);
     setSubjectNameInput("");
@@ -360,7 +436,17 @@ export function AcademicGradesPanel({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setAllTargetsOpen(true)}
+            disabled={subjects.length === 0}
+            className="min-h-[44px] px-3 rounded-full border border-edge bg-card hover:bg-surface-container-low text-xs font-semibold text-ink flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
+          >
+            <Target className="h-4 w-4 text-primary shrink-0" />
+            <span>Atur Target Rapor</span>
+          </button>
+
           <button
             type="button"
             onClick={openNewSubjectModal}
@@ -453,7 +539,11 @@ export function AcademicGradesPanel({
                   key={item.subjectId}
                   className="rounded-2xl border border-edge bg-card px-3.5 py-2 shadow-xs flex items-center justify-between gap-2"
                 >
-                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <button
+                    type="button"
+                    onClick={() => subjectObj && setDetailSubject(subjectObj)}
+                    className="min-h-[44px] flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer"
+                  >
                     <span
                       className="h-2.5 w-2.5 rounded-full shrink-0"
                       style={{ backgroundColor: item.colorTag }}
@@ -468,7 +558,8 @@ export function AcademicGradesPanel({
                           : "Belum ada nilai"}
                       </p>
                     </div>
-                  </div>
+                    <ChevronRight className="h-4 w-4 text-ink-muted shrink-0" />
+                  </button>
 
                   <div className="flex items-center shrink-0">
                     <button
@@ -499,30 +590,40 @@ export function AcademicGradesPanel({
                 className="rounded-2xl border border-edge bg-card p-4 shadow-xs space-y-2.5"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0 flex-1">
-                    <span
-                      className="h-2.5 w-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: item.colorTag }}
-                    />
-                    <h3 className="text-sm font-bold text-ink truncate">
-                      {item.name}
-                    </h3>
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <span className="text-base font-bold text-ink tabular-nums">
+                  <button
+                    type="button"
+                    onClick={() => subjectObj && setDetailSubject(subjectObj)}
+                    className="min-h-[44px] -my-2 flex items-center justify-between gap-2 min-w-0 flex-1 text-left cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2 min-w-0 flex-1">
+                      <span
+                        className="h-2.5 w-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: item.colorTag }}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <h3 className="text-sm font-bold text-ink truncate">
+                          {item.name}
+                        </h3>
+                        <span className="text-[10px] font-medium text-ink-muted flex items-center gap-0.5">
+                          <span>Lihat Semester 1–5</span>
+                          <ChevronRight className="h-3 w-3 shrink-0" />
+                        </span>
+                      </span>
+                    </span>
+                    <span className="text-base font-bold text-ink tabular-nums shrink-0">
                       {item.averageScore}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        subjectObj && openEditSubjectModal(subjectObj)
-                      }
-                      aria-label={`Kelola mapel ${item.name}`}
-                      className="min-h-[44px] min-w-[44px] -my-2 -mr-2 rounded-xl flex items-center justify-center text-ink-muted hover:text-ink cursor-pointer"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      subjectObj && openEditSubjectModal(subjectObj)
+                    }
+                    aria-label={`Kelola mapel ${item.name}`}
+                    className="min-h-[44px] min-w-[44px] -my-2 -mr-2 rounded-xl flex items-center justify-center text-ink-muted hover:text-ink cursor-pointer shrink-0"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
                 </div>
 
                 <div className="min-w-0 flex-1 flex flex-row items-center gap-1.5 whitespace-nowrap truncate text-xs tabular-nums">
@@ -614,81 +715,109 @@ export function AcademicGradesPanel({
         </div>
       )}
 
-      {/* Grade History List */}
+      {/* Grade History List (Default 5 Latest + Expand/Collapse) */}
       <div className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-ink">Riwayat Nilai</h3>
           <span className="text-xs text-ink-muted tabular-nums">
-            {grades.length} catatan
+            {sortedGrades.length} catatan
           </span>
         </div>
 
-        {grades.length === 0 ? (
+        {sortedGrades.length === 0 ? (
           <p className="text-xs text-ink-muted py-5 text-center">
             Belum ada catatan nilai. Catat hasil latihan atau ulanganmu untuk memantau perkembangan.
           </p>
         ) : (
-          <ul className="divide-y divide-edge/70">
-            {grades.map((g) => (
-              <li
-                key={g.id}
-                className="py-2.5 first:pt-1 last:pb-1 flex items-center justify-between gap-2"
-              >
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <p className="text-sm font-semibold text-ink truncate">
-                    {g.title ||
-                      `${g.subjectName} — ${CATEGORY_LABELS[g.category]}`}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-ink-secondary leading-snug">
-                    <span>{g.subjectName}</span>
-                    <span aria-hidden="true">•</span>
-                    <span className="shrink-0">
-                      {CATEGORY_LABELS[g.category]}
-                    </span>
-                    <span aria-hidden="true">•</span>
-                    <span className="shrink-0 tabular-nums">
-                      {g.recordedAtLabel}
-                    </span>
+          <>
+            <ul className="divide-y divide-edge/70">
+              {visibleGrades.map((g) => (
+                <li
+                  key={g.id}
+                  className="py-2.5 first:pt-1 last:pb-1 flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <p className="text-sm font-semibold text-ink truncate">
+                      {g.title ||
+                        `${g.subjectName} — ${CATEGORY_LABELS[g.category]}`}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-ink-secondary leading-snug">
+                      <span>{g.subjectName}</span>
+                      <span aria-hidden="true">•</span>
+                      <span className="shrink-0">
+                        {CATEGORY_LABELS[g.category]}
+                      </span>
+                      <span aria-hidden="true">•</span>
+                      <span className="shrink-0 tabular-nums">
+                        {g.recordedAtLabel}
+                      </span>
+                    </div>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-0.5 shrink-0">
-                  <span
-                    className={`text-sm font-bold tabular-nums mr-1 ${(() => {
-                      const subjTarget = subjects.find(
-                        (s) => s.id === g.subjectId
-                      )?.targetGrade;
-                      if (subjTarget === null || subjTarget === undefined) {
-                        return "text-ink";
-                      }
-                      return g.score >= subjTarget
-                        ? "text-success"
-                        : "text-danger";
-                    })()}`}
-                  >
-                    {g.score}
-                  </span>
+                  <div className="flex items-center gap-0.5 shrink-0">
+                    <span
+                      className={`text-sm font-bold tabular-nums mr-1 ${(() => {
+                        const subjTarget = subjects.find(
+                          (s) => s.id === g.subjectId
+                        )?.targetGrade;
+                        if (subjTarget === null || subjTarget === undefined) {
+                          return "text-ink";
+                        }
+                        return g.score >= subjTarget
+                          ? "text-success"
+                          : "text-danger";
+                      })()}`}
+                    >
+                      {g.score}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => openEditGrade(g)}
+                      aria-label="Edit nilai"
+                      className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-ink-secondary hover:text-ink cursor-pointer"
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteGrade(g.id)}
+                      disabled={isPending}
+                      aria-label="Hapus nilai"
+                      className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-ink-muted hover:text-danger cursor-pointer disabled:opacity-50"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+
+            {(sortedGrades.length > visibleHistoryCount ||
+              visibleHistoryCount > 5) && (
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1 border-t border-edge/60">
+                {sortedGrades.length > visibleHistoryCount && (
                   <button
                     type="button"
-                    onClick={() => openEditGrade(g)}
-                    aria-label="Edit nilai"
-                    className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-ink-secondary hover:text-ink cursor-pointer"
+                    onClick={() => setVisibleHistoryCount((prev) => prev + 10)}
+                    className="min-h-[44px] px-4 rounded-full border border-edge bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-primary cursor-pointer"
                   >
-                    <Pencil className="h-4 w-4" />
+                    Lihat Lebih Lanjut (+
+                    {sortedGrades.length - visibleHistoryCount} lainnya)
                   </button>
+                )}
+
+                {visibleHistoryCount > 5 && (
                   <button
                     type="button"
-                    onClick={() => handleDeleteGrade(g.id)}
-                    disabled={isPending}
-                    aria-label="Hapus nilai"
-                    className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-ink-muted hover:text-danger cursor-pointer disabled:opacity-50"
+                    onClick={() => setVisibleHistoryCount(5)}
+                    className="min-h-[44px] px-4 rounded-full border border-edge bg-card hover:bg-surface-container-low text-xs font-semibold text-ink-secondary cursor-pointer"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    Tampilkan Ringkas (5 Terbaru)
                   </button>
-                </div>
-              </li>
-            ))}
-          </ul>
+                )}
+              </div>
+            )}
+          </>
         )}
       </div>
 
@@ -812,6 +941,194 @@ export function AcademicGradesPanel({
             className="w-full min-h-[44px] rounded-2xl border border-edge bg-surface-container-low px-3.5 text-sm text-ink tabular-nums"
           />
         </form>
+      </CenterModal>
+
+      {/* Modal Detail Nilai per Mapel (Semester 1–5) */}
+      <CenterModal
+        isOpen={Boolean(detailSubject)}
+        title={detailSubject?.name ?? "Detail Nilai"}
+        onClose={() => setDetailSubject(null)}
+        closeLabel="Tutup detail nilai semester"
+        maxWidthClass="max-w-sm"
+        headerIcon={<GraduationCap className="h-5 w-5 text-primary shrink-0" />}
+        footer={
+          detailSubject ? (
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const sub = detailSubject;
+                  setDetailSubject(null);
+                  openTargetModal(sub);
+                }}
+                className="min-h-[44px] px-3 rounded-full border border-edge bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-ink cursor-pointer"
+              >
+                Atur Target
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const subId = detailSubject.id;
+                  setDetailSubject(null);
+                  openNewGrade(subId);
+                }}
+                className="min-h-[44px] px-3 rounded-full bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-semibold cursor-pointer"
+              >
+                + Tambah Nilai
+              </button>
+            </div>
+          ) : null
+        }
+      >
+        {detailSubject && detailBreakdown && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-3 gap-2">
+              <div className="rounded-2xl border border-edge bg-surface-container-low px-2.5 py-2.5 text-center">
+                <p className="text-[10px] text-ink-muted">Rata-rata</p>
+                <p className="text-base font-bold text-ink tabular-nums">
+                  {detailBreakdown.overallAverage ?? "—"}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-edge bg-surface-container-low px-2.5 py-2.5 text-center">
+                <p className="text-[10px] text-ink-muted">Tertinggi</p>
+                <p className="text-base font-bold text-ink tabular-nums">
+                  {detailBreakdown.highestScore ?? "—"}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-edge bg-surface-container-low px-2.5 py-2.5 text-center">
+                <p className="text-[10px] text-ink-muted">Target</p>
+                <p className="text-base font-bold text-primary tabular-nums">
+                  {detailBreakdown.targetGrade ?? "—"}
+                </p>
+              </div>
+            </div>
+
+            {detailBreakdown.targetGrade !== null &&
+              detailBreakdown.diffFromTarget !== null && (
+                <p
+                  className={`rounded-xl px-3 py-2 text-xs font-semibold text-center tabular-nums ${
+                    detailBreakdown.isTargetMet
+                      ? "bg-success/12 text-success"
+                      : "bg-warning/15 text-warning"
+                  }`}
+                >
+                  {detailBreakdown.isTargetMet
+                    ? `Tercapai (+${detailBreakdown.diffFromTarget} poin dari target)`
+                    : `Kurang ${Math.abs(detailBreakdown.diffFromTarget)} poin dari target`}
+                </p>
+              )}
+
+            <ul className="divide-y divide-edge/60 rounded-2xl border border-edge bg-surface-container-low/70 overflow-hidden">
+              {detailBreakdown.semesters.map((sem) => {
+                const isEmptySem = sem.averageScore === null;
+                const scoreColor =
+                  isEmptySem || detailBreakdown.targetGrade === null
+                    ? isEmptySem
+                      ? "text-ink-muted"
+                      : "text-ink"
+                    : sem.averageScore! >= detailBreakdown.targetGrade
+                    ? "text-success"
+                    : "text-danger";
+
+                return (
+                  <li
+                    key={sem.semester}
+                    className="px-3.5 py-2.5 flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold text-ink">
+                        {sem.label}
+                      </p>
+                      <p className="text-[10px] text-ink-muted tabular-nums">
+                        {isEmptySem
+                          ? "Belum ada"
+                          : sem.gradeCount === 1
+                          ? "1 catatan nilai"
+                          : `Rata-rata dari ${sem.gradeCount} catatan`}
+                      </p>
+                    </div>
+                    <span
+                      className={`text-sm font-bold tabular-nums shrink-0 ${scoreColor}`}
+                    >
+                      {isEmptySem ? "—" : sem.averageScore}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+      </CenterModal>
+
+      {/* Modal Atur Target Nilai Rapor Semua Mapel */}
+      <CenterModal
+        isOpen={allTargetsOpen}
+        title="Target Nilai Rapor"
+        onClose={() => setAllTargetsOpen(false)}
+        closeLabel="Tutup target nilai rapor"
+        maxWidthClass="max-w-md"
+        headerIcon={<Target className="h-5 w-5 text-primary shrink-0" />}
+      >
+        <div className="space-y-3">
+          <p className="text-xs text-ink-secondary leading-relaxed">
+            Isi patokan KKM atau target rapor PTN per mata pelajaran (0–100), atau kosongkan bila belum ditentukan.
+          </p>
+
+          <ul className="space-y-2 max-h-[55dvh] overflow-y-auto pr-0.5">
+            {subjects.map((sub) => {
+              const currentVal =
+                bulkTargetEdits[sub.id] !== undefined
+                  ? bulkTargetEdits[sub.id]
+                  : sub.targetGrade !== null
+                  ? String(sub.targetGrade)
+                  : "";
+
+              return (
+                <li
+                  key={sub.id}
+                  className="flex items-center justify-between gap-2 rounded-2xl border border-edge bg-surface-container-low px-3 py-2"
+                >
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <span
+                      className="h-2.5 w-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: sub.colorTag }}
+                    />
+                    <span className="text-xs font-semibold text-ink leading-snug truncate">
+                      {sub.name}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      step="0.5"
+                      value={currentVal}
+                      onChange={(e) =>
+                        setBulkTargetEdits((prev) => ({
+                          ...prev,
+                          [sub.id]: e.target.value,
+                        }))
+                      }
+                      aria-label={`Target nilai ${sub.name}`}
+                      placeholder="Target"
+                      className="w-20 min-h-[44px] rounded-xl border border-edge bg-card px-2.5 text-xs text-ink tabular-nums"
+                    />
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => handleSaveBulkSubjectTarget(sub)}
+                      className="min-h-[44px] px-3 rounded-xl bg-card border border-edge hover:bg-surface-container text-xs font-semibold text-primary cursor-pointer disabled:opacity-50"
+                    >
+                      Simpan
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       </CenterModal>
 
       {/* Modal Tambah / Edit / Hapus Mapel */}

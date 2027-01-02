@@ -72,6 +72,7 @@ function FloatingBottomNavInner({ subjects = [] }: FloatingBottomNavProps) {
         <Link
           href={href}
           prefetch={true}
+          data-sfx="custom"
           onClick={() => {
             if (!isActive) playSfx("tap");
           }}
@@ -115,6 +116,7 @@ function FloatingBottomNavInner({ subjects = [] }: FloatingBottomNavProps) {
           <li className="flex justify-center">
             <m.button
               type="button"
+              data-sfx="custom"
               whileTap={{ scale: 0.9 }}
               transition={{ type: "spring", stiffness: 500, damping: 24 }}
               onClick={() => openDrawer("voice")}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Trees } from "lucide-react";
 import { useLab } from "@/components/lab/LabProvider";
 import { ForestTreeCanvas } from "@/components/lab/ForestTreeCanvas";
@@ -25,6 +25,20 @@ export function MemoryForestCard({
   const [selectedMonth, setSelectedMonth] = useState<MemoryForestMonth | null>(
     null
   );
+  const [yearFilter, setYearFilter] = useState<string>("ALL");
+
+  const availableYears = useMemo(() => {
+    const years = Array.from(new Set(months.map((m) => m.monthKey.slice(0, 4))));
+    return years.sort((a, b) => b.localeCompare(a));
+  }, [months]);
+
+  const visibleMonths = useMemo(
+    () =>
+      yearFilter === "ALL"
+        ? months
+        : months.filter((m) => m.monthKey.startsWith(`${yearFilter}-`)),
+    [months, yearFilter]
+  );
 
   const grownCount = months.filter((m) => m.stage > 0).length;
 
@@ -45,24 +59,58 @@ export function MemoryForestCard({
           <Trees className="h-5 w-5 text-success shrink-0" />
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-bold text-ink truncate">
-              Hutan Kenangan (12 Bulan)
+              Hutan Kenangan
             </h2>
             <p className="text-xs text-ink-muted tabular-nums truncate">
-              {grownCount}/12 Bulan Terisi • Ketuk bulan untuk ganti bibit
+              {months.length} Bulan · {grownCount} Pohon • Ketuk untuk ganti bibit
             </p>
           </div>
         </div>
       </div>
 
+      {/* Year Filter Pills (shown automatically when spanning > 1 calendar year) */}
+      {availableYears.length > 1 && (
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <button
+            type="button"
+            aria-pressed={yearFilter === "ALL"}
+            onClick={() => setYearFilter("ALL")}
+            className={`min-h-[44px] px-3.5 rounded-full border text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+              yearFilter === "ALL"
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-edge bg-surface-container-low text-ink-secondary hover:text-ink"
+            }`}
+          >
+            Semua
+          </button>
+          {availableYears.map((yr) => (
+            <button
+              key={yr}
+              type="button"
+              aria-pressed={yearFilter === yr}
+              onClick={() => setYearFilter(yr)}
+              className={`min-h-[44px] px-3.5 rounded-full border text-xs font-semibold tabular-nums whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                yearFilter === yr
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-edge bg-surface-container-low text-ink-secondary hover:text-ink"
+              }`}
+            >
+              {yr}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Responsive 2-col (375px) / 3-4 col (desktop) forest gallery */}
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
-        {months.map((m) => {
+        {visibleMonths.map((m) => {
           const species = getSpeciesForMonth(m);
           const speciesMeta = getTreeSpeciesMeta(species);
           return (
             <button
               key={m.monthKey}
               type="button"
+              data-sfx="custom"
               onClick={() => {
                 setSelectedMonth(m);
                 playSfx("tap");
@@ -148,6 +196,7 @@ export function MemoryForestCard({
                       <button
                         key={sp.id}
                         type="button"
+                        data-sfx="custom"
                         aria-pressed={selected}
                         onClick={() => {
                           setMonthlySeed(selectedMonth.monthKey, sp.id);

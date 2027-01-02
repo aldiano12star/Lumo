@@ -9,7 +9,6 @@ import {
   CloudSun,
   Download,
   FlaskConical,
-  GraduationCap,
   LocateFixed,
   LogOut,
   Send,
@@ -27,7 +26,6 @@ import {
   updateNotificationScheduleAction,
   updateProfileSettingsAction,
 } from "@/server/actions/system.actions";
-import { upsertSubjectAction } from "@/server/actions/academic.actions";
 import { toast } from "@/components/ui/Toast";
 
 export interface SettingsProfile {
@@ -57,17 +55,9 @@ export interface SettingsScheduleSlot {
   isEnabled: boolean;
 }
 
-export interface SettingsSubject {
-  id: string;
-  name: string;
-  colorTag: string;
-  targetGrade: number | null;
-}
-
 interface SettingsClientViewProps {
   profile: SettingsProfile;
   schedules: SettingsScheduleSlot[];
-  subjects: SettingsSubject[];
   vapidPublicKey: string;
 }
 
@@ -111,7 +101,6 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
 export function SettingsClientView({
   profile,
   schedules,
-  subjects,
   vapidPublicKey,
 }: SettingsClientViewProps) {
   const { setTheme } = useTheme();
@@ -138,9 +127,6 @@ export function SettingsClientView({
   // Schedule preview selector
   const [previewSlot, setPreviewSlot] =
     useState<ScheduleSlotTypeValue>("MORNING_BRIEFING");
-
-  // Optional subject target inline edits keyed by subjectId
-  const [targetEdits, setTargetEdits] = useState<Record<string, string>>({});
 
   const savingsTargetPct = 100 - expenseLimitPct;
 
@@ -251,36 +237,6 @@ export function SettingsClientView({
     startTransition(async () => {
       const res = await sendTestTelegramAction();
       if (res.success) toast.success(res.message);
-      else toast.error(res.message);
-    });
-  }
-
-  function handleSaveSubjectTarget(sub: SettingsSubject) {
-    const raw =
-      targetEdits[sub.id] !== undefined
-        ? targetEdits[sub.id]
-        : sub.targetGrade !== null
-        ? String(sub.targetGrade)
-        : "";
-    const trimmed = raw.trim();
-    const parsedTarget = trimmed === "" ? null : Number(trimmed);
-
-    if (
-      parsedTarget !== null &&
-      (Number.isNaN(parsedTarget) || parsedTarget < 0 || parsedTarget > 100)
-    ) {
-      toast.error("Target nilai harus 0–100 atau dikosongkan.");
-      return;
-    }
-
-    startTransition(async () => {
-      const res = await upsertSubjectAction({
-        id: sub.id,
-        name: sub.name,
-        colorTag: sub.colorTag,
-        targetGrade: parsedTarget,
-      });
-      if (res.success) toast.success(`Target ${sub.name} disimpan.`);
       else toast.error(res.message);
     });
   }
@@ -558,72 +514,6 @@ export function SettingsClientView({
           <p className="text-xs text-ink-secondary leading-relaxed">
             &ldquo;{SLOT_PREVIEW_COPY[previewSlot]}&rdquo;
           </p>
-        </div>
-      </section>
-
-      {/* 4. Target Nilai Mapel Opsional */}
-      <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-4">
-        <div className="space-y-2.5">
-          <div className="flex items-center gap-2">
-            <GraduationCap className="h-5 w-5 text-accent-amber shrink-0" />
-            <h2 className="text-base font-bold text-ink">
-              Target Nilai Mapel (Opsional)
-            </h2>
-          </div>
-
-          <ul className="space-y-2">
-            {subjects.map((sub) => {
-              const currentVal =
-                targetEdits[sub.id] !== undefined
-                  ? targetEdits[sub.id]
-                  : sub.targetGrade !== null
-                  ? String(sub.targetGrade)
-                  : "";
-
-              return (
-                <li
-                  key={sub.id}
-                  className="flex items-center justify-between gap-2 rounded-2xl border border-edge bg-surface-container-low px-3 py-2"
-                >
-                  <div className="flex items-center gap-2 min-w-0 flex-1">
-                    <span
-                      className="h-2.5 w-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: sub.colorTag }}
-                    />
-                    <span className="text-xs font-semibold text-ink leading-snug">
-                      {sub.name}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <input
-                      type="number"
-                      min={0}
-                      max={100}
-                      step="0.5"
-                      value={currentVal}
-                      onChange={(e) =>
-                        setTargetEdits((prev) => ({
-                          ...prev,
-                          [sub.id]: e.target.value,
-                        }))
-                      }
-                      placeholder="Target"
-                      className="w-20 min-h-[44px] rounded-xl border border-edge bg-card px-2.5 text-xs text-ink tabular-nums"
-                    />
-                    <button
-                      type="button"
-                      disabled={isPending}
-                      onClick={() => handleSaveSubjectTarget(sub)}
-                      className="min-h-[44px] px-3 rounded-xl bg-card border border-edge hover:bg-surface-container text-xs font-semibold text-primary cursor-pointer"
-                    >
-                      Simpan
-                    </button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
         </div>
       </section>
 

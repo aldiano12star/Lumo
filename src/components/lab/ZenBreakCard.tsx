@@ -29,6 +29,7 @@ export default function ZenBreakCard({ embedded = false }: ZenBreakCardProps) {
         </div>
         <button
           type="button"
+          data-sfx="custom"
           onClick={() => {
             setFlag("zenBreak", true);
             playSfx("toggle");
@@ -65,6 +66,7 @@ export default function ZenBreakCard({ embedded = false }: ZenBreakCardProps) {
       <div className="grid grid-cols-2 gap-1.5">
         <button
           type="button"
+          data-sfx="custom"
           aria-pressed={mode === "bubbles"}
           onClick={() => {
             setMode("bubbles");
@@ -81,6 +83,7 @@ export default function ZenBreakCard({ embedded = false }: ZenBreakCardProps) {
 
         <button
           type="button"
+          data-sfx="custom"
           aria-pressed={mode === "sand"}
           onClick={() => {
             setMode("sand");

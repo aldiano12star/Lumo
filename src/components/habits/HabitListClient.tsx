@@ -2,8 +2,9 @@
 
 import {
   Suspense,
+  useEffect,
   useMemo,
-  useOptimistic,
+  useRef,
   useState,
   useTransition,
 } from "react";
@@ -78,11 +79,6 @@ interface HabitListClientProps {
   dailyQuestBonusXp?: number;
 }
 
-type OptimisticStep = {
-  habitId: string;
-  action: "TOGGLE" | "INCREMENT" | "DECREMENT";
-};
-
 function HabitListInner({
   habits,
   monthlyConsistencyPct,
@@ -117,83 +113,154 @@ function HabitListInner({
 
   const [isPending, startTransition] = useTransition();
 
-  const [optimisticHabits, applyOptimistic] = useOptimistic(
-    habits,
-    (currentList, update: OptimisticStep) =>
-      currentList.map((item) => {
-        if (item.id !== update.habitId) return item;
-        let nextCount = item.currentCount;
-        if (update.action === "TOGGLE") {
-          nextCount = item.isCompleted ? 0 : item.targetCount;
-        } else if (update.action === "INCREMENT") {
-          nextCount = Math.min(item.targetCount, item.currentCount + 1);
-        } else {
-          nextCount = Math.max(0, item.currentCount - 1);
-        }
+  // Rapid-tap responsive local overrides + per-habit serialized action queues
+  const [localCounts, setLocalCounts] = useState<Record<string, number>>({});
+  const localCountsRef = useRef<Record<string, number>>({});
+  const pendingOpsRef = useRef<Map<string, number>>(new Map());
+  const actionQueuesRef = useRef<Map<string, Promise<void>>>(new Map());
+
+  useEffect(() => {
+    localCountsRef.current = localCounts;
+  }, [localCounts]);
+
+  const effectiveHabits = useMemo(
+    () =>
+      habits.map((item) => {
+        const override = localCounts[item.id];
+        if (override === undefined) return item;
+        const clamped = Math.max(0, Math.min(item.targetCount, override));
         return {
           ...item,
-          currentCount: nextCount,
-          isCompleted: nextCount >= item.targetCount,
+          currentCount: clamped,
+          isCompleted: clamped >= item.targetCount,
         };
-      })
+      }),
+    [habits, localCounts]
   );
 
   const filteredHabits = useMemo(() => {
-    if (timeFilter === "ALL") return optimisticHabits;
-    return optimisticHabits.filter(
+    if (timeFilter === "ALL") return effectiveHabits;
+    return effectiveHabits.filter(
       (h) => h.timeOfDay === timeFilter || h.timeOfDay === "ANYTIME"
     );
-  }, [optimisticHabits, timeFilter]);
+  }, [effectiveHabits, timeFilter]);
 
   function handleStep(
     habitId: string,
     action: "TOGGLE" | "INCREMENT" | "DECREMENT"
   ) {
-    const prevHabit = habits.find((h) => h.id === habitId);
-    const wasCompleted = prevHabit?.isCompleted ?? false;
-    const prevCount = prevHabit?.currentCount ?? 0;
-    const targetCount = prevHabit?.targetCount ?? 1;
+    const baseHabit = habits.find((h) => h.id === habitId);
+    if (!baseHabit) return;
 
-    if (action === "INCREMENT" && targetCount > 1) {
-      const nextStep = Math.min(targetCount, prevCount + 1);
-      playSfx("habitStep", { step: nextStep, total: targetCount });
-    } else if (action === "DECREMENT") {
-      playSfx("tap");
+    const targetCount = Math.max(1, baseHabit.targetCount);
+    const prevCount =
+      localCountsRef.current[habitId] !== undefined
+        ? localCountsRef.current[habitId]
+        : baseHabit.currentCount;
+    const wasCompleted = prevCount >= targetCount;
+
+    let nextCount = prevCount;
+    if (action === "TOGGLE") {
+      nextCount = wasCompleted ? 0 : targetCount;
+    } else if (action === "INCREMENT") {
+      nextCount = Math.min(targetCount, prevCount + 1);
+    } else {
+      nextCount = Math.max(0, prevCount - 1);
     }
 
-    startTransition(async () => {
-      applyOptimistic({ habitId, action });
-      const res = await stepHabitLogAction({
-        habitId,
-        dateKey: todayDateKey,
-        action,
-      });
-      if (!res.success) {
-        toast.error(res.message);
-      } else if (res.data?.isCompleted && !wasCompleted) {
-        triggerHaptic("success");
-        setWaterPulseKey((k) => k + 1);
-        const allNowCompleted =
-          habits.length > 0 &&
-          habits.every((h) => h.id === habitId || h.isCompleted);
-        if (res.data.leveledUp) {
-          playSfx("levelUp");
-          void fireCelebration("level_up");
-          toast.success("Naik level! Habit selesai (+10 XP)!");
-        } else if (allNowCompleted) {
-          playSfx("complete");
-          playSfx("waterDrop");
-          void fireCelebration("habit_all");
-          toast.success("Semua habit hari ini beres! +10 XP");
-        } else {
-          playSfx("complete");
-          playSfx("waterDrop");
-          toast.success("+10 XP · Habit selesai!");
-        }
+    if (nextCount === prevCount) return;
+
+    const nextCompleted = nextCount >= targetCount;
+
+    // Immediate tactile feedback (allows rapid +1/+1/+1 or -1/-1 without UI lock)
+    localCountsRef.current = {
+      ...localCountsRef.current,
+      [habitId]: nextCount,
+    };
+    setLocalCounts(localCountsRef.current);
+
+    if (action === "INCREMENT") {
+      if (nextCompleted && !wasCompleted) {
+        playSfx("complete");
+        playSfx("waterDrop");
       } else {
-        triggerHaptic("light");
+        playSfx("habitStep", { step: nextCount, total: targetCount });
       }
-    });
+      triggerHaptic(nextCompleted && !wasCompleted ? "success" : "light");
+    } else if (action === "DECREMENT") {
+      playSfx("habitUndo");
+      triggerHaptic("light");
+    } else if (nextCompleted) {
+      playSfx("complete");
+      playSfx("waterDrop");
+      triggerHaptic("success");
+    } else {
+      playSfx("habitUndo");
+      triggerHaptic("light");
+    }
+
+    // Track in-flight count and serialize server mutations per habit to prevent race overwrites
+    const nextPendingCount = (pendingOpsRef.current.get(habitId) ?? 0) + 1;
+    pendingOpsRef.current.set(habitId, nextPendingCount);
+
+    const prevChain = actionQueuesRef.current.get(habitId) ?? Promise.resolve();
+    const nextChain = prevChain
+      .catch(() => {})
+      .then(async () => {
+        const res = await stepHabitLogAction({
+          habitId,
+          dateKey: todayDateKey,
+          action,
+        });
+
+        const remaining = (pendingOpsRef.current.get(habitId) ?? 1) - 1;
+        pendingOpsRef.current.set(habitId, Math.max(0, remaining));
+
+        if (!res.success) {
+          toast.error(res.message);
+          if (remaining === 0) {
+            setLocalCounts((prev) => {
+              const copy = { ...prev };
+              delete copy[habitId];
+              localCountsRef.current = copy;
+              return copy;
+            });
+          }
+          return;
+        }
+
+        if (remaining === 0 && res.data) {
+          const syncedCount = res.data.currentCount;
+          localCountsRef.current = {
+            ...localCountsRef.current,
+            [habitId]: syncedCount,
+          };
+          setLocalCounts(localCountsRef.current);
+        }
+
+        if (res.data?.isCompleted && nextCompleted && !wasCompleted) {
+          setWaterPulseKey((k) => k + 1);
+          const allNowCompleted =
+            habits.length > 0 &&
+            habits.every(
+              (h) =>
+                h.id === habitId ||
+                (localCountsRef.current[h.id] ?? h.currentCount) >= h.targetCount
+            );
+          if (res.data.leveledUp) {
+            playSfx("levelUp");
+            void fireCelebration("level_up");
+            toast.success("Naik level! Habit selesai (+10 XP)!");
+          } else if (allNowCompleted) {
+            void fireCelebration("habit_all");
+            toast.success("Semua habit hari ini beres! +10 XP");
+          } else {
+            toast.success("+10 XP · Habit selesai!");
+          }
+        }
+      });
+
+    actionQueuesRef.current.set(habitId, nextChain);
   }
 
   function handleDelete(id: string) {
@@ -328,8 +395,8 @@ function HabitListInner({
                 {habit.habitType === "BOOLEAN" ? (
                   <button
                     type="button"
+                    data-sfx="custom"
                     onClick={() => handleStep(habit.id, "TOGGLE")}
-                    disabled={isPending}
                     className="min-h-[44px] min-w-0 flex-1 flex items-center gap-3 text-left cursor-pointer"
                   >
                     <span
@@ -382,9 +449,10 @@ function HabitListInner({
                       <div className="flex items-center gap-1.5 shrink-0">
                         <m.button
                           type="button"
+                          data-sfx="custom"
                           whileTap={{ scale: 0.92 }}
                           onClick={() => handleStep(habit.id, "DECREMENT")}
-                          disabled={isPending || habit.currentCount <= 0}
+                          disabled={habit.currentCount <= 0}
                           aria-label={`Kurangi ${habit.title}`}
                           className="min-h-[44px] min-w-[44px] rounded-xl border border-edge bg-surface-container-low hover:bg-surface-container flex items-center justify-center text-ink-secondary disabled:opacity-40 cursor-pointer"
                         >
@@ -392,11 +460,10 @@ function HabitListInner({
                         </m.button>
                         <m.button
                           type="button"
+                          data-sfx="custom"
                           whileTap={{ scale: 0.92 }}
                           onClick={() => handleStep(habit.id, "INCREMENT")}
-                          disabled={
-                            isPending || habit.currentCount >= habit.targetCount
-                          }
+                          disabled={habit.currentCount >= habit.targetCount}
                           aria-label={`Tambah ${habit.title}`}
                           className={`min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center cursor-pointer disabled:opacity-45 ${
                             habit.isCompleted

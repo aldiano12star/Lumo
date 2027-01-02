@@ -29,6 +29,7 @@ export function AudioQuickControl() {
     <>
       <button
         type="button"
+        data-sfx="custom"
         onClick={() => {
           playSfx("tap");
           setOpen(true);
@@ -68,6 +69,7 @@ export function AudioQuickControl() {
           <div className="flex items-center gap-2">
             <button
               type="button"
+              data-sfx="custom"
               onClick={() => {
                 const willUnmute = state.audio.muted;
                 toggleMuted();
@@ -96,6 +98,7 @@ export function AudioQuickControl() {
             {availableCount > 1 && (
               <button
                 type="button"
+                data-sfx="custom"
                 onClick={() => {
                   const next = cycleBgmTrack();
                   if (next) playSfx("toggle");
@@ -140,6 +143,7 @@ export function AudioQuickControl() {
                   <button
                     key={track.id}
                     type="button"
+                    data-sfx="custom"
                     disabled={!track.available}
                     aria-pressed={isSelected}
                     onClick={() => {
@@ -213,6 +217,7 @@ export function AudioQuickControl() {
               <button
                 type="button"
                 role="switch"
+                data-sfx="custom"
                 aria-checked={state.audio.sfxEnabled}
                 aria-label="Aktifkan efek suara game"
                 onClick={() => {

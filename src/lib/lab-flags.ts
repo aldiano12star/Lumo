@@ -143,10 +143,10 @@ export const LAB_ROADMAP: readonly LabRoadmapItem[] = [
   },
   {
     key: "memoryForest",
-    title: "Hutan Kenangan (12 Bulan)",
+    title: "Hutan Kenangan",
     wave: "2C",
     status: "MAIN_APP",
-    summary: "Kini ada di tombol ringkas Taman Cahaya pada tab Habit.",
+    summary: "Dinamis sejak Januari 2027 tanpa batas 12 bulan, tersedia di tab Habit.",
   },
   {
     key: "heatmap365",

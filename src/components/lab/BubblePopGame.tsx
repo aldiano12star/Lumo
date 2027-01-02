@@ -146,6 +146,7 @@ export function BubblePopGame() {
           <button
             type="button"
             role="switch"
+            data-sfx="custom"
             aria-checked={autoRegrow}
             onClick={() => {
               setAutoRegrow((prev) => !prev);
@@ -162,6 +163,7 @@ export function BubblePopGame() {
 
           <button
             type="button"
+            data-sfx="custom"
             onClick={handleRefillAll}
             className="min-h-[44px] px-3 rounded-full border border-edge bg-surface-container-low hover:bg-surface-container text-[11px] font-semibold text-ink inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
           >
@@ -184,6 +186,7 @@ export function BubblePopGame() {
             <button
               key={bubble.id}
               type="button"
+              data-sfx="custom"
               data-bubble-id={bubble.id}
               aria-label={
                 bubble.popped

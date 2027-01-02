@@ -6,6 +6,7 @@ import {
   buildMemoryForest,
   buildMonthlyWrapped,
   getDaysInMonthKey,
+  MEMORY_FOREST_START_MONTH,
   shiftMonthKeySafe,
   type MemoryForestMonth,
   type MemoryMonthInput,
@@ -22,8 +23,8 @@ export interface MemoriesSummaryResult {
 }
 
 /**
- * Shared read-only aggregator for 12-month Memory Forest (/habit) and Lumo Wrapped (/rapor).
- * Uses minimal select projections and parallel Promise.all without sending raw rows to the client.
+ * Shared read-only aggregator for dynamic Memory Forest (/habit, since Jan 2027)
+ * and Lumo Wrapped (/rapor). Uses minimal select projections without sending raw rows.
  */
 export async function getMemoriesSummary(
   now: Date = new Date(),
@@ -32,7 +33,10 @@ export async function getMemoriesSummary(
   const includeFinance = options.includeFinance ?? false;
   const todayKey = getWibDateKey(now);
   const currentMonthKey = todayKey.slice(0, 7);
-  const earliestMonthKey = shiftMonthKeySafe(currentMonthKey, -11);
+  const earliestMonthKey =
+    currentMonthKey < MEMORY_FOREST_START_MONTH
+      ? currentMonthKey
+      : MEMORY_FOREST_START_MONTH;
   const earliestMonthRangeStart = getWibMonthRangeFromKey(earliestMonthKey).start;
   const currentMonthRange = getWibMonthRangeFromKey(currentMonthKey);
 
@@ -229,8 +233,13 @@ export async function getMemoriesSummary(
     });
   }
 
-  for (let i = 0; i < 12; i++) {
-    const mk = shiftMonthKeySafe(currentMonthKey, -i);
+  let cursor = currentMonthKey;
+  let guard = 0;
+  while (cursor >= earliestMonthKey && guard < 600) {
+    const mk = cursor;
+    cursor = shiftMonthKeySafe(cursor, -1);
+    guard += 1;
+
     const bucket = ensureMonthBucket(mk);
     const activeSet = monthActiveDaySets.get(mk);
     bucket.activeDays = Math.min(getDaysInMonthKey(mk), activeSet?.size ?? 0);

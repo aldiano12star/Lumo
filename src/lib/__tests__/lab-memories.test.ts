@@ -5,6 +5,7 @@ import {
   buildYearHeatmap,
   isTreeSpecies,
   mapGrowthScoreToStage,
+  MEMORY_FOREST_START_MONTH,
 } from "@/lib/lab-memories";
 
 describe("buildYearHeatmap", () => {
@@ -48,8 +49,14 @@ describe("buildYearHeatmap", () => {
 });
 
 describe("buildMemoryForest", () => {
-  it("generates 12 unique consecutive months crossing year boundary cleanly", () => {
-    const forest = buildMemoryForest("2027-01-02", {
+  it("starts dynamically from 2027-01 without pre-2027 empty plots or 12-month cap", () => {
+    expect(MEMORY_FOREST_START_MONTH).toBe("2027-01");
+
+    // Pre-start date yields no empty plots
+    expect(buildMemoryForest("2026-12-31", {})).toEqual([]);
+
+    // Jan 2027 -> exactly 1 plot (2027-01)
+    const jan2027 = buildMemoryForest("2027-01-02", {
       "2027-01": {
         activeDays: 2,
         totalCompletions: 4,
@@ -59,24 +66,39 @@ describe("buildMemoryForest", () => {
       "2026-12": {
         activeDays: 24,
         totalCompletions: 35,
+      },
+    });
+    expect(jan2027).toHaveLength(1);
+    expect(jan2027[0].monthKey).toBe("2027-01");
+    expect(jan2027[0].stage).toBeGreaterThanOrEqual(1);
+    expect(isTreeSpecies(jan2027[0].defaultSpecies)).toBe(true);
+    expect(isTreeSpecies("kaktus")).toBe(false);
+
+    // Mar 2027 -> exactly 3 plots (2027-03 .. 2027-01)
+    const mar2027 = buildMemoryForest("2027-03-15", {
+      "2027-02": {
+        activeDays: 24,
+        totalCompletions: 35,
         tasksDone: 8,
         perfectDays: 6,
       },
     });
+    expect(mar2027.map((m) => m.monthKey)).toEqual([
+      "2027-03",
+      "2027-02",
+      "2027-01",
+    ]);
+    expect(mar2027[1].stage).toBe(5);
+    expect(mar2027[1].stageLabel).toBe("Mekar Penuh");
+    expect(mar2027[0].stage).toBe(0);
+    expect(mar2027[0].stageLabel).toBe("Lahan Kosong");
 
-    expect(forest.length).toBe(12);
-    const keys = new Set(forest.map((m) => m.monthKey));
-    expect(keys.size).toBe(12);
-    expect(forest[0].monthKey).toBe("2027-01");
-    expect(forest[1].monthKey).toBe("2026-12");
-    expect(forest[11].monthKey).toBe("2026-02");
-
-    expect(forest[1].stage).toBe(5);
-    expect(forest[1].stageLabel).toBe("Mekar Penuh");
-    expect(forest[2].stage).toBe(0);
-    expect(forest[2].stageLabel).toBe("Lahan Kosong");
-    expect(isTreeSpecies(forest[0].defaultSpecies)).toBe(true);
-    expect(isTreeSpecies("kaktus")).toBe(false);
+    // Apr 2028 -> exactly 16 plots (no 12-month cap!)
+    const apr2028 = buildMemoryForest("2028-04-01", {});
+    expect(apr2028).toHaveLength(16);
+    expect(apr2028[0].monthKey).toBe("2028-04");
+    expect(apr2028[15].monthKey).toBe("2027-01");
+    expect(new Set(apr2028.map((m) => m.monthKey)).size).toBe(16);
   });
 
   it("maps growth score thresholds to stages 0..5", () => {
@@ -109,8 +131,8 @@ describe("buildMonthlyWrapped", () => {
   });
 
   it("computes accurate persona and metrics for an active month", () => {
-    const forest = buildMemoryForest("2027-01-02", {
-      "2026-12": {
+    const forest = buildMemoryForest("2027-03-02", {
+      "2027-02": {
         activeDays: 20,
         totalCompletions: 28,
         totalHabitSteps: 85,
@@ -119,9 +141,9 @@ describe("buildMonthlyWrapped", () => {
         questsDone: 4,
       },
     });
-    const dec = forest[1];
+    const feb = forest.find((m) => m.monthKey === "2027-02")!;
     const wrapped = buildMonthlyWrapped({
-      month: dec,
+      month: feb,
       input: {
         topHabitName: "Salat 5 Waktu",
         bestStreakInMonth: 9,

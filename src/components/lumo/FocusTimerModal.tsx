@@ -221,6 +221,7 @@ export function FocusTimerModal({
           <div className="grid grid-cols-3 gap-1.5">
             <button
               type="button"
+              data-sfx="custom"
               disabled={!focusTrack?.available}
               aria-pressed={isFocusSelected}
               onClick={() => {
@@ -239,6 +240,7 @@ export function FocusTimerModal({
             </button>
             <button
               type="button"
+              data-sfx="custom"
               disabled={!idleTrack?.available}
               aria-pressed={isIdleSelected}
               onClick={() => {
@@ -257,6 +259,7 @@ export function FocusTimerModal({
             </button>
             <button
               type="button"
+              data-sfx="custom"
               aria-pressed={labState.audio.muted}
               onClick={() => {
                 const willUnmute = labState.audio.muted;
@@ -290,6 +293,7 @@ export function FocusTimerModal({
             {status === "COMPLETED" && labState.flags.zenBreak && (
               <button
                 type="button"
+                data-sfx="custom"
                 onClick={() => {
                   playSfx("tap");
                   setBreakOpen(true);

@@ -258,6 +258,36 @@ export function LabProvider({
     };
   }, [clearUnlockListeners]);
 
+  // Global lightweight delegated UI SFX (bubble phase + 80ms dedup prevents double-sound anywhere)
+  useEffect(() => {
+    if (!isReady || typeof document === "undefined") return;
+
+    const handleDocumentClick = (e: MouseEvent) => {
+      if (!audioRef.current.sfxEnabled || audioRef.current.muted) return;
+      const target = e.target;
+      if (!(target instanceof Element)) return;
+      const interactive = target.closest(
+        'button:not(:disabled), [role="button"]:not([aria-disabled="true"]), a[href]'
+      );
+      if (!interactive) return;
+      if (interactive.closest('[data-sfx="custom"], [data-sfx="none"]')) {
+        return;
+      }
+      if (
+        typeof performance !== "undefined" &&
+        performance.now() - audioEngine.getLastSfxAt() < 80
+      ) {
+        return;
+      }
+      audioEngine.playSfx("tap", { volume: audioRef.current.sfxVolume });
+    };
+
+    document.addEventListener("click", handleDocumentClick);
+    return () => {
+      document.removeEventListener("click", handleDocumentClick);
+    };
+  }, [isReady]);
+
   // Global Ctrl+K / Cmd+K listener (disabled when commandPalette flag is off)
   useEffect(() => {
     if (!isReady || !state.flags.commandPalette) {

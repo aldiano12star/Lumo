@@ -2,6 +2,7 @@ export type SfxKind =
   | "tap"
   | "toggle"
   | "habitStep"
+  | "habitUndo"
   | "complete"
   | "waterDrop"
   | "lumoPoke"
@@ -47,6 +48,11 @@ export function getHabitStepFrequency(step = 1, total = 5): number {
 
 class LumoAudioEngine {
   private ctx: AudioContext | null = null;
+  private lastSfxAtMs = 0;
+
+  public getLastSfxAt(): number {
+    return this.lastSfxAtMs;
+  }
 
   private ensureContext(): AudioContext | null {
     if (typeof window === "undefined") return null;
@@ -122,6 +128,10 @@ class LumoAudioEngine {
     const ctx = this.ensureContext();
     if (!ctx) return;
 
+    if (typeof performance !== "undefined") {
+      this.lastSfxAtMs = performance.now();
+    }
+
     const v = volume * 0.24;
 
     switch (kind) {
@@ -171,6 +181,27 @@ class LumoAudioEngine {
           duration: 0.09,
           peakGain: v * 0.18,
           cutoffHz: 2600,
+        });
+        break;
+      }
+
+      case "habitUndo": {
+        this.playWarmTone(ctx, {
+          freq: 392,
+          endFreq: 294,
+          type: "triangle",
+          duration: 0.095,
+          peakGain: v * 0.56,
+          cutoffHz: 1400,
+        });
+        this.playWarmTone(ctx, {
+          freq: 294,
+          endFreq: 247,
+          type: "sine",
+          startOffset: 0.032,
+          duration: 0.075,
+          peakGain: v * 0.28,
+          cutoffHz: 1200,
         });
         break;
       }
