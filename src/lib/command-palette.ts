@@ -2,6 +2,7 @@ export type LabTabId =
   | "all"
   | "visual"
   | "study"
+  | "relaksasi"
   | "data"
   | "bot";
 
@@ -9,6 +10,7 @@ export const VALID_LAB_TABS: readonly LabTabId[] = [
   "all",
   "visual",
   "study",
+  "relaksasi",
   "data",
   "bot",
 ] as const;
@@ -18,6 +20,7 @@ export function parseLabTabParam(
 ): LabTabId {
   const val = Array.isArray(raw) ? raw[0] : raw;
   if (val === "belajar") return "study";
+  if (val === "zen" || val === "rehat" || val === "bubble") return "relaksasi";
   if (val === "memories" || val === "kenangan") return "data";
   if (val === "integration" || val === "audio" || val === "telegram") return "bot";
   if (val === "system" || val === "sistem" || val === "games" || val === "permainan") {
@@ -202,8 +205,25 @@ export const COMMAND_PALETTE_ITEMS: readonly CommandPaletteItem[] = [
       "mermaid",
       "diagram",
       "catatan",
+      "prompt ai",
     ],
     href: "/lab?tab=study",
+  },
+  {
+    id: "lab-relaksasi",
+    group: "lab",
+    label: "Rehat Anti-Stres: Gelembung & Pasir Zen",
+    hint: "Tab Relaksasi",
+    keywords: [
+      "gelembung",
+      "bubble",
+      "pasir",
+      "zen",
+      "rehat",
+      "santai",
+      "anti-stres",
+    ],
+    href: "/lab?tab=relaksasi",
   },
   {
     id: "lab-data",

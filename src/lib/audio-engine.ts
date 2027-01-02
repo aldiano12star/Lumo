@@ -6,7 +6,9 @@ export type SfxKind =
   | "waterDrop"
   | "lumoPoke"
   | "questWin"
-  | "levelUp";
+  | "levelUp"
+  | "bubblePop"
+  | "sandStone";
 
 export interface SfxOptions {
   step?: number;
@@ -229,6 +231,44 @@ class LumoAudioEngine {
           duration: 0.09,
           peakGain: v * 0.32,
           cutoffHz: 1400,
+        });
+        break;
+      }
+
+      case "bubblePop": {
+        const rawStep =
+          typeof options.step === "number" && Number.isFinite(options.step)
+            ? Math.abs(Math.round(options.step))
+            : 1;
+        const baseFreq = PENTATONIC_SCALE_HZ[rawStep % PENTATONIC_SCALE_HZ.length];
+        this.playWarmTone(ctx, {
+          freq: baseFreq * 0.62,
+          endFreq: baseFreq * 1.18,
+          type: "sine",
+          duration: 0.075,
+          peakGain: v * 0.68,
+          cutoffHz: 1850,
+        });
+        break;
+      }
+
+      case "sandStone": {
+        this.playWarmTone(ctx, {
+          freq: 165,
+          endFreq: 86,
+          type: "triangle",
+          duration: 0.075,
+          peakGain: v * 0.85,
+          cutoffHz: 680,
+        });
+        this.playWarmTone(ctx, {
+          freq: 315,
+          endFreq: 185,
+          type: "sine",
+          startOffset: 0.012,
+          duration: 0.055,
+          peakGain: v * 0.34,
+          cutoffHz: 950,
         });
         break;
       }

@@ -38,6 +38,18 @@ const FormulaNotesCard = dynamic(
   }
 );
 
+const ZenBreakCard = dynamic(
+  () => import("@/components/lab/ZenBreakCard"),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="rounded-3xl border border-edge bg-card p-6 text-center text-xs text-ink-muted">
+        Memuat Jeda Anti-Stres...
+      </div>
+    ),
+  }
+);
+
 type StudySubTab = "all" | "flashcard" | "notes";
 
 const STUDY_SUB_TABS: Array<{ id: StudySubTab; label: string }> = [
@@ -75,6 +87,7 @@ const LAB_TABS: Array<{ id: LabTabId; label: string }> = [
   { id: "all", label: "Semua" },
   { id: "visual", label: "Visual & Fisika" },
   { id: "study", label: "Belajar" },
+  { id: "relaksasi", label: "Relaksasi" },
   { id: "data", label: "Data" },
   { id: "bot", label: "Bot" },
 ];
@@ -161,6 +174,7 @@ export function LabHubClient({
 
   const showVisual = activeTab === "all" || activeTab === "visual";
   const showStudy = activeTab === "all" || activeTab === "study";
+  const showRelaksasi = activeTab === "all" || activeTab === "relaksasi";
   const showData = activeTab === "all" || activeTab === "data";
   const showBot = activeTab === "all" || activeTab === "bot";
 
@@ -260,6 +274,9 @@ export function LabHubClient({
           )}
         </>
       )}
+
+      {/* 3. Relaksasi: Mini-Game Jeda Anti-Stres */}
+      {showRelaksasi && <ZenBreakCard />}
 
       {/* 4. Data: Heatmap 365 Hari */}
       {showData && <YearHeatmapCard heatmap={yearHeatmap} />}
@@ -390,6 +407,16 @@ export function LabHubClient({
           {(
             [
               {
+                key: "riveMascot",
+                title: "Studio Maskot Lumo (Rive-Ready)",
+                desc: "Aktifkan Canvas 2D eye-tracking & eksperimen maskot di /lab.",
+              },
+              {
+                key: "physicsJar",
+                title: "Toples Bola Cahaya (Fisika)",
+                desc: "Aktifkan simulasi fisika 2D matter-js khusus di halaman /lab.",
+              },
+              {
                 key: "fsrsCards",
                 title: "Flashcard Pintar (FSRS)",
                 desc: "Tampilkan studio kartu hafalan anti-lupa dengan jadwal otomatis.",
@@ -400,19 +427,19 @@ export function LabHubClient({
                 desc: "Aktifkan editor KaTeX + Mermaid strict bebas XSS di tab Belajar.",
               },
               {
-                key: "commandPalette",
-                title: "Command Palette (Ctrl+K)",
-                desc: "Aktifkan pintasan global Ctrl+K dan tombol cari cepat di Beranda.",
-              },
-              {
-                key: "physicsJar",
-                title: "Toples Bola Cahaya (Fisika)",
-                desc: "Aktifkan simulasi fisika 2D matter-js khusus di halaman /lab.",
-              },
-              {
                 key: "heatmap365",
                 title: "Heatmap 365 Hari",
                 desc: "Tampilkan kalender intensitas aktivitas 53 minggu WIB.",
+              },
+              {
+                key: "zenBreak",
+                title: "Mini-Game Jeda Anti-Stres",
+                desc: "Tampilkan Gelembung Cahaya & Taman Pasir Zen di /lab dan Mode Fokus.",
+              },
+              {
+                key: "commandPalette",
+                title: "Command Palette (Ctrl+K)",
+                desc: "Aktifkan pintasan global Ctrl+K dan tombol cari cepat di Beranda.",
               },
             ] as const
           ).map((item) => {

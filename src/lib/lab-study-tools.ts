@@ -1,6 +1,22 @@
 export const NOTES_STORAGE_KEY = "lumo:lab:notes:v1";
 export const MAX_STUDY_NOTES = 40;
 
+/**
+ * General AI prompt strictly aligned with the syntax supported by parseRichStudyBlocks
+ * (# / ## headings, - bullets, inline $...$, display $$...$$, and optional ```mermaid flowcharts).
+ */
+export const STUDY_NOTES_AI_PROMPT = `Buatkan ringkasan materi belajar yang rapi dan siap tempel ke editor catatan Lumo.
+
+Aturan format WAJIB:
+- Gunakan heading tingkat 1 (# Judul) dan tingkat 2 (## Subjudul) saja (jangan pakai ###).
+- Gunakan daftar poin diawali tanda strip dan spasi (- poin).
+- Tulis rumus inline di antara satu tanda dolar ($...$) dalam satu baris.
+- Tulis rumus blok terpisah di antara dua tanda dolar ($$...$$) dengan sintaks KaTeX standar tanpa macro kustom.
+- Jika membantu alur konsep, tambahkan maksimal 1 diagram opsional di dalam blok \`\`\`mermaid menggunakan flowchart TD atau flowchart LR dengan label node sederhana dalam tanda kutip, contoh: A["Input x"] --> B["Hasil"].
+- Jangan gunakan tabel Markdown, teks tebal bintang ganda, tag HTML mentah, ataupun kalimat pembuka dan penutup. Tulis langsung isi catatannya saja.
+
+Materi yang ingin dirangkum: [tulis topik / bab di sini]`;
+
 // ==========================================
 // RICH STUDY NOTES (KATEX + MERMAID SAFE PARSER)
 // ==========================================
@@ -232,6 +248,55 @@ export function loadNotesStore(): StudyNoteDoc[] {
   } catch {
     return createStarterStudyNotes();
   }
+}
+
+export function extractStudySubjects(notes: readonly StudyNoteDoc[]): string[] {
+  const byLower = new Map<string, string>();
+  for (const note of notes) {
+    const cleaned = note.subject.trim() || "Umum";
+    const key = cleaned.toLowerCase();
+    if (!byLower.has(key)) {
+      byLower.set(key, cleaned);
+    }
+  }
+  return Array.from(byLower.values()).sort((a, b) =>
+    a.localeCompare(b, "id", { sensitivity: "base" })
+  );
+}
+
+export interface StudyNotesFilterOptions {
+  query?: string;
+  subject?: string;
+}
+
+export function filterStudyNotes(
+  notes: readonly StudyNoteDoc[],
+  options: StudyNotesFilterOptions = {}
+): StudyNoteDoc[] {
+  const needle = (options.query ?? "").trim().toLowerCase();
+  const subjectFilter = (options.subject ?? "").trim().toLowerCase();
+  const filterBySubject = subjectFilter !== "" && subjectFilter !== "all";
+
+  return notes
+    .filter((note) => {
+      const noteSubject = (note.subject.trim() || "Umum").toLowerCase();
+      if (filterBySubject && noteSubject !== subjectFilter) {
+        return false;
+      }
+      if (!needle) return true;
+      return (
+        note.title.toLowerCase().includes(needle) ||
+        noteSubject.includes(needle) ||
+        note.content.toLowerCase().includes(needle)
+      );
+    })
+    .sort((a, b) => {
+      const tA = Date.parse(a.updatedAt);
+      const tB = Date.parse(b.updatedAt);
+      const safeA = Number.isFinite(tA) ? tA : 0;
+      const safeB = Number.isFinite(tB) ? tB : 0;
+      return safeB - safeA;
+    });
 }
 
 export function saveNotesStore(notes: StudyNoteDoc[]): void {

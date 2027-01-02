@@ -22,6 +22,7 @@ export type LabFlagKey =
   | "fsrsCards"
   | "commandPalette"
   | "formulaNotes"
+  | "zenBreak"
   | "themeStudio";
 
 export interface LabFlags {
@@ -33,6 +34,7 @@ export interface LabFlags {
   fsrsCards: boolean;
   commandPalette: boolean;
   formulaNotes: boolean;
+  zenBreak: boolean;
   themeStudio: boolean;
 }
 
@@ -70,6 +72,7 @@ export const DEFAULT_LAB_STATE: LabState = {
     fsrsCards: true,
     commandPalette: true,
     formulaNotes: true,
+    zenBreak: true,
     themeStudio: true,
   },
   audio: {
@@ -185,7 +188,14 @@ export const LAB_ROADMAP: readonly LabRoadmapItem[] = [
     title: "Catatan Rumus & Diagram",
     wave: "3B",
     status: "ACTIVE",
-    summary: "Editor catatan KaTeX + Mermaid strict bebas XSS & 100% offline.",
+    summary: "Editor KaTeX + Mermaid strict, Salin Prompt AI, cari & filter mapel offline.",
+  },
+  {
+    key: "zenBreak",
+    title: "Mini-Game Jeda Anti-Stres",
+    wave: "3C",
+    status: "ACTIVE",
+    summary: "Gelembung Cahaya & Taman Pasir Zen tanpa timer di /lab dan Mode Fokus.",
   },
   {
     key: "themeStudio",
@@ -315,6 +325,10 @@ export function normalizeLabState(raw: unknown): LabState {
       formulaNotes: asBool(
         rawFlags.formulaNotes,
         DEFAULT_LAB_STATE.flags.formulaNotes
+      ),
+      zenBreak: asBool(
+        rawFlags.zenBreak,
+        DEFAULT_LAB_STATE.flags.zenBreak
       ),
       themeStudio: asBool(
         rawFlags.themeStudio,

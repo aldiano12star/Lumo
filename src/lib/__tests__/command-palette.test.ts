@@ -30,6 +30,9 @@ describe("command-palette catalog", () => {
     }
     expect(parseLabTabParam(["games", "study"])).toBe("all");
     expect(parseLabTabParam("belajar")).toBe("study");
+    expect(parseLabTabParam("zen")).toBe("relaksasi");
+    expect(parseLabTabParam("rehat")).toBe("relaksasi");
+    expect(parseLabTabParam("bubble")).toBe("relaksasi");
     expect(parseLabTabParam("memories")).toBe("data");
     expect(parseLabTabParam("integration")).toBe("bot");
     expect(parseLabTabParam("audio")).toBe("bot");
@@ -48,6 +51,7 @@ describe("command-palette catalog", () => {
     expect(ids).toContain("bgm-idle-1");
     expect(ids).toContain("bgm-idle-2");
     expect(ids).toContain("bgm-focus-1");
+    expect(ids).toContain("lab-relaksasi");
     expect(ids).not.toContain("preset-idle-cozy");
     expect(ids).not.toContain("preset-rain-focus");
     expect(ids).not.toContain("preset-night-calm");

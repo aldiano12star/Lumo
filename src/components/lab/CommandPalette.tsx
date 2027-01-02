@@ -10,6 +10,7 @@ import {
   CheckSquare,
   CloudSun,
   Compass,
+  Feather,
   FlaskConical,
   Gamepad2,
   Home,
@@ -65,6 +66,8 @@ function getItemIcon(id: string) {
       return FlaskConical;
     case "lab-study":
       return BookMarked;
+    case "lab-relaksasi":
+      return Feather;
     case "lab-data":
       return Trees;
     case "lab-visual":

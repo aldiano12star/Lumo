@@ -145,6 +145,7 @@ describe("normalizeLabState", () => {
     expect("idleAmbient" in normalized.flags).toBe(false);
     expect(normalized.flags.weatherSky).toBe(true);
     expect(normalized.flags.fsrsCards).toBe(true);
+    expect(normalized.flags.zenBreak).toBe(true);
     expect(normalized.flags.themeStudio).toBe(true);
     expect(normalized.weatherLocation).toBeNull();
     expect("bossFight" in normalized.flags).toBe(false);

@@ -1,7 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { Headphones, Play, Square, Sparkles, VolumeX } from "lucide-react";
+import dynamic from "next/dynamic";
+import { Feather, Headphones, Play, Square, Sparkles, VolumeX } from "lucide-react";
+
+const ZenBreakModal = dynamic(
+  () => import("@/components/lab/ZenBreakModal"),
+  { ssr: false }
+);
 import { useLab } from "@/components/lab/LabProvider";
 import { CenterModal } from "@/components/ui/CenterModal";
 import { LumoAvatar } from "@/components/lumo/LumoAvatar";
@@ -71,6 +77,7 @@ export function FocusTimerModal({
   );
   const [secondsLeft, setSecondsLeft] = useState<number>(25 * 60);
   const [rewardMessage, setRewardMessage] = useState<string | null>(null);
+  const [breakOpen, setBreakOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const endTimeMsRef = useRef<number | null>(null);
@@ -157,10 +164,12 @@ export function FocusTimerModal({
   }
 
   return (
+    <>
     <CenterModal
       isOpen={isOpen}
       title="Mode Fokus Bareng Lumo"
       onClose={() => {
+        setBreakOpen(false);
         handleStop();
         onClose();
       }}
@@ -272,9 +281,25 @@ export function FocusTimerModal({
         </div>
 
         {rewardMessage && (
-          <div className="rounded-2xl border border-success/30 bg-success/10 text-success px-4 py-3 text-xs font-semibold flex items-center justify-center gap-1.5">
-            <Sparkles className="h-4 w-4 shrink-0" />
-            <span>{rewardMessage}</span>
+          <div className="space-y-2">
+            <div className="rounded-2xl border border-success/30 bg-success/10 text-success px-4 py-3 text-xs font-semibold flex items-center justify-center gap-1.5">
+              <Sparkles className="h-4 w-4 shrink-0" />
+              <span>{rewardMessage}</span>
+            </div>
+
+            {status === "COMPLETED" && labState.flags.zenBreak && (
+              <button
+                type="button"
+                onClick={() => {
+                  playSfx("tap");
+                  setBreakOpen(true);
+                }}
+                className="w-full min-h-[44px] px-4 rounded-full border border-edge bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-ink flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <Feather className="h-4 w-4 text-primary shrink-0" />
+                <span>Rehat Sebentar: Anti-Stres</span>
+              </button>
+            )}
           </div>
         )}
 
@@ -349,5 +374,12 @@ export function FocusTimerModal({
           </button>
         )}
     </CenterModal>
+    {breakOpen && (
+      <ZenBreakModal
+        isOpen={breakOpen}
+        onClose={() => setBreakOpen(false)}
+      />
+    )}
+    </>
   );
 }
