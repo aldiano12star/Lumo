@@ -14,38 +14,17 @@ import {
 
 export interface MemoryForestCardProps {
   months: MemoryForestMonth[];
+  embedded?: boolean;
 }
 
-export function MemoryForestCard({ months }: MemoryForestCardProps) {
-  const { state, setFlag, setMonthlySeed, playSfx } = useLab();
+export function MemoryForestCard({
+  months,
+  embedded = false,
+}: MemoryForestCardProps) {
+  const { state, setMonthlySeed, playSfx } = useLab();
   const [selectedMonth, setSelectedMonth] = useState<MemoryForestMonth | null>(
     null
   );
-
-  if (!state.flags.memoryForest) {
-    return (
-      <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs flex items-center justify-between gap-3">
-        <div className="min-w-0 flex-1 space-y-0.5">
-          <h2 className="text-base font-bold text-ink truncate">
-            Hutan Kenangan
-          </h2>
-          <p className="text-xs text-ink-muted">
-            Sedang dinonaktifkan lewat saklar sandbox.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setFlag("memoryForest", true);
-            playSfx("toggle");
-          }}
-          className="min-h-[44px] px-4 rounded-full bg-primary text-primary-foreground text-xs font-semibold cursor-pointer shrink-0"
-        >
-          Aktifkan
-        </button>
-      </section>
-    );
-  }
 
   const grownCount = months.filter((m) => m.stage > 0).length;
 
@@ -54,7 +33,13 @@ export function MemoryForestCard({ months }: MemoryForestCardProps) {
   };
 
   return (
-    <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-4">
+    <div
+      className={
+        embedded
+          ? "space-y-4"
+          : "rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-4"
+      }
+    >
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0 flex-1">
           <Trees className="h-5 w-5 text-success shrink-0" />
@@ -67,9 +52,6 @@ export function MemoryForestCard({ months }: MemoryForestCardProps) {
             </p>
           </div>
         </div>
-        <span className="px-2.5 py-1 rounded-full bg-success/15 text-success text-[10px] font-semibold whitespace-nowrap shrink-0">
-          Gel. 2C
-        </span>
       </div>
 
       {/* Responsive 2-col (375px) / 3-4 col (desktop) forest gallery */}
@@ -220,6 +202,6 @@ export function MemoryForestCard({ months }: MemoryForestCardProps) {
           );
         })()}
       </CenterModal>
-    </section>
+    </div>
   );
 }

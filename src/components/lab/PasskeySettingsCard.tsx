@@ -20,8 +20,14 @@ interface PasskeyItem {
   lastUsedAt: string | null;
 }
 
-export default function PasskeySettingsCard() {
-  const { state, setFlag, playSfx } = useLab();
+export interface PasskeySettingsCardProps {
+  embedded?: boolean;
+}
+
+export default function PasskeySettingsCard({
+  embedded = false,
+}: PasskeySettingsCardProps = {}) {
+  const { playSfx } = useLab();
   const [supported, setSupported] = useState<boolean | null>(null);
   const [platformReady, setPlatformReady] = useState<boolean | null>(null);
   const [credentials, setCredentials] = useState<PasskeyItem[]>([]);
@@ -78,31 +84,6 @@ export default function PasskeySettingsCard() {
       active = false;
     };
   }, [loadCredentials]);
-
-  if (!state.flags.passkeyAuth) {
-    return (
-      <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs flex items-center justify-between gap-3">
-        <div className="min-w-0 flex-1 space-y-0.5">
-          <h2 className="text-base font-bold text-ink truncate">
-            Login Passkey / Sidik Jari
-          </h2>
-          <p className="text-xs text-ink-muted">
-            Sedang dinonaktifkan lewat saklar sandbox.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setFlag("passkeyAuth", true);
-            playSfx("toggle");
-          }}
-          className="min-h-[44px] px-4 rounded-full bg-primary text-primary-foreground text-xs font-semibold cursor-pointer shrink-0"
-        >
-          Aktifkan
-        </button>
-      </section>
-    );
-  }
 
   async function handleRegister() {
     if (!supported) {
@@ -189,22 +170,25 @@ export default function PasskeySettingsCard() {
   }
 
   return (
-    <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-4">
+    <div
+      className={
+        embedded
+          ? "pt-3 border-t border-edge/70 space-y-3"
+          : "rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-4"
+      }
+    >
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0 flex-1">
-          <Fingerprint className="h-5 w-5 text-primary shrink-0" />
+          <Fingerprint className="h-4.5 w-4.5 text-primary shrink-0" />
           <div className="min-w-0 flex-1">
-            <h2 className="text-base font-bold text-ink truncate">
+            <h3 className="text-xs font-bold text-ink truncate">
               Login Passkey / Sidik Jari
-            </h2>
-            <p className="text-xs text-ink-muted truncate">
+            </h3>
+            <p className="text-[11px] text-ink-muted truncate">
               Masuk cepat pakai biometrik • SimpleWebAuthn
             </p>
           </div>
         </div>
-        <span className="px-2.5 py-1 rounded-full bg-success/15 text-success text-[10px] font-semibold whitespace-nowrap shrink-0">
-          3C Final
-        </span>
       </div>
 
       {/* Status Dukungan Browser */}
@@ -317,6 +301,6 @@ export default function PasskeySettingsCard() {
           </ul>
         )}
       </div>
-    </section>
+    </div>
   );
 }

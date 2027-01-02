@@ -1,22 +1,18 @@
 export type LabTabId =
   | "all"
-  | "study"
-  | "games"
   | "visual"
-  | "memories"
-  | "system"
-  | "audio"
-  | "integration";
+  | "games"
+  | "study"
+  | "data"
+  | "audio";
 
 export const VALID_LAB_TABS: readonly LabTabId[] = [
   "all",
-  "study",
-  "games",
   "visual",
-  "memories",
-  "system",
+  "games",
+  "study",
+  "data",
   "audio",
-  "integration",
 ] as const;
 
 export function parseLabTabParam(
@@ -24,7 +20,9 @@ export function parseLabTabParam(
 ): LabTabId {
   const val = Array.isArray(raw) ? raw[0] : raw;
   if (val === "belajar") return "study";
-  if (val === "sistem") return "system";
+  if (val === "memories" || val === "kenangan") return "data";
+  if (val === "integration" || val === "bot") return "audio";
+  if (val === "system" || val === "sistem") return "all";
   if (
     typeof val === "string" &&
     (VALID_LAB_TABS as readonly string[]).includes(val)
@@ -53,7 +51,7 @@ export const COMMAND_GROUP_LABELS: Record<CommandGroupId, string> = {
 };
 
 export const COMMAND_PALETTE_ITEMS: readonly CommandPaletteItem[] = [
-  // 1. Navigasi Cepat
+  // 1. Navigasi Cepat (termasuk fitur yang sudah naik kelas ke aplikasi utama)
   {
     id: "nav-home",
     group: "nav",
@@ -73,9 +71,20 @@ export const COMMAND_PALETTE_ITEMS: readonly CommandPaletteItem[] = [
   {
     id: "nav-habit",
     group: "nav",
-    label: "Kebiasaan & Fokus",
+    label: "Kebiasaan, Taman & Hutan Kenangan",
     hint: "/habit",
-    keywords: ["habit", "salat", "rutin", "kebiasaan", "streak", "quest", "fokus"],
+    keywords: [
+      "habit",
+      "salat",
+      "rutin",
+      "kebiasaan",
+      "streak",
+      "quest",
+      "fokus",
+      "hutan",
+      "pohon",
+      "hutan kenangan",
+    ],
     href: "/habit",
   },
   {
@@ -83,7 +92,15 @@ export const COMMAND_PALETTE_ITEMS: readonly CommandPaletteItem[] = [
     group: "nav",
     label: "Keuangan 80/20",
     hint: "/keuangan",
-    keywords: ["uang", "jajan", "saldo", "dompet", "tabungan", "pemasukan", "pengeluaran"],
+    keywords: [
+      "uang",
+      "jajan",
+      "saldo",
+      "dompet",
+      "tabungan",
+      "pemasukan",
+      "pengeluaran",
+    ],
     href: "/keuangan",
   },
   {
@@ -95,12 +112,43 @@ export const COMMAND_PALETTE_ITEMS: readonly CommandPaletteItem[] = [
     href: "/rapor",
   },
   {
+    id: "open-lumo-wrapped",
+    group: "nav",
+    label: "Lumo Wrapped Bulanan",
+    hint: "/rapor#wrapped",
+    keywords: ["wrapped", "poster", "png", "rekap bulanan", "bulanan"],
+    href: "/rapor#wrapped",
+  },
+  {
     id: "nav-settings",
     group: "nav",
-    label: "Pengaturan",
+    label: "Pengaturan, Tema Studio, Passkey & Cuaca",
     hint: "/pengaturan",
-    keywords: ["notifikasi", "telegram", "ekspor", "profil", "tema", "setelan"],
+    keywords: [
+      "notifikasi",
+      "telegram",
+      "ekspor",
+      "profil",
+      "tema",
+      "studio",
+      "theme",
+      "warna",
+      "grain",
+      "passkey",
+      "sidik jari",
+      "biometrik",
+      "cuaca",
+      "lokasi",
+      "setelan",
+    ],
     href: "/pengaturan",
+  },
+  {
+    id: "open-ocr-capture",
+    group: "nav",
+    label: "Scan Struk Belanja (OCR)",
+    hint: "Quick Capture",
+    keywords: ["ocr", "struk", "nota", "scan", "belanja", "foto struk"],
   },
   {
     id: "nav-lab",
@@ -112,6 +160,30 @@ export const COMMAND_PALETTE_ITEMS: readonly CommandPaletteItem[] = [
   },
 
   // 2. Lompat Modul /lab
+  {
+    id: "lab-visual",
+    group: "lab",
+    label: "Visual: Maskot, Toples & Kartu 3D",
+    hint: "Tab Visual",
+    keywords: [
+      "maskot",
+      "rive",
+      "toples",
+      "fisika",
+      "bola",
+      "holografik",
+      "pencapaian",
+    ],
+    href: "/lab?tab=visual",
+  },
+  {
+    id: "lab-games",
+    group: "lab",
+    label: "Kamar Lumo & Toko Koin",
+    hint: "Tab Permainan",
+    keywords: ["kamar", "toko", "koin", "dekorasi", "lumo"],
+    href: "/lab?tab=games",
+  },
   {
     id: "lab-study",
     group: "lab",
@@ -131,68 +203,32 @@ export const COMMAND_PALETTE_ITEMS: readonly CommandPaletteItem[] = [
       "diagram",
       "catatan",
     ],
-    href: "/lab?tab=belajar",
+    href: "/lab?tab=study",
   },
   {
-    id: "lab-games",
+    id: "lab-data",
     group: "lab",
-    label: "Kamar Lumo & Toko Koin",
-    hint: "Tab Permainan",
-    keywords: ["kamar", "toko", "koin", "dekorasi", "lumo"],
-    href: "/lab?tab=games",
-  },
-  {
-    id: "lab-system",
-    group: "lab",
-    label: "Sistem: Passkey, OCR & Tema",
-    hint: "Tab Sistem",
-    keywords: [
-      "tema",
-      "studio",
-      "theme",
-      "warna",
-      "grain",
-      "passkey",
-      "sidik jari",
-      "biometrik",
-      "ocr",
-      "struk",
-      "nota",
-      "scan",
-    ],
-    href: "/lab?tab=sistem",
-  },
-  {
-    id: "lab-memories",
-    group: "lab",
-    label: "Kenangan: Hutan, Heatmap & Wrapped",
-    hint: "Tab Kenangan",
-    keywords: ["hutan", "pohon", "heatmap", "365", "wrapped", "poster", "png"],
-    href: "/lab?tab=memories",
-  },
-  {
-    id: "lab-visual",
-    group: "lab",
-    label: "Visual: Maskot, Toples & Kartu 3D",
-    hint: "Tab Visual",
-    keywords: ["maskot", "rive", "toples", "fisika", "bola", "holografik", "pencapaian"],
-    href: "/lab?tab=visual",
+    label: "Data: Heatmap 365 Hari",
+    hint: "Tab Data",
+    keywords: ["heatmap", "365", "kalender", "aktivitas", "data"],
+    href: "/lab?tab=data",
   },
   {
     id: "lab-audio",
     group: "lab",
-    label: "Audio & Cuaca Real-Time",
-    hint: "Tab Audio",
-    keywords: ["suara", "soundscape", "mixer", "cuaca", "langit", "sfx", "musik"],
+    label: "Audio Studio & Bot Telegram 2-Arah",
+    hint: "Tab Audio & Bot",
+    keywords: [
+      "suara",
+      "soundscape",
+      "mixer",
+      "sfx",
+      "musik",
+      "telegram",
+      "bot",
+      "webhook",
+    ],
     href: "/lab?tab=audio",
-  },
-  {
-    id: "lab-integration",
-    group: "lab",
-    label: "Integrasi: Bot Telegram 2-Arah",
-    hint: "Tab Integrasi",
-    keywords: ["telegram", "bot", "webhook", "roadmap", "peta"],
-    href: "/lab?tab=integration",
   },
 
   // 3. Kontrol Audio & Suasana Instan
@@ -249,7 +285,7 @@ export const COMMAND_PALETTE_ITEMS: readonly CommandPaletteItem[] = [
   {
     id: "refresh-weather",
     group: "theme",
-    label: "Coel & Cek Cuaca Sekarang",
+    label: "Cek Ulang Cuaca Lokasi Saat Ini",
     keywords: ["cuaca", "segar", "refresh", "open meteo", "hujan"],
   },
   {

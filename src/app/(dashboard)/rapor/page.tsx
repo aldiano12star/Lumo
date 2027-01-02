@@ -5,6 +5,7 @@ import { getWibDateKey, getWibLast7DaysRange } from "@/lib/date-wib";
 import { prisma } from "@/lib/prisma";
 import type { WeeklyMetricsSnapshot } from "@/lib/gemini";
 import { computeCurrentWeekSnapshot } from "@/server/helpers/briefing-report";
+import { getMemoriesSummary } from "@/server/queries/memories-summary";
 import {
   WeeklyReportClientView,
   type WeeklyReportItem,
@@ -32,6 +33,7 @@ export default async function RaporPage() {
     currHabitLogs,
     prevHabitCompletedCount,
     prevTasksCompleted,
+    memoriesSummary,
   ] = await Promise.all([
     prisma.weeklyReport.findMany({
       orderBy: { weekKey: "desc" },
@@ -64,6 +66,7 @@ export default async function RaporPage() {
         completedAt: { gte: prevStart, lt: prevEnd },
       },
     }),
+    getMemoriesSummary(now, { includeFinance: true }),
   ]);
 
   // Pick top completed habit this week
@@ -140,6 +143,7 @@ export default async function RaporPage() {
         reports={serializedReports}
         liveSnapshot={currentWeek.snapshot}
         highlights={weeklyHighlights}
+        wrappedMonths={memoriesSummary.wrappedMonths}
       />
     </div>
   );

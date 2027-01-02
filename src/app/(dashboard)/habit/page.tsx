@@ -3,6 +3,7 @@ import { formatIndonesianMonthLabel, getWibDateKey } from "@/lib/date-wib";
 import { getWibCurrentWeekDates } from "@/lib/academic-helpers";
 import { calculateHabitMetrics } from "@/lib/habit-metrics";
 import { generateDailyQuest } from "@/lib/daily-quest";
+import { getMemoriesSummary } from "@/server/queries/memories-summary";
 import type { DailyQuestStatusValue } from "@/components/habits/DailyQuestCard";
 import { HabitConsistencyHeader } from "@/components/habits/HabitConsistencyHeader";
 import {
@@ -88,7 +89,8 @@ export default async function HabitPage() {
   const queryStartKey =
     weekStartKey < monthStartKey ? weekStartKey : monthStartKey;
 
-  const [habits, logs, incompleteTasks, questLog] = await Promise.all([
+  const [habits, logs, incompleteTasks, questLog, memoriesSummary] =
+    await Promise.all([
     prisma.habit.findMany({
       where: { isActive: true },
       orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
@@ -125,6 +127,7 @@ export default async function HabitPage() {
         bonusXp: true,
       },
     }),
+    getMemoriesSummary(now, { includeFinance: false }),
   ]);
 
   const dailyQuest = generateDailyQuest({
@@ -208,6 +211,7 @@ export default async function HabitPage() {
         treeTargetGoalCount={metrics.treeTargetGoalCount}
         monthLabel={monthLabel}
         heatmapDays={heatmapDays}
+        memoryForest={memoriesSummary.memoryForest}
         tasksForFocus={incompleteTasks.map(({ id, title }) => ({ id, title }))}
         todayDateKey={todayWibKey}
         dailyQuest={dailyQuest}

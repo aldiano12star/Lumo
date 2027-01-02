@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import dynamic from "next/dynamic";
 import {
   ArrowLeft,
   Check,
@@ -8,10 +9,21 @@ import {
   CheckSquare,
   Mic,
   MicOff,
+  Receipt,
   Sparkles,
   Trash2,
   Wallet,
 } from "lucide-react";
+
+// Lazy load OCR panel only when user switches to "Scan Struk" tab (0 KB on initial mic/text load)
+const ReceiptOcrCard = dynamic(() => import("@/components/lab/ReceiptOcrCard"), {
+  ssr: false,
+  loading: () => (
+    <div className="py-10 text-center text-xs text-ink-muted">
+      Menyiapkan pemindai struk...
+    </div>
+  ),
+});
 import { CenterModal } from "@/components/ui/CenterModal";
 import type { QuickCaptureCommitPayload } from "@/lib/validations/quickCapture.schema";
 import {
@@ -34,6 +46,7 @@ export interface QuickCaptureSubject {
 interface QuickCaptureDrawerProps {
   isOpen: boolean;
   subjects: QuickCaptureSubject[];
+  initialMode?: "voice" | "ocr";
   onClose: () => void;
 }
 
@@ -115,8 +128,10 @@ const TXN_TYPE_LABELS: Record<"EXPENSE" | "INCOME" | "TRANSFER", string> = {
 export function QuickCaptureDrawer({
   isOpen,
   subjects,
+  initialMode = "voice",
   onClose,
 }: QuickCaptureDrawerProps) {
+  const [captureMode, setCaptureMode] = useState<"voice" | "ocr">(initialMode);
   const [step, setStep] = useState<"input" | "preview">("input");
   const [rawText, setRawText] = useState("");
   const [interimText, setInterimText] = useState("");
@@ -360,8 +375,42 @@ export function QuickCaptureDrawer({
       maxWidthClass="max-w-lg"
       headerIcon={<Sparkles className="h-5 w-5 text-primary shrink-0" />}
     >
+      {/* 2-Mode Switcher: Voice/Text vs Lazy Receipt OCR */}
+      <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-surface-container-low p-1 border border-edge mb-4">
+        <button
+          type="button"
+          aria-pressed={captureMode === "voice"}
+          onClick={() => setCaptureMode("voice")}
+          className={`min-h-[44px] rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+            captureMode === "voice"
+              ? "bg-card text-ink shadow-xs"
+              : "text-ink-muted hover:text-ink"
+          }`}
+        >
+          <Mic className="h-4 w-4 text-primary shrink-0" />
+          <span>Catat Cepat</span>
+        </button>
+        <button
+          type="button"
+          aria-pressed={captureMode === "ocr"}
+          onClick={() => {
+            stopRecognition(true);
+            setCaptureMode("ocr");
+          }}
+          className={`min-h-[44px] rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+            captureMode === "ocr"
+              ? "bg-card text-ink shadow-xs"
+              : "text-ink-muted hover:text-ink"
+          }`}
+        >
+          <Receipt className="h-4 w-4 text-primary shrink-0" />
+          <span>Scan Struk</span>
+        </button>
+      </div>
 
-        {step === "input" ? (
+      {captureMode === "ocr" ? (
+        <ReceiptOcrCard embedded onCloseDrawer={handleClose} />
+      ) : step === "input" ? (
           <div className="space-y-4">
             {/* Mic Button Focal Area */}
             <div className="flex flex-col items-center gap-2.5 pt-1 pb-1">

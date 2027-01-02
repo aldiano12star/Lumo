@@ -45,12 +45,16 @@ describe("normalizeLabState", () => {
         weatherSky: true,
         fsrsCards: "invalid",
         themeStudio: "invalid",
-        // Legacy removed flags in old localStorage must be safely ignored
+        // Legacy removed / graduated flags in old localStorage must be safely ignored
         bossFight: true,
         mindmapCanvas: true,
         peakFocusAnalytics: true,
         offlineSync: true,
         breakMiniGame: true,
+        passkeyAuth: true,
+        receiptOcr: true,
+        memoryForest: true,
+        lumoWrapped: true,
       },
       audio: {
         muted: true,
@@ -70,11 +74,16 @@ describe("normalizeLabState", () => {
     expect(normalized.flags.weatherSky).toBe(true);
     expect(normalized.flags.fsrsCards).toBe(true);
     expect(normalized.flags.themeStudio).toBe(true);
+    expect(normalized.weatherLocation).toBeNull();
     expect("bossFight" in normalized.flags).toBe(false);
     expect("mindmapCanvas" in normalized.flags).toBe(false);
     expect("peakFocusAnalytics" in normalized.flags).toBe(false);
     expect("offlineSync" in normalized.flags).toBe(false);
     expect("breakMiniGame" in normalized.flags).toBe(false);
+    expect("passkeyAuth" in normalized.flags).toBe(false);
+    expect("receiptOcr" in normalized.flags).toBe(false);
+    expect("memoryForest" in normalized.flags).toBe(false);
+    expect("lumoWrapped" in normalized.flags).toBe(false);
     expect(normalized.audio.muted).toBe(true);
     expect(normalized.audio.sfxVolume).toBe(1);
     expect(normalized.audio.ambientPlaying).toBe(false);

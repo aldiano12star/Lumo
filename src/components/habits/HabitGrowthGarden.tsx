@@ -3,7 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { m } from "motion/react";
-import { Shield, Sprout } from "lucide-react";
+import { Shield, Sprout, Trees } from "lucide-react";
+import { CenterModal } from "@/components/ui/CenterModal";
+import { MemoryForestCard } from "@/components/lab/MemoryForestCard";
+import type { MemoryForestMonth } from "@/lib/lab-memories";
 
 const GardenRiveCanvas = dynamic(
   () => import("@/components/habits/GardenRiveCanvas"),
@@ -42,6 +45,7 @@ export interface HabitGrowthGardenProps {
   monthLabel: string;
   heatmapDays: HeatmapDayItem[];
   waterPulseKey?: number;
+  memoryForest?: MemoryForestMonth[];
 }
 
 type GardenStage = 0 | 1 | 2 | 3 | 4;
@@ -314,12 +318,18 @@ export function HabitGrowthGarden({
   monthLabel,
   heatmapDays,
   waterPulseKey = 0,
+  memoryForest = [],
 }: HabitGrowthGardenProps) {
   const effectiveTreeProgress = treeProgressPct ?? monthlyConsistencyPct;
   const stage = getGardenStage(effectiveTreeProgress);
   const stageInfo = STAGE_LABELS[stage];
   const [riveFailed, setRiveFailed] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const [forestModalOpen, setForestModalOpen] = useState(false);
+  const grownMonthsCount = useMemo(
+    () => memoryForest.filter((month) => month.stage > 0).length,
+    [memoryForest]
+  );
 
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
@@ -461,6 +471,36 @@ export function HabitGrowthGarden({
           </p>
         )}
       </div>
+
+      {/* Compact trigger for 12-month Memory Forest modal */}
+      {memoryForest.length > 0 && (
+        <div className="pt-2 border-t border-edge/60">
+          <button
+            type="button"
+            onClick={() => setForestModalOpen(true)}
+            className="w-full min-h-[44px] px-3.5 rounded-2xl border border-edge bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-ink flex items-center justify-between gap-2 cursor-pointer transition-colors"
+          >
+            <span className="flex items-center gap-2 min-w-0 flex-1">
+              <Trees className="h-4 w-4 text-success shrink-0" />
+              <span className="truncate">Hutan Kenangan</span>
+            </span>
+            <span className="px-2 py-0.5 rounded-full bg-success/15 text-success text-[10px] font-bold tabular-nums shrink-0">
+              {grownMonthsCount}/12
+            </span>
+          </button>
+        </div>
+      )}
+
+      <CenterModal
+        isOpen={forestModalOpen}
+        title="Hutan Kenangan (12 Bulan)"
+        onClose={() => setForestModalOpen(false)}
+        closeLabel="Tutup Hutan Kenangan"
+        maxWidthClass="max-w-lg"
+        headerIcon={<Trees className="h-5 w-5 text-success shrink-0" />}
+      >
+        <MemoryForestCard months={memoryForest} embedded />
+      </CenterModal>
     </section>
   );
 }

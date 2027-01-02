@@ -20,16 +20,12 @@ export type LabFlagKey =
   | "riveMascot"
   | "physicsJar"
   | "holoCards"
-  | "memoryForest"
   | "heatmap365"
-  | "lumoWrapped"
   | "lumoRoom"
   | "fsrsCards"
   | "commandPalette"
   | "formulaNotes"
-  | "themeStudio"
-  | "passkeyAuth"
-  | "receiptOcr";
+  | "themeStudio";
 
 export type AmbientChannelKey =
   | "rain"
@@ -47,16 +43,12 @@ export interface LabFlags {
   riveMascot: boolean;
   physicsJar: boolean;
   holoCards: boolean;
-  memoryForest: boolean;
   heatmap365: boolean;
-  lumoWrapped: boolean;
   lumoRoom: boolean;
   fsrsCards: boolean;
   commandPalette: boolean;
   formulaNotes: boolean;
   themeStudio: boolean;
-  passkeyAuth: boolean;
-  receiptOcr: boolean;
 }
 
 export interface AmbientChannels {
@@ -75,25 +67,19 @@ export interface LabAudioState {
 }
 
 export interface WeatherLocation {
-  name: string;
   lat: number;
   lon: number;
+  label: string;
 }
 
 export interface LabState {
   flags: LabFlags;
   audio: LabAudioState;
-  weatherLocation: WeatherLocation;
+  weatherLocation: WeatherLocation | null;
   monthlySeeds: Record<string, TreeSpecies>;
   rpg: LabRpgState;
   themeStudio: ThemeStudioConfig;
 }
-
-export const DEFAULT_WEATHER_LOCATION: WeatherLocation = {
-  name: "Yogyakarta",
-  lat: -7.7956,
-  lon: 110.3695,
-};
 
 export const DEFAULT_LAB_STATE: LabState = {
   flags: {
@@ -104,16 +90,12 @@ export const DEFAULT_LAB_STATE: LabState = {
     riveMascot: true,
     physicsJar: true,
     holoCards: true,
-    memoryForest: true,
     heatmap365: true,
-    lumoWrapped: true,
     lumoRoom: true,
     fsrsCards: true,
     commandPalette: true,
     formulaNotes: true,
     themeStudio: true,
-    passkeyAuth: true,
-    receiptOcr: true,
   },
   audio: {
     muted: false,
@@ -127,7 +109,7 @@ export const DEFAULT_LAB_STATE: LabState = {
       brownNoise: 0.0,
     },
   },
-  weatherLocation: { ...DEFAULT_WEATHER_LOCATION },
+  weatherLocation: null,
   monthlySeeds: {},
   rpg: { ...DEFAULT_LAB_RPG_STATE },
   themeStudio: { ...DEFAULT_THEME_STUDIO_CONFIG },
@@ -177,10 +159,10 @@ export const AMBIENT_PRESETS: readonly AmbientPreset[] = [
 ] as const;
 
 export interface LabRoadmapItem {
-  key: LabFlagKey | "lumoMascotRive";
+  key: string;
   title: string;
   wave: string;
-  status: "ACTIVE" | "NEXT" | "SOON";
+  status: "ACTIVE" | "MAIN_APP";
   summary: string;
 }
 
@@ -200,18 +182,18 @@ export const LAB_ROADMAP: readonly LabRoadmapItem[] = [
     summary: "Mixer 4 kanal prosedural (Hujan, Cozy Pad, Angin Malam, Brown Noise).",
   },
   {
-    key: "weatherSky",
-    title: "Langit & Cuaca Real-Time WIB",
-    wave: "1B",
-    status: "ACTIVE",
-    summary: "Atmosfer halus di Beranda mengikuti jam WIB dan cuaca Open-Meteo.",
-  },
-  {
     key: "telegramTwoWay",
     title: "Telegram Bot 2-Arah",
     wave: "1B",
     status: "ACTIVE",
     summary: "Catat jajan/tugas kilat, +1 salat & cek status lewat chat Telegram.",
+  },
+  {
+    key: "weatherSky",
+    title: "Langit & Cuaca Lokasi Saat Ini",
+    wave: "1B",
+    status: "MAIN_APP",
+    summary: "Dikelola langsung di /pengaturan & kartu Lumo Beranda (GPS lokal).",
   },
   {
     key: "riveMascot",
@@ -238,8 +220,8 @@ export const LAB_ROADMAP: readonly LabRoadmapItem[] = [
     key: "memoryForest",
     title: "Hutan Kenangan (12 Bulan)",
     wave: "2C",
-    status: "ACTIVE",
-    summary: "Galeri 12 pohon musiman dengan 4 spesies bibit yang bisa dipilih.",
+    status: "MAIN_APP",
+    summary: "Kini ada di tombol ringkas Taman Cahaya pada tab Habit.",
   },
   {
     key: "heatmap365",
@@ -252,8 +234,8 @@ export const LAB_ROADMAP: readonly LabRoadmapItem[] = [
     key: "lumoWrapped",
     title: "Lumo Wrapped Bulanan",
     wave: "2C",
-    status: "ACTIVE",
-    summary: "Ringkasan bulanan & ekspor poster HD 1080×1350 PNG offline.",
+    status: "MAIN_APP",
+    summary: "Kini menyatu di halaman /rapor#wrapped dengan ekspor PNG HD.",
   },
   {
     key: "lumoRoom",
@@ -274,7 +256,7 @@ export const LAB_ROADMAP: readonly LabRoadmapItem[] = [
     title: "Command Palette (Ctrl+K)",
     wave: "3A",
     status: "ACTIVE",
-    summary: "Lompat cepat ke halaman, modul /lab, audio preset, dan tema lewat 1 pintasan.",
+    summary: "Lompat cepat ke halaman, Quick Capture OCR, audio preset & tema.",
   },
   {
     key: "formulaNotes",
@@ -287,22 +269,22 @@ export const LAB_ROADMAP: readonly LabRoadmapItem[] = [
     key: "themeStudio",
     title: "Live Theme Studio",
     wave: "3C",
-    status: "ACTIVE",
-    summary: "Preset warna WCAG otomatis, sudut kartu, teks, grain & efek kaca.",
+    status: "MAIN_APP",
+    summary: "Kini menyatu langsung di /pengaturan tepat di bawah Tema Tampilan.",
   },
   {
     key: "passkeyAuth",
     title: "Login Passkey / Sidik Jari",
     wave: "3C Final",
-    status: "ACTIVE",
-    summary: "Login biometrik WebAuthn (SimpleWebAuthn) terhubung ke sesi Auth.js.",
+    status: "MAIN_APP",
+    summary: "Dikelola di /pengaturan → Akun Pemilik (SimpleWebAuthn).",
   },
   {
     key: "receiptOcr",
     title: "OCR Struk Belanja",
     wave: "3C Final",
-    status: "ACTIVE",
-    summary: "Pindai foto struk lokal (tesseract.js lazy) langsung ke Keuangan.",
+    status: "MAIN_APP",
+    summary: "Kini ada di tab Scan Struk pada Quick Capture (lazy tesseract.js).",
   },
 ] as const;
 
@@ -317,24 +299,28 @@ function asBool(value: unknown, fallback: boolean): boolean {
   return typeof value === "boolean" ? value : fallback;
 }
 
-function normalizeWeatherLocation(raw: unknown): WeatherLocation {
+export function normalizeWeatherLocation(raw: unknown): WeatherLocation | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-    return { ...DEFAULT_WEATHER_LOCATION };
+    return null;
   }
   const obj = raw as Record<string, unknown>;
-  const name =
-    typeof obj.name === "string" && obj.name.trim()
-      ? obj.name.trim().slice(0, 40)
-      : DEFAULT_WEATHER_LOCATION.name;
-  const lat =
-    typeof obj.lat === "number" && Number.isFinite(obj.lat)
-      ? Math.max(-90, Math.min(90, obj.lat))
-      : DEFAULT_WEATHER_LOCATION.lat;
-  const lon =
-    typeof obj.lon === "number" && Number.isFinite(obj.lon)
-      ? Math.max(-180, Math.min(180, obj.lon))
-      : DEFAULT_WEATHER_LOCATION.lon;
-  return { name, lat, lon };
+  // Drop legacy preset-city entries that lacked the new `label` field
+  if (typeof obj.label !== "string" || !obj.label.trim()) {
+    return null;
+  }
+  if (
+    typeof obj.lat !== "number" ||
+    !Number.isFinite(obj.lat) ||
+    typeof obj.lon !== "number" ||
+    !Number.isFinite(obj.lon)
+  ) {
+    return null;
+  }
+  return {
+    label: obj.label.trim().slice(0, 40),
+    lat: Math.max(-90, Math.min(90, obj.lat)),
+    lon: Math.max(-180, Math.min(180, obj.lon)),
+  };
 }
 
 function normalizeMonthlySeeds(raw: unknown): Record<string, TreeSpecies> {
@@ -362,7 +348,7 @@ export function normalizeLabState(raw: unknown): LabState {
         ...DEFAULT_LAB_STATE.audio,
         channels: { ...DEFAULT_LAB_STATE.audio.channels },
       },
-      weatherLocation: { ...DEFAULT_WEATHER_LOCATION },
+      weatherLocation: null,
       monthlySeeds: {},
       rpg: normalizeLabRpgState(null),
       themeStudio: { ...DEFAULT_THEME_STUDIO_CONFIG },
@@ -409,17 +395,9 @@ export function normalizeLabState(raw: unknown): LabState {
         DEFAULT_LAB_STATE.flags.physicsJar
       ),
       holoCards: asBool(rawFlags.holoCards, DEFAULT_LAB_STATE.flags.holoCards),
-      memoryForest: asBool(
-        rawFlags.memoryForest,
-        DEFAULT_LAB_STATE.flags.memoryForest
-      ),
       heatmap365: asBool(
         rawFlags.heatmap365,
         DEFAULT_LAB_STATE.flags.heatmap365
-      ),
-      lumoWrapped: asBool(
-        rawFlags.lumoWrapped,
-        DEFAULT_LAB_STATE.flags.lumoWrapped
       ),
       lumoRoom: asBool(rawFlags.lumoRoom, DEFAULT_LAB_STATE.flags.lumoRoom),
       fsrsCards: asBool(rawFlags.fsrsCards, DEFAULT_LAB_STATE.flags.fsrsCards),
@@ -434,14 +412,6 @@ export function normalizeLabState(raw: unknown): LabState {
       themeStudio: asBool(
         rawFlags.themeStudio,
         DEFAULT_LAB_STATE.flags.themeStudio
-      ),
-      passkeyAuth: asBool(
-        rawFlags.passkeyAuth,
-        DEFAULT_LAB_STATE.flags.passkeyAuth
-      ),
-      receiptOcr: asBool(
-        rawFlags.receiptOcr,
-        DEFAULT_LAB_STATE.flags.receiptOcr
       ),
     },
     audio: {

@@ -14,6 +14,8 @@ import type { WeeklyHighlightItem } from "@/lib/companion-helpers";
 import { formatRupiah } from "@/lib/date-wib";
 import type { WeeklyMetricsSnapshot } from "@/lib/gemini";
 import { LumoAvatar } from "@/components/lumo/LumoAvatar";
+import { LumoWrappedCard } from "@/components/lab/LumoWrappedCard";
+import type { MonthlyWrappedData } from "@/lib/lab-memories";
 import {
   markWeeklyReportReadAction,
   triggerManualWeeklyReportAction,
@@ -34,12 +36,14 @@ interface WeeklyReportClientViewProps {
   reports: WeeklyReportItem[];
   liveSnapshot: WeeklyMetricsSnapshot;
   highlights?: WeeklyHighlightItem[];
+  wrappedMonths?: MonthlyWrappedData[];
 }
 
 export function WeeklyReportClientView({
   reports,
   liveSnapshot,
   highlights = [],
+  wrappedMonths = [],
 }: WeeklyReportClientViewProps) {
   const [selectedWeekKey, setSelectedWeekKey] = useState<string>(
     reports[0]?.weekKey ?? liveSnapshot.weekKey
@@ -256,6 +260,12 @@ export function WeeklyReportClientView({
           )}
         </div>
       </section>
+
+      {wrappedMonths.length > 0 && (
+        <div id="wrapped" className="scroll-mt-4">
+          <LumoWrappedCard wrappedMonths={wrappedMonths} />
+        </div>
+      )}
     </div>
   );
 }

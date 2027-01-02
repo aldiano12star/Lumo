@@ -6,9 +6,11 @@ import {
   Bell,
   ChevronRight,
   Clock,
+  CloudSun,
   Download,
   FlaskConical,
   GraduationCap,
+  LocateFixed,
   LogOut,
   Send,
   ShieldCheck,
@@ -16,6 +18,9 @@ import {
   User,
 } from "lucide-react";
 import { useTheme } from "@/components/theme/ThemeProvider";
+import { useLab } from "@/components/lab/LabProvider";
+import { ThemeStudioCard } from "@/components/lab/ThemeStudioCard";
+import PasskeySettingsCard from "@/components/lab/PasskeySettingsCard";
 import {
   sendTestTelegramAction,
   signOutOwnerAction,
@@ -110,6 +115,8 @@ export function SettingsClientView({
   vapidPublicKey,
 }: SettingsClientViewProps) {
   const { setTheme } = useTheme();
+  const { state: labState, setFlag, setWeatherLocation, playSfx } = useLab();
+  const [locating, setLocating] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   // Profile form state (controlled form fields)
@@ -278,6 +285,33 @@ export function SettingsClientView({
     });
   }
 
+  function handleUseCurrentLocation() {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      toast.info("Browser ini belum mendukung deteksi lokasi.");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        setWeatherLocation({
+          label: "Lokasi Saat Ini",
+          lat: Number(pos.coords.latitude.toFixed(4)),
+          lon: Number(pos.coords.longitude.toFixed(4)),
+        });
+        playSfx("toggle");
+        toast.success("Lokasi cuaca saat ini diperbarui!");
+      },
+      () => {
+        setLocating(false);
+        toast.info(
+          "Izin lokasi ditolak. Latar langit tetap mengikuti waktu WIB ya."
+        );
+      },
+      { timeout: 6000, maximumAge: 600_000 }
+    );
+  }
+
   return (
     <div className="space-y-4">
       {/* 1. Profil, Tema & Target Utama */}
@@ -307,33 +341,37 @@ export function SettingsClientView({
         </div>
 
         {/* Theme Preference */}
-        <div className="space-y-1.5">
-          <p className="text-xs font-medium text-ink-secondary">Tema Tampilan</p>
-          <div className="grid grid-cols-3 gap-1.5">
-            {(
-              [
-                { value: "light", label: "Terang" },
-                { value: "dark", label: "Gelap" },
-                { value: "system", label: "Sistem" },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => {
-                  setThemePref(opt.value);
-                  setTheme(opt.value);
-                }}
-                className={`min-h-[44px] rounded-xl border text-xs font-semibold cursor-pointer ${
-                  themePref === opt.value
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-edge bg-surface-container-low text-ink-secondary"
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
+        <div className="space-y-2.5">
+          <div className="space-y-1.5">
+            <p className="text-xs font-medium text-ink-secondary">Tema Tampilan</p>
+            <div className="grid grid-cols-3 gap-1.5">
+              {(
+                [
+                  { value: "light", label: "Terang" },
+                  { value: "dark", label: "Gelap" },
+                  { value: "system", label: "Sistem" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => {
+                    setThemePref(opt.value);
+                    setTheme(opt.value);
+                  }}
+                  className={`min-h-[44px] rounded-xl border text-xs font-semibold cursor-pointer ${
+                    themePref === opt.value
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-edge bg-surface-container-low text-ink-secondary"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
+
+          <ThemeStudioCard embedded />
         </div>
 
         {/* Linked 80/20 Ratio */}
@@ -637,27 +675,123 @@ export function SettingsClientView({
         </div>
       </section>
 
-      {/* 5b. Pintasan Lab Eksperimen Lumo */}
-      <Link
-        href="/lab"
-        className="rounded-3xl border border-edge bg-card hover:bg-surface-container-low p-4 sm:p-5 shadow-xs flex items-center justify-between gap-3 transition-colors"
-      >
-        <div className="flex items-center gap-3 min-w-0 flex-1">
-          <FlaskConical className="h-5 w-5 text-primary shrink-0" />
-          <div className="min-w-0 flex-1">
-            <h2 className="text-sm font-bold text-ink truncate">
-              Lab Eksperimen Lumo
-            </h2>
-            <p className="text-xs text-ink-muted truncate">
-              Sound Studio, SFX game &amp; fitur eksperimen berikutnya
-            </p>
-          </div>
-        </div>
-        <ChevronRight className="h-4 w-4 text-ink-muted shrink-0" />
-      </Link>
-
-      {/* 6. Akun & Sesi */}
+      {/* 5b. Langit & Cuaca Real-Time (Lokasi Saat Ini Saja) */}
       <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <CloudSun className="h-5 w-5 text-accent-amber shrink-0" />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-base font-bold text-ink truncate">
+                Langit &amp; Cuaca Real-Time
+              </h2>
+              <p className="text-xs text-ink-muted truncate">
+                {labState.weatherLocation
+                  ? `${labState.weatherLocation.label} · Open-Meteo`
+                  : "Mode jam WIB (izin lokasi belum aktif)"}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={labState.flags.weatherSky}
+            aria-label="Aktifkan atmosfer langit dan cuaca"
+            onClick={() => {
+              const next = !labState.flags.weatherSky;
+              setFlag("weatherSky", next);
+              if (next) playSfx("toggle");
+            }}
+            className="min-h-[44px] min-w-[44px] flex items-center justify-end cursor-pointer shrink-0"
+          >
+            <span
+              className={`block w-11 h-6 rounded-full transition-colors ${
+                labState.flags.weatherSky ? "bg-primary" : "bg-edge"
+              }`}
+            >
+              <span
+                className={`block w-5 h-5 rounded-full bg-card shadow-xs transform transition-transform mt-0.5 ${
+                  labState.flags.weatherSky ? "translate-x-5.5" : "translate-x-0.5"
+                }`}
+              />
+            </span>
+          </button>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={locating}
+            onClick={handleUseCurrentLocation}
+            className="flex-1 min-h-[44px] px-4 rounded-full border border-edge bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-ink flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+          >
+            <LocateFixed className="h-4 w-4 text-primary shrink-0" />
+            <span>
+              {locating
+                ? "Mencari lokasi..."
+                : labState.weatherLocation
+                ? "Perbarui Lokasi Saat Ini"
+                : "Aktifkan Cuaca Lokal"}
+            </span>
+          </button>
+
+          {labState.weatherLocation && (
+            <button
+              type="button"
+              onClick={() => {
+                setWeatherLocation(null);
+                playSfx("tap");
+                toast.info("Izin lokal dihapus. Langit kembali ke mode WIB.");
+              }}
+              className="min-h-[44px] px-4 rounded-full border border-edge bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-ink-secondary cursor-pointer whitespace-nowrap"
+            >
+              Hapus Izin Lokal
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* 5c. Pintasan Lumo Wrapped & Lab Eksperimen */}
+      <div className="space-y-2.5">
+        <Link
+          href="/rapor#wrapped"
+          className="rounded-3xl border border-edge bg-card hover:bg-surface-container-low p-4 sm:p-5 shadow-xs flex items-center justify-between gap-3 transition-colors"
+        >
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <Sparkles className="h-5 w-5 text-accent-amber shrink-0" />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-sm font-bold text-ink truncate">
+                Lumo Wrapped Bulanan
+              </h2>
+              <p className="text-xs text-ink-muted truncate">
+                Rekap bulanan &amp; ekspor poster HD PNG
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="h-4 w-4 text-ink-muted shrink-0" />
+        </Link>
+
+        <Link
+          href="/lab"
+          className="rounded-3xl border border-edge bg-card hover:bg-surface-container-low p-4 sm:p-5 shadow-xs flex items-center justify-between gap-3 transition-colors"
+        >
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <FlaskConical className="h-5 w-5 text-primary shrink-0" />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-sm font-bold text-ink truncate">
+                Lab Eksperimen Lumo
+              </h2>
+              <p className="text-xs text-ink-muted truncate">
+                Sound Studio, Kamar Lumo, Flashcard &amp; Heatmap 365 hari
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="h-4 w-4 text-ink-muted shrink-0" />
+        </Link>
+      </div>
+
+      {/* 6. Akun, Passkey & Sesi */}
+      <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-4">
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-5 w-5 text-success shrink-0" />
           <div className="min-w-0 flex-1">
@@ -666,15 +800,19 @@ export function SettingsClientView({
           </div>
         </div>
 
-        <form action={signOutOwnerAction}>
-          <button
-            type="submit"
-            className="min-h-[44px] px-5 rounded-full border border-danger/30 bg-danger/10 text-danger hover:bg-danger/15 text-xs font-semibold flex items-center gap-2 cursor-pointer"
-          >
-            <LogOut className="h-4 w-4 shrink-0" />
-            <span>Keluar dari Akun</span>
-          </button>
-        </form>
+        <PasskeySettingsCard embedded />
+
+        <div className="pt-2 border-t border-edge/70">
+          <form action={signOutOwnerAction}>
+            <button
+              type="submit"
+              className="min-h-[44px] px-5 rounded-full border border-danger/30 bg-danger/10 text-danger hover:bg-danger/15 text-xs font-semibold flex items-center gap-2 cursor-pointer"
+            >
+              <LogOut className="h-4 w-4 shrink-0" />
+              <span>Keluar dari Akun</span>
+            </button>
+          </form>
+        </div>
       </section>
     </div>
   );

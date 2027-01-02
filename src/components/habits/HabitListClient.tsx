@@ -28,6 +28,7 @@ import {
   HabitGrowthGarden,
   type HeatmapDayItem,
 } from "@/components/habits/HabitGrowthGarden";
+import type { MemoryForestMonth } from "@/lib/lab-memories";
 import { fireCelebration } from "@/lib/celebrate";
 import { useLab } from "@/components/lab/LabProvider";
 import {
@@ -69,6 +70,7 @@ interface HabitListClientProps {
   treeTargetGoalCount: number;
   monthLabel: string;
   heatmapDays: HeatmapDayItem[];
+  memoryForest?: MemoryForestMonth[];
   tasksForFocus: FocusOptionItem[];
   todayDateKey: string;
   dailyQuest: GeneratedDailyQuest;
@@ -89,6 +91,7 @@ function HabitListInner({
   treeTargetGoalCount,
   monthLabel,
   heatmapDays,
+  memoryForest = [],
   tasksForFocus,
   todayDateKey,
   dailyQuest,
@@ -506,6 +509,7 @@ function HabitListInner({
         monthLabel={monthLabel}
         heatmapDays={heatmapDays}
         waterPulseKey={waterPulseKey}
+        memoryForest={memoryForest}
       />
 
       <HabitFormDrawer

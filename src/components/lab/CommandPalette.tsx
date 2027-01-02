@@ -16,6 +16,7 @@ import {
   Home,
   Monitor,
   Moon,
+  Receipt,
   ScrollText,
   Search,
   Settings,
@@ -51,20 +52,22 @@ function getItemIcon(id: string) {
       return ScrollText;
     case "nav-settings":
       return Settings;
+    case "open-lumo-wrapped":
+      return Sparkles;
+    case "open-ocr-capture":
+      return Receipt;
     case "nav-lab":
       return FlaskConical;
     case "lab-study":
       return BookMarked;
     case "lab-games":
       return Gamepad2;
-    case "lab-memories":
+    case "lab-data":
       return Trees;
     case "lab-visual":
       return Compass;
     case "lab-audio":
       return Headphones;
-    case "lab-integration":
-      return Settings;
     case "audio-mute":
       return VolumeX;
     case "audio-toggle":
@@ -155,9 +158,18 @@ export default function CommandPalette() {
       case "theme-system":
         setTheme("system");
         break;
+      case "open-ocr-capture":
+        window.dispatchEvent(
+          new CustomEvent("lumo:open-quick-capture", { detail: { mode: "ocr" } })
+        );
+        break;
       case "refresh-weather":
-        void refreshWeather(true);
-        toast.success("Menyegarkan data cuaca...");
+        if (!state.weatherLocation) {
+          toast.info("Aktifkan izin lokasi dulu di kartu Lumo atau Pengaturan.");
+        } else {
+          void refreshWeather(true);
+          toast.success("Menyegarkan data cuaca...");
+        }
         break;
       default:
         break;

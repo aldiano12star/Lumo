@@ -29,6 +29,10 @@ describe("command-palette catalog", () => {
       expect(parseLabTabParam(tab)).toBe(tab);
     }
     expect(parseLabTabParam(["games", "study"])).toBe("games");
+    expect(parseLabTabParam("belajar")).toBe("study");
+    expect(parseLabTabParam("memories")).toBe("data");
+    expect(parseLabTabParam("integration")).toBe("audio");
+    expect(parseLabTabParam("sistem")).toBe("all");
     expect(parseLabTabParam("hacker-tab")).toBe("all");
     expect(parseLabTabParam(undefined)).toBe("all");
     expect(parseLabTabParam(null)).toBe("all");

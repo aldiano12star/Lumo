@@ -58,7 +58,7 @@ export function PasskeyLoginButton() {
           kind: "info",
           text:
             optData.error ||
-            "Belum ada Passkey terdaftar. Masuk dengan Google lalu daftar di /lab.",
+            "Belum ada Passkey terdaftar. Masuk dengan Google lalu daftar di Pengaturan → Akun Pemilik.",
         });
         return;
       }

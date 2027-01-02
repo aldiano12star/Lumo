@@ -4,23 +4,6 @@ export type SkyPhase = "dawn" | "day" | "dusk" | "night";
 
 export type WeatherGroup = "clear" | "cloudy" | "rain" | "storm" | "fog";
 
-export interface WeatherLocationPreset {
-  name: string;
-  lat: number;
-  lon: number;
-}
-
-export const WEATHER_LOCATION_PRESETS: readonly WeatherLocationPreset[] = [
-  { name: "Yogyakarta", lat: -7.7956, lon: 110.3695 },
-  { name: "Bantul", lat: -7.8881, lon: 110.3289 },
-  { name: "Jakarta", lat: -6.2088, lon: 106.8456 },
-  { name: "Bekasi", lat: -6.2383, lon: 106.9756 },
-  { name: "Bandung", lat: -6.9175, lon: 107.6191 },
-  { name: "Semarang", lat: -6.9667, lon: 110.4167 },
-  { name: "Surabaya", lat: -7.2575, lon: 112.7521 },
-  { name: "Malang", lat: -7.9797, lon: 112.6304 },
-] as const;
-
 export interface SkyPhaseInfo {
   phase: SkyPhase;
   label: string;

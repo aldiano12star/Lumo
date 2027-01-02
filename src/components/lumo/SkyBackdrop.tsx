@@ -1,10 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import {
   Cloud,
   CloudFog,
   CloudLightning,
   CloudRain,
+  MapPin,
   Moon,
   Sun,
 } from "lucide-react";
@@ -14,6 +16,7 @@ import {
   mapWmoWeatherCode,
   type WeatherCodeInfo,
 } from "@/lib/weather-sky";
+import { toast } from "@/components/ui/Toast";
 
 function WeatherIcon({
   name,
@@ -101,12 +104,24 @@ export function SkyBackdropEffects() {
 }
 
 export function SkyWeatherPill() {
-  const { state, isReady, weatherData, applyPreset, playSfx } = useLab();
+  const {
+    state,
+    isReady,
+    weatherData,
+    setWeatherLocation,
+    applyPreset,
+    playSfx,
+  } = useLab();
+  const [locating, setLocating] = useState(false);
+
   if (!isReady || !state.flags.weatherSky) return null;
 
   const sky = getWibSkyPhase();
+  const location = state.weatherLocation;
   const weatherInfo =
-    weatherData?.ok && typeof weatherData.weatherCode === "number"
+    location &&
+    weatherData?.ok &&
+    typeof weatherData.weatherCode === "number"
       ? mapWmoWeatherCode(weatherData.weatherCode)
       : null;
 
@@ -119,6 +134,33 @@ export function SkyWeatherPill() {
     Boolean(weatherInfo?.suggestRainAudio) &&
     state.flags.idleAmbient &&
     !isAmbientOn;
+
+  function handleActivateWeather() {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      toast.info("Browser ini belum mendukung deteksi lokasi.");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        setWeatherLocation({
+          label: "Lokasi Saat Ini",
+          lat: Number(pos.coords.latitude.toFixed(4)),
+          lon: Number(pos.coords.longitude.toFixed(4)),
+        });
+        playSfx("toggle");
+        toast.success("Cuaca lokal diaktifkan!");
+      },
+      () => {
+        setLocating(false);
+        toast.info(
+          "Izin lokasi belum diberikan. Langit tetap mengikuti waktu WIB ya."
+        );
+      },
+      { timeout: 6000, maximumAge: 600_000 }
+    );
+  }
 
   return (
     <div className="relative z-10 flex items-center justify-between gap-2 min-w-0">
@@ -133,24 +175,38 @@ export function SkyWeatherPill() {
           }
         />
         <span className="truncate">
-          {weatherInfo && typeof weatherData?.temperatureC === "number"
-            ? `${weatherData.temperatureC}°C · ${weatherInfo.label} · ${state.weatherLocation.name}`
-            : `${sky.label} · ${state.weatherLocation.name}`}
+          {location && weatherInfo && typeof weatherData?.temperatureC === "number"
+            ? `${weatherData.temperatureC}°C · ${weatherInfo.label} · ${location.label}`
+            : location
+            ? `${sky.label} · ${location.label}`
+            : sky.label}
         </span>
       </div>
 
-      {showRainButton && (
+      {!location ? (
         <button
           type="button"
-          onClick={() => {
-            applyPreset("rain_focus", true);
-            playSfx("toggle");
-          }}
-          className="min-h-[44px] -my-1.5 px-3 rounded-full bg-primary/12 hover:bg-primary/20 text-primary text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 whitespace-nowrap cursor-pointer transition-colors"
+          disabled={locating}
+          onClick={handleActivateWeather}
+          className="min-h-[44px] -my-1.5 px-2.5 rounded-full bg-card/80 dark:bg-surface-container-low/80 border border-edge/70 hover:bg-surface-container text-ink-secondary hover:text-ink text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 whitespace-nowrap cursor-pointer transition-colors disabled:opacity-55"
         >
-          <CloudRain className="h-3.5 w-3.5 shrink-0" />
-          <span>Putar Hujan</span>
+          <MapPin className="h-3.5 w-3.5 text-primary shrink-0" />
+          <span>{locating ? "Mencari..." : "Aktifkan Cuaca"}</span>
         </button>
+      ) : (
+        showRainButton && (
+          <button
+            type="button"
+            onClick={() => {
+              applyPreset("rain_focus", true);
+              playSfx("toggle");
+            }}
+            className="min-h-[44px] -my-1.5 px-3 rounded-full bg-primary/12 hover:bg-primary/20 text-primary text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 whitespace-nowrap cursor-pointer transition-colors"
+          >
+            <CloudRain className="h-3.5 w-3.5 shrink-0" />
+            <span>Putar Hujan</span>
+          </button>
+        )
       )}
     </div>
   );

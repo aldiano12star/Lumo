@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
 
     if (creds.length === 0) {
       return NextResponse.json(
-        { error: "Belum ada Passkey terdaftar. Daftar dulu di /lab." },
+        { error: "Belum ada Passkey terdaftar. Daftar dulu di Pengaturan → Akun Pemilik." },
         { status: 404, headers: { "Cache-Control": "no-store" } }
       );
     }

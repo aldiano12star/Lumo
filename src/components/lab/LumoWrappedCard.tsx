@@ -29,7 +29,7 @@ const SLIDE_TABS: Array<{ id: SlideId; label: string }> = [
 ];
 
 export function LumoWrappedCard({ wrappedMonths }: LumoWrappedCardProps) {
-  const { state, setFlag, playSfx } = useLab();
+  const { state, playSfx } = useLab();
 
   // Default to the latest month that has activity, else current month (index 0)
   const initialMonthKey = useMemo(() => {
@@ -55,37 +55,12 @@ export function LumoWrappedCard({ wrappedMonths }: LumoWrappedCardProps) {
     : "lentera";
 
   useEffect(() => {
-    if (!state.flags.lumoWrapped || !currentData) return;
+    if (!currentData) return;
     if (activeSlide !== "poster") return;
     const canvas = posterCanvasRef.current;
     if (!canvas) return;
     renderWrappedPosterToCanvas(canvas, currentData, activeSpecies, themeId);
-  }, [state.flags.lumoWrapped, currentData, activeSpecies, themeId, activeSlide]);
-
-  if (!state.flags.lumoWrapped) {
-    return (
-      <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs flex items-center justify-between gap-3">
-        <div className="min-w-0 flex-1 space-y-0.5">
-          <h2 className="text-base font-bold text-ink truncate">
-            Lumo Wrapped Bulanan
-          </h2>
-          <p className="text-xs text-ink-muted">
-            Sedang dinonaktifkan lewat saklar sandbox.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setFlag("lumoWrapped", true);
-            playSfx("toggle");
-          }}
-          className="min-h-[44px] px-4 rounded-full bg-primary text-primary-foreground text-xs font-semibold cursor-pointer shrink-0"
-        >
-          Aktifkan
-        </button>
-      </section>
-    );
-  }
+  }, [currentData, activeSpecies, themeId, activeSlide]);
 
   if (!currentData) return null;
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Palette, RotateCcw } from "lucide-react";
+import { ChevronDown, ChevronUp, Palette, RotateCcw } from "lucide-react";
 import { useLab } from "@/components/lab/LabProvider";
 import {
   DEFAULT_THEME_STUDIO_CONFIG,
@@ -11,54 +11,95 @@ import {
   type RadiusScaleId,
 } from "@/lib/lab-theme-studio";
 
-export function ThemeStudioCard() {
-  const { state, setFlag, updateThemeStudio, resetThemeStudio, playSfx } =
-    useLab();
+export interface ThemeStudioCardProps {
+  embedded?: boolean;
+}
+
+export function ThemeStudioCard({ embedded = false }: ThemeStudioCardProps = {}) {
+  const { state, updateThemeStudio, resetThemeStudio, playSfx } = useLab();
   const cfg = state.themeStudio;
   const [hexDraft, setHexDraft] = useState(cfg.customAccentHex);
+  const [expanded, setExpanded] = useState(!embedded);
 
-  if (!state.flags.themeStudio) {
+  const activePreset = THEME_STUDIO_PRESETS.find((p) => p.id === cfg.presetId);
+  const activeSwatchHex =
+    cfg.presetId === "custom" && isValidHexColor(cfg.customAccentHex)
+      ? cfg.customAccentHex
+      : activePreset?.lightHex ?? "#D86A4C";
+  const activeLabel =
+    cfg.presetId === "custom"
+      ? `Kustom (${activeSwatchHex})`
+      : activePreset?.label ?? "Terakota";
+
+  if (embedded && !expanded) {
     return (
-      <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs flex items-center justify-between gap-3">
-        <div className="min-w-0 flex-1 space-y-0.5">
-          <h2 className="text-base font-bold text-ink truncate">
-            Live Theme Studio
-          </h2>
-          <p className="text-xs text-ink-muted">
-            Sedang dinonaktifkan lewat saklar sandbox.
-          </p>
+      <div className="rounded-2xl border border-edge bg-surface-container-low px-3.5 py-2.5 flex items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2 min-w-0 flex-1">
+          <Palette className="h-4 w-4 text-primary shrink-0" />
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-bold text-ink truncate">
+              Kustomisasi Tema (Live Studio)
+            </p>
+            <p className="text-[11px] text-ink-muted truncate flex items-center gap-1.5">
+              <span
+                className="h-2.5 w-2.5 rounded-full inline-block border border-black/15 shrink-0"
+                style={{ backgroundColor: activeSwatchHex }}
+                aria-hidden="true"
+              />
+              <span className="truncate">{activeLabel}</span>
+            </p>
+          </div>
         </div>
         <button
           type="button"
+          aria-expanded={false}
           onClick={() => {
-            setFlag("themeStudio", true);
-            playSfx("toggle");
+            setExpanded(true);
+            playSfx("tap");
           }}
-          className="min-h-[44px] px-4 rounded-full bg-primary text-primary-foreground text-xs font-semibold cursor-pointer shrink-0"
+          className="min-h-[44px] px-3 rounded-xl border border-edge bg-card hover:bg-surface-container text-xs font-semibold text-primary flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
         >
-          Aktifkan
+          <span>Atur</span>
+          <ChevronDown className="h-3.5 w-3.5 shrink-0" />
         </button>
-      </section>
+      </div>
     );
   }
 
   return (
-    <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-4">
-      <div className="flex items-start justify-between gap-2">
+    <div
+      className={
+        embedded
+          ? "rounded-2xl border border-edge bg-surface-container-low p-3.5 space-y-4"
+          : "rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-4"
+      }
+    >
+      <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0 flex-1">
-          <Palette className="h-5 w-5 text-primary shrink-0" />
+          <Palette className="h-4.5 w-4.5 text-primary shrink-0" />
           <div className="min-w-0 flex-1">
-            <h2 className="text-base font-bold text-ink truncate">
-              Live Theme Studio
-            </h2>
-            <p className="text-xs text-ink-muted truncate">
-              Aksen warna kontras WCAG otomatis &amp; tekstur kertas
+            <h3 className="text-xs font-bold text-ink truncate">
+              Kustomisasi Tema (Live Studio)
+            </h3>
+            <p className="text-[11px] text-ink-muted truncate">
+              Aksen warna WCAG otomatis, sudut &amp; tekstur
             </p>
           </div>
         </div>
-        <span className="px-2.5 py-1 rounded-full bg-success/15 text-success text-[10px] font-semibold whitespace-nowrap shrink-0">
-          Gel. 3C
-        </span>
+        {embedded && (
+          <button
+            type="button"
+            aria-expanded={true}
+            onClick={() => {
+              setExpanded(false);
+              playSfx("tap");
+            }}
+            className="min-h-[44px] px-3 rounded-xl border border-edge bg-card text-xs font-semibold text-ink-secondary flex items-center gap-1 cursor-pointer shrink-0"
+          >
+            <span>Tutup</span>
+            <ChevronUp className="h-3.5 w-3.5 shrink-0" />
+          </button>
+        )}
       </div>
 
       {/* Live Preview Mini Card */}
@@ -253,6 +294,6 @@ export function ThemeStudioCard() {
         <RotateCcw className="h-3.5 w-3.5 shrink-0" />
         <span>Reset ke Bawaan Lumo</span>
       </button>
-    </section>
+    </div>
   );
 }

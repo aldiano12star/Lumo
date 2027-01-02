@@ -84,10 +84,20 @@ const EXPENSE_CATEGORIES = TRANSACTION_CATEGORIES.filter(
   (c) => c !== "Uang Saku" && c !== "Tabungan"
 );
 
-export default function ReceiptOcrCard() {
-  const { state, setFlag, playSfx } = useLab();
+export interface ReceiptOcrCardProps {
+  embedded?: boolean;
+  onCloseDrawer?: () => void;
+}
+
+export default function ReceiptOcrCard({
+  embedded = false,
+  onCloseDrawer,
+}: ReceiptOcrCardProps = {}) {
+  const { playSfx } = useLab();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const previewUrlRef = useRef<string | null>(null);
+  const workerRef = useRef<{ terminate: () => Promise<unknown> } | null>(null);
+  const mountedRef = useRef(true);
 
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
@@ -114,35 +124,17 @@ export default function ReceiptOcrCard() {
   };
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       revokeCurrentPreview();
+      if (workerRef.current) {
+        const active = workerRef.current;
+        workerRef.current = null;
+        void active.terminate().catch(() => undefined);
+      }
     };
   }, []);
-
-  if (!state.flags.receiptOcr) {
-    return (
-      <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs flex items-center justify-between gap-3">
-        <div className="min-w-0 flex-1 space-y-0.5">
-          <h2 className="text-base font-bold text-ink truncate">
-            OCR Struk Belanja
-          </h2>
-          <p className="text-xs text-ink-muted">
-            Sedang dinonaktifkan lewat saklar sandbox.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setFlag("receiptOcr", true);
-            playSfx("toggle");
-          }}
-          className="min-h-[44px] px-4 rounded-full bg-primary text-primary-foreground text-xs font-semibold cursor-pointer shrink-0"
-        >
-          Aktifkan
-        </button>
-      </section>
-    );
-  }
 
   function applyParsedResult(text: string) {
     const result = parseIndonesianReceiptText(text);
@@ -224,25 +216,32 @@ export default function ReceiptOcrCard() {
         setStatusLabel("Kamus Indonesia lambat, mencoba bahasa Inggris...");
         worker = await createWorker("eng", 1, { logger: workerLogger });
       }
+      workerRef.current = worker;
 
       const {
         data: { text },
       } = await worker.recognize(processedCanvas);
 
+      if (!mountedRef.current) return;
       setProgress(100);
       applyParsedResult(text);
       playSfx("complete");
       toast.success("Foto struk selesai dibaca!");
     } catch {
-      toast.error(
-        "Gagal memproses OCR di browser. Pastikan gambar jelas atau coba Struk Contoh."
-      );
+      if (mountedRef.current) {
+        toast.error(
+          "Gagal memproses OCR di browser. Pastikan gambar jelas atau coba Struk Contoh."
+        );
+      }
     } finally {
+      workerRef.current = null;
       if (worker) {
         await worker.terminate().catch(() => undefined);
       }
-      setScanning(false);
-      setStatusLabel("");
+      if (mountedRef.current) {
+        setScanning(false);
+        setStatusLabel("");
+      }
     }
   }
 
@@ -281,23 +280,37 @@ export default function ReceiptOcrCard() {
   }
 
   return (
-    <section className="rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-4">
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0 flex-1">
-          <Receipt className="h-5 w-5 text-primary shrink-0" />
-          <div className="min-w-0 flex-1">
-            <h2 className="text-base font-bold text-ink truncate">
-              OCR Struk Belanja
-            </h2>
-            <p className="text-xs text-ink-muted truncate">
-              Scan lokal di HP/laptop • Tesseract.js lazy
-            </p>
+    <div
+      className={
+        embedded
+          ? "space-y-4"
+          : "rounded-3xl border border-edge bg-card p-4 sm:p-5 shadow-xs space-y-4"
+      }
+    >
+      {!embedded && (
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <Receipt className="h-5 w-5 text-primary shrink-0" />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-base font-bold text-ink truncate">
+                OCR Struk Belanja
+              </h2>
+              <p className="text-xs text-ink-muted truncate">
+                Scan lokal di HP/laptop • Tesseract.js lazy
+              </p>
+            </div>
           </div>
         </div>
-        <span className="px-2.5 py-1 rounded-full bg-success/15 text-success text-[10px] font-semibold whitespace-nowrap shrink-0">
-          3C Final
-        </span>
-      </div>
+      )}
+
+      {embedded && (
+        <div className="flex items-center gap-2 text-xs text-ink-muted px-0.5">
+          <Receipt className="h-4 w-4 text-primary shrink-0" />
+          <p className="leading-snug">
+            Dipindai lokal di perangkatmu — langsung masuk ke Keuangan.
+          </p>
+        </div>
+      )}
 
       {/* Input Action Buttons */}
       <input
@@ -525,23 +538,50 @@ export default function ReceiptOcrCard() {
           </button>
 
           {savedAmount !== null && (
-            <div className="rounded-xl border border-success/30 bg-success/10 px-3 py-2.5 flex items-center justify-between gap-2 text-xs">
-              <span className="flex items-center gap-1.5 font-semibold text-success min-w-0 flex-1">
-                <CheckCircle2 className="h-4 w-4 shrink-0" />
-                <span className="truncate">
-                  Tersimpan {formatRupiah(savedAmount)}
+            <div className="rounded-xl border border-success/30 bg-success/10 px-3 py-2.5 space-y-2 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 font-semibold text-success min-w-0 flex-1">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  <span className="truncate">
+                    Tersimpan {formatRupiah(savedAmount)}
+                  </span>
                 </span>
-              </span>
-              <Link
-                href="/keuangan"
-                className="font-bold text-primary hover:underline whitespace-nowrap shrink-0"
-              >
-                Lihat Keuangan →
-              </Link>
+                <Link
+                  href="/keuangan"
+                  onClick={() => onCloseDrawer?.()}
+                  className="font-bold text-primary hover:underline whitespace-nowrap shrink-0"
+                >
+                  Lihat Keuangan →
+                </Link>
+              </div>
+              {onCloseDrawer && (
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      revokeCurrentPreview();
+                      setPreviewUrl(null);
+                      setParsed(null);
+                      setRawText("");
+                      setSavedAmount(null);
+                    }}
+                    className="min-h-[44px] px-3 rounded-xl border border-edge bg-card text-xs font-semibold text-ink cursor-pointer"
+                  >
+                    Pindai Lain
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onCloseDrawer}
+                    className="min-h-[44px] px-3 rounded-xl bg-primary text-primary-foreground text-xs font-semibold cursor-pointer"
+                  >
+                    Tutup
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </form>
       )}
-    </section>
+    </div>
   );
 }

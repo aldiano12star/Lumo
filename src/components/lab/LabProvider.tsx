@@ -63,7 +63,7 @@ interface LabContextValue {
   setSfxVolume: (volume: number) => void;
   setAmbientVolume: (volume: number) => void;
   setChannelVolume: (channel: AmbientChannelKey, volume: number) => void;
-  setWeatherLocation: (location: WeatherLocation) => void;
+  setWeatherLocation: (location: WeatherLocation | null) => void;
   setMonthlySeed: (monthKey: string, species: TreeSpecies) => void;
   rpgBuyItem: (
     itemId: RoomItemId,
@@ -237,11 +237,17 @@ export function LabProvider({
     state.audio.channels,
   ]);
 
-  const locKey = `${state.weatherLocation.lat.toFixed(3)},${state.weatherLocation.lon.toFixed(3)}`;
+  const locKey = state.weatherLocation
+    ? `${state.weatherLocation.lat.toFixed(3)},${state.weatherLocation.lon.toFixed(3)}`
+    : null;
 
   const refreshWeather = useCallback(
     async (force = false) => {
-      if (!state.flags.weatherSky) return;
+      const loc = state.weatherLocation;
+      if (!state.flags.weatherSky || !loc || !locKey) {
+        setWeatherData(null);
+        return;
+      }
 
       if (!force) {
         const cached = readWeatherCache(locKey);
@@ -258,8 +264,8 @@ export function LabProvider({
 
       try {
         const qs = new URLSearchParams({
-          lat: String(state.weatherLocation.lat),
-          lon: String(state.weatherLocation.lon),
+          lat: String(loc.lat),
+          lon: String(loc.lon),
         });
         const res = await fetch(`/api/weather?${qs.toString()}`, {
           signal: controller.signal,
@@ -279,12 +285,16 @@ export function LabProvider({
         }
       }
     },
-    [state.flags.weatherSky, state.weatherLocation.lat, state.weatherLocation.lon, locKey]
+    [state.flags.weatherSky, state.weatherLocation, locKey]
   );
 
-  // Auto-load weather when ready & weatherSky enabled or location changes
+  // Auto-load weather when ready, weatherSky enabled, and user granted geolocation
   useEffect(() => {
-    if (!isReady || !state.flags.weatherSky) return;
+    if (!isReady) return;
+    if (!state.flags.weatherSky || !locKey) {
+      setWeatherData(null);
+      return;
+    }
     void refreshWeather(false);
   }, [isReady, state.flags.weatherSky, locKey, refreshWeather]);
 
@@ -339,9 +349,18 @@ export function LabProvider({
     []
   );
 
-  const setWeatherLocation = useCallback((location: WeatherLocation) => {
+  const setWeatherLocation = useCallback((location: WeatherLocation | null) => {
+    if (!location) {
+      inFlightRef.current?.abort();
+      setWeatherData(null);
+      setState((prev) => ({
+        ...prev,
+        weatherLocation: null,
+      }));
+      return;
+    }
     const sanitized: WeatherLocation = {
-      name: location.name.trim().slice(0, 40) || "Lokasi",
+      label: location.label.trim().slice(0, 40) || "Lokasi Saat Ini",
       lat: Math.max(-90, Math.min(90, location.lat)),
       lon: Math.max(-180, Math.min(180, location.lon)),
     };
